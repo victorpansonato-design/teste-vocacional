@@ -1,0 +1,720 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#202020">
+<title>Vinheta SFX</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#202020;--card:#2a2a2a;--card2:#313131;--ink:#f4f4f4;--muted:#a3a3a3;--line:rgba(255,255,255,.09);
+    --accent:#7cc8ff;--gold:#f5c76b;--ok:#79d79a;--ease:cubic-bezier(.22,1,.36,1)}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0}
+  body{background:var(--bg);color:var(--ink);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+    -webkit-font-smoothing:antialiased;line-height:1.45}
+  main{max-width:760px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 28px) 16px calc(env(safe-area-inset-bottom) + 64px)}
+  h1{font-size:26px;letter-spacing:-.02em;margin:0 0 6px;font-weight:700}
+  .lead{color:var(--muted);margin:0 0 14px;font-size:14px}
+  .toolbar{position:sticky;top:0;z-index:5;background:rgba(32,32,32,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+    margin:0 -16px 8px;padding:10px 16px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .toolbar nav{display:flex;gap:6px;flex-wrap:wrap}
+  .toolbar nav a{color:var(--ink);text-decoration:none;font-size:13px;font-weight:600;width:32px;height:32px;display:grid;place-items:center;border-radius:10px;background:var(--card)}
+  .seg{margin-left:auto;display:flex;background:var(--card);border-radius:10px;padding:3px}
+  .seg button{border:0;background:none;color:var(--muted);font:600 12px Inter,system-ui,sans-serif;padding:6px 10px;border-radius:8px;cursor:pointer}
+  .seg button.on{background:#444;color:var(--ink)}
+  section{padding-top:22px}
+  .sec{display:flex;gap:14px;align-items:flex-start;margin-bottom:12px}
+  .letter{flex:0 0 auto;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-weight:700;background:var(--ink);color:#202020}
+  .sec h2{margin:2px 0 4px;font-size:19px;letter-spacing:-.01em}
+  .sec p{margin:0;color:var(--muted);font-size:14px}
+  .list{display:flex;flex-direction:column;gap:10px}
+  .card{display:flex;gap:14px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px}
+  .card[data-rank="1"]{border-color:rgba(245,199,107,.45);background:linear-gradient(180deg,#2f2b22,#2a2a2a)}
+  .play{flex:0 0 auto;width:64px;height:64px;border-radius:50%;border:0;cursor:pointer;background:var(--ink);color:#202020;display:grid;place-items:center;
+    transition:transform .2s var(--ease),background .2s}
+  .play:active{transform:scale(.94)}
+  .play svg{width:28px;height:28px;fill:currentColor}
+  .play .i-stop{display:none}
+  .play.on{background:var(--accent)}
+  .play.on .i-play{display:none} .play.on .i-stop{display:block}
+  .meta{min-width:0;flex:1}
+  .row1{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .meta h3{margin:0;font-size:16px;font-weight:600;letter-spacing:-.005em}
+  .pick{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#202020;background:var(--gold);padding:3px 7px;border-radius:6px}
+  .pick.alt{background:#bdbdbd}
+  .by{margin:3px 0 6px;color:var(--muted);font-size:13px}
+  .tech{opacity:.7}
+  .notes{margin:0 0 8px;font-size:14px;color:#dcdcdc}
+  .links{margin:0;display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:12px}
+  .links a{color:var(--accent);text-decoration:none}
+  .links code{color:var(--muted);font-size:11px;word-break:break-all}
+  .lic{border-radius:6px;padding:3px 7px;font-weight:600}
+  .lic a{color:inherit}
+  .lic.mk{background:rgba(121,215,154,.14);color:var(--ok)}
+  .lic.px{background:rgba(124,200,255,.14);color:var(--accent)}
+  .seq{background:var(--card2);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px}
+  .seqbtn{width:100%;border:0;border-radius:14px;padding:16px;font:700 17px Inter,system-ui,sans-serif;background:var(--gold);color:#202020;cursor:pointer;
+    display:flex;gap:10px;align-items:center;justify-content:center}
+  .seqbtn svg{width:22px;height:22px;fill:currentColor}
+  .seqbtn:disabled{opacity:.6}
+  .hint{color:var(--muted);font-size:13px;margin:10px 0}
+  fieldset{border:1px solid var(--line);border-radius:12px;margin:0 0 10px;padding:8px 12px;display:flex;flex-direction:column;gap:4px}
+  legend{font-size:12px;color:var(--muted);padding:0 4px}
+  .chk{font-size:14px;display:flex;gap:8px;align-items:center}
+  .selects{display:flex;flex-direction:column;gap:8px;font-size:14px}
+  .selects label{display:flex;gap:8px;align-items:center}
+  select{flex:1;min-width:0;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px;font:14px Inter,system-ui,sans-serif}
+  input[type=checkbox]{width:18px;height:18px;accent-color:var(--gold)}
+  footer{margin-top:36px;color:var(--muted);font-size:13px}
+  footer a{color:var(--accent)}
+</style>
+</head>
+<body>
+<main>
+  <h1>Vinheta — candidatos de SFX</h1>
+  <p class="lead">Todos os arquivos estão normalizados em −16 LUFS (pico −1,5 dBTP) e com o silêncio inicial removido, para comparar de forma justa. Ouça no fone <em>e</em> no alto-falante do celular — graves abaixo de ~120 Hz praticamente somem no alto-falante.</p>
+  <div class="toolbar">
+    <nav><a href="#A-ticks">A</a><a href="#B-riser">B</a><a href="#C-slam">C</a><a href="#D-whoosh">D</a><a href="#E-bloom">E</a><a href="#F-start">F</a></nav>
+    <div class="seg" role="group" aria-label="Versão">
+      <button id="vNorm" class="on">Normalizado</button><button id="vOrig">Original</button>
+    </div>
+  </div>
+  
+  <section id="A-ticks">
+    <header class="sec">
+      <span class="letter">A</span>
+      <div><h2>Trailer ticks</h2><p>Um hit por palavra: ~15 nomes de cursos piscam em branco sobre preto, acelerando de 250 ms até ~60 ms por palavra. Precisa ser curto (≤150 ms), limpo, tátil. Use o botão “Tocar sequência” para ouvir no ritmo real, seguido do slam.</p></div>
+    </header>
+    <div class="seq">
+      <button id="seqBtn" class="seqbtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>Tocar sequência</button>
+      <p class="hint">15 hits a 250 ms × 0,84<sup>i</sup> (mín. 58 ms), variação aleatória de ±4% no pitch, alternando os ticks marcados abaixo — depois o slam duas vezes com 80 ms de intervalo.</p>
+      <fieldset><legend>Ticks na rotação</legend><label class="chk"><input type="checkbox" value="/sfx/candidatos/A-ticks/floraphonic-punchy-tap-3.mp3" checked> Punchy Taps UI 3</label><label class="chk"><input type="checkbox" value="/sfx/candidatos/A-ticks/vadim-soft-app-tap-3.mp3" > Soft App Button Tap Sound #3</label><label class="chk"><input type="checkbox" value="/sfx/candidatos/A-ticks/floraphonic-punchy-tap-5.mp3" checked> Punchy Taps UI 5</label><label class="chk"><input type="checkbox" value="/sfx/candidatos/A-ticks/floraphonic-punchy-tap-9.mp3" checked> Punchy Taps UI 9</label><label class="chk"><input type="checkbox" value="/sfx/candidatos/A-ticks/chisper-ui-click-wooden.mp3" > UI Click Wooden</label><label class="chk"><input type="checkbox" value="/sfx/candidatos/A-ticks/mixkit-hard-typewriter-hit.mp3" > Hard typewriter hit</label></fieldset>
+      <div class="selects">
+        <label>Slam <select id="seqSlam"><option value="/sfx/candidatos/C-slam/universfield-cinematic-impact-boom-05.mp3">Cinematic Impact Boom 05</option><option value="/sfx/candidatos/C-slam/universfield-impact-thud.mp3">Impact Thud</option><option value="/sfx/candidatos/C-slam/mixkit-drum-deep-impact.mp3">Drum deep impact</option><option value="/sfx/candidatos/C-slam/dragon-studio-hard-heavy-impact.mp3">Hard Heavy Impact</option><option value="/sfx/candidatos/C-slam/universfield-cinematic-boom-02.mp3">Impact – Cinematic Boom 02</option><option value="/sfx/candidatos/C-slam/dragon-studio-deep-sea-impact.mp3">Deep Sea Impact</option></select></label>
+        <label class="inline"><input type="checkbox" id="seqRiserOn"> Riser por baixo</label>
+        <label>Riser <select id="seqRiser"><option value="/sfx/candidatos/B-riser/fixtheaudio-simple-short-riser-5.mp3" data-peak="1.44">Simple Short Riser 5</option><option value="/sfx/candidatos/B-riser/sdanezis-atmospheric-tonal-riser-3.mp3" data-peak="2.29">Atmospheric Tonal Riser 3</option><option value="/sfx/candidatos/B-riser/fixtheaudio-simple-short-riser-6.mp3" data-peak="1.38">Simple Short Riser 6</option><option value="/sfx/candidatos/B-riser/floraphonic-reverse-cymbal-swell-2.mp3" data-peak="2.93">Reverse Cymbal Swell 2</option><option value="/sfx/candidatos/B-riser/creatorshome-sharp-riser.mp3" data-peak="1.8">Sharp Riser</option><option value="/sfx/candidatos/B-riser/mixkit-cinematic-trailer-riser.mp3" data-peak="1.86">Cinematic trailer riser</option></select></label>
+      </div>
+    </div>
+    <div class="list">
+    <article class="card" data-rank="1">
+      <button class="play" data-src="/sfx/candidatos/A-ticks/floraphonic-punchy-tap-3.mp3" data-orig="/sfx/candidatos/A-ticks/floraphonic-punchy-tap-3.orig.mp3" aria-label="Tocar Punchy Taps UI 3">
+        <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+        <svg class="i-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg>
+      </button>
+      <div class="meta">
+        <div class="row1"><span class="pick">Escolha nº 1</span><h3>Punchy Taps UI 3</h3></div>
+        <p class="by">floraphonic · 2.02 s <span class="tech">orig. MP3 48 kHz estéreo</span></p>
+        <p class="notes">Tock abafado e seco (~140 ms, centro ~600 Hz), ataque instantâneo. Faz família com os taps 5 e 9 do mesmo pacote — ideal para alternar sem soar robótico.</p>
+        <p class="links"><span class="lic px"><a href="https://pixabay.com/service/license-summary/" target="_blank" rel="noopener">Pixabay License · sem atribuição</a></span>
+          <a href="https://pixabay.com/sound-effects/film-special-effects-punchy-taps-ui-3-183900/" target="_blank" rel="noopener">página de origem ↗</a>
+          <code>floraphonic-punchy-tap-3.mp3</code></p>
+      </div>
+    </article>
+    <article class="card" data-rank="2">
+      <button class="play" data-src="/sfx/candidatos/A-ticks/vadim-soft-app-tap-3.mp3" data-orig="/sfx/candidatos/A-ticks/vadim-soft-app-tap-3.orig.mp3" aria-label="Tocar Soft App Button Tap Sound #3">
+        <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+        <svg class="i-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg>
+      </button>
+      <div class="meta">
+        <div class="row1"><span class="pick alt">2ª opção</span><h3>Soft App Button Tap Sound #3</h3></div>
+        <p class="by">Vadim_Makes_Sound · 1.01 s <span class="tech">orig. MP3 48 kHz estéreo</span></p>
+        <p class="notes">O mais curto e tátil (~60 ms), macio, estilo iOS. Funciona muito bem nas palavras rápidas do fim (58 ms). Existem #2 e #5 do mesmo pacote para variações.</p>
+        <p class="links"><span class="lic px"><a href="https://pixabay.com/service/license-summary/" target="_blank" rel="noopener">Pixabay License · sem atribuição</a></span>
+          <a href="https://pixabay.com/sound-effects/film-special-effects-soft-app-button-tap-sound-3-547874/" target="_blank" rel="noopener">página de origem ↗</a>
+          <code>vadim-soft-app-tap-3.mp3</code></p>
+      </div>
+    </article>
+    <article class="card" data-rank="3">
+      <button class="play" data-src="/sfx/candidatos/A-ticks/floraphonic-punchy-tap-5.mp3" data-orig="/sfx/candidatos/A-ticks/floraphonic-punchy-tap-5.orig.mp3" aria-label="Tocar Punchy Taps UI 5">
+        <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+        <svg class="i-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg>
+      </button>
+      <div class="meta">
+        <div class="row1"><h3>Punchy Taps UI 5</h3></div>
+        <p class="by">floraphonic · 2.02 s <span class="tech">orig. MP3 48 kHz estéreo</span></p>
+        <p class="notes">Mesma família do tap 3, um pouco mais claro (~1 kHz). Transiente limpo, ~130 ms.</p>
+        <p class="links"><span class="lic px"><a href="https://pixabay.com/service/license-summary/" target="_blank" rel="noopener">Pixabay License · sem atribuição</a></span>
+          <a href="https://pixabay.com/sound-effects/film-special-effects-punchy-taps-ui-5-183901/" target="_blank" rel="noopener">página de origem ↗</a>
+          <code>floraphonic-punchy-tap-5.mp3</code></p>
+      </div>
+    </article>
+    <article class="card" data-rank="4">
+      <button class="play" data-src="/sfx/candidatos/A-ticks/floraphonic-punchy-tap-9.mp3" data-orig="/sfx/candidatos/A-ticks/floraphonic-punchy-tap-9.orig.mp3" aria-label="Tocar Punchy Taps UI 9">
+        <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+        <svg class="i-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg>
+      </button>
+      <div class="meta">
+        <div class="row1"><h3>Punchy Taps UI 9</h3></div>
+        <p class="by">floraphonic · 1.01 s <span class="tech">orig. MP3 48 kHz estéreo</span></p>
+        <p class="notes">Variação mais brilhante e estalada da família (~2,7 kHz) — dá &#x27;clique&#x27; por cima dos taps graves.</p>
+        <p class="links"><span class="lic px"><a href="https://pixabay.com/service/license-summary/" target="_blank" rel="noopener">Pixabay License · sem atribuição</a></span>
+          <a href="https://pixabay.com/sound-effects/film-special-effects-punchy-taps-ui-9-183908/" target="_blank" rel="noopener">página de origem ↗</a>
+          <code>floraphonic-punchy-tap-9.mp3</code></p>
+      </div>
+    </article>
+    <article class="card" data-rank="5">
+      <button class="play" data-src="/sfx/candidatos/A-ticks/chisper-ui-click-wooden.mp3" data-orig="/sfx/candidatos/A-ticks/chisper-ui-click-wooden.orig.mp3" aria-label="Tocar UI Click Wooden">
+        <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+        <svg class="i-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg>
+      </button>
+      <div class="meta">
+        <div class="row1"><h3>UI Click Wooden</h3></div>
+        <p class="by">Chisper · 0.24 s <span class="tech">orig. MP3 48 kHz estéreo</span></p>
+        <p class="notes">Clique de madeira ultra-curto (~30 ms), &#x27;tock&#x27; seco e orgânico. Ótimo para alternar com um tick mais brilhante.</p>
+        <p class="links"><span class="lic px"><a href="https://pixabay.com/service/license-summary/" target="_blank" rel="noopener">Pixabay License · sem atribuição</a></span>
+          <a href="https://pixabay.com/sound-effects/film-special-effects-ui-click-wooden-634791/" target="_blank" rel="noopener">página de origem ↗</a>
+          <code>chisper-ui-click-wooden.mp3</code></p>
+      </div>
+    </article>
+    <article class="card" data-rank="6">
+      <button class="play" data-src="/sfx/candidatos/A-ticks/mixkit-hard-typewriter-hit.mp3" data-orig="/sfx/candidatos/A-ticks/mixkit-hard-typewriter-hit.orig.wav" aria-label="Tocar Hard typewriter hit">
+        <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+        <svg class="i-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg>
+      </button>
+      <div class="meta">
+        <div class="row1"><h3>Hard typewriter hit</h3></div>
+        <p class="by">Mixkit · 1.08 s <span class="tech">orig. S16LE 44.1 kHz estéreo</span></p>
+        <p class="notes">Tecla de máquina de escrever com corpo grave (~80 ms). Original WAV 44,1 kHz. Mais &#x27;analógico/editorial&#x27; que os demais.</p>
+        <p class="links"><span class="lic mk"><a href="https://mixkit.co/license/#sfxFree" target="_blank" rel="noopener">Mixkit Free License · sem atribuição</a></span>
+          <a href="https://mixkit.co/free-sound-effects/typewriter/" target="_blank" rel="noopener">página de origem ↗</a>
+          <code>mixkit-hard-typewriter-hit.mp3</code></p>
+      </div>
+    </article></div>
+  </section>
+  <section id="B-riser">
+    <header class="sec">
+      <span class="letter">B</span>
+      <div><h2>Riser / tensão</h2><p>Cresce por baixo dos ticks (~1,5–2 s) e termina num corte seco no instante do slam. Na sequência, o riser é alinhado para que o pico caia no slam e é cortado ali.</p></div>
+    </header>
+    <div class="list">
+    <article class="card" data-rank="1">
+      <button class="play" data-src="/sfx/candidatos/B-riser/fixtheaudio-simple-short-riser-5.mp3" data-orig="/sfx/candidatos/B-riser/fixtheaudio-simple-short-riser-5.orig.mp3" aria-label="Tocar Simple Short Riser 5">
+        <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+        <svg class="i-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg>
+      </button>
+      <div class="meta">
+        <div class="row1"><span class="pick">Escolha nº 1</span><h3>Simple Short Riser 5</h3></div>
+        <p class="by">FixTheAudio · 5.67 s <span class="tech">orig. MP3 48 kHz estéreo</span></p>
+        <p class="notes">Riser curto de faixa cheia (grave + ar), pico em ~1,4 s na versão normalizada (os 15 ticks duram ~1,6 s) — começa praticamente junto com o 1º tick; cortar no pico dá o hard cut pedido.</p>
+        <p class="links"><span class="lic px"><a href="https://pixabay.com/service/license-summary/" target="_blank" rel="noopener">Pixabay License · sem atribuição</a></span>
+          <a href="https://pixabay.com/sound-effects/film-special-effects-simple-short-riser-5-613768/" target="_blank" rel="noopener">página de origem ↗</a>
+          <code>fixtheaudio-simple-short-riser-5.mp3</code></p>
+      </div>
+    </article>
+    <article class="card" data-rank="2">
+      <button class="play" data-src="/sfx/candidatos/B-riser/sdanezis-atmospheric-tonal-riser-3.mp3" data-orig="/sfx/candidatos/B-riser/sdanezis-atmospheric-tonal-riser-3.orig.mp3" aria-label="Tocar Atmospheric Tonal Riser 3">
+        <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+        <svg class="i-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg>
+      </button>
+      <div class="meta">
+        <div class="row1"><span class="pick alt">2ª opção</span><h3>Atmospheric Tonal Riser 3</h3></div>
+        <p class="by">Sdanezis · 6.00 s <span class="tech">orig. MP3 48 kHz estéreo</span></p>
+        <p class="notes">Riser tonal/atmosférico (médios ~500 Hz, sem ruído), pico em ~2,3 s. Mais elegante e &#x27;Apple&#x27;, menos trailer de ação. Entra com offset.</p>
+        <p class="links"><span class="lic px"><a href="https://pixabay.com/service/license-summary/" target="_blank" rel="noopener">Pixabay License · sem atribuição</a></span>
+          <a href="https://pixabay.com/sound-effects/film-special-effects-atmospheric-tonal-riser-3-597133/" target="_blank" rel="noopener">página de origem ↗</a>
+          <code>sdanezis-atmospheric-tonal-riser-3.mp3</code></p>
+      </div>
+    </article>
+    <article class="card" data-rank="3">
+      <button class="play" data-src="/sfx/candidatos/B-riser/fixtheaudio-simple-short-riser-6.mp3" data-orig="/sfx/candidatos/B-riser/fixtheaudio-simple-short-riser-6.orig.mp3" aria-label="Tocar Simple Short Riser 6">
+        <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+        <svg class="i-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg>
+      </button>
+      <div class="meta">
+        <div class="row1"><h3>Simple Short Riser 6</h3></div>
+        <p class="by">FixTheAudio · 5.62 s <span class="tech">orig. MP3 48 kHz estéreo</span></p>
+        <p class="notes">Mesma série do nº 1, mais focado nos médios (~1,5 kHz) — aparece melhor no alto-falante do celular. Pico ~1,4 s.</p>
+        <p class="links"><span class="lic px"><a href="https://pixabay.com/service/license-summary/" target="_blank" rel="noopener">Pixabay License · sem atribuição</a></span>
+          <a href="https://pixabay.com/sound-effects/film-special-effects-simple-short-riser-6-613771/" target="_blank" rel="noopener">página de origem ↗</a>
+          <code>fixtheaudio-simple-short-riser-6.mp3</code></p>
+      </div>
+    </article>
+    <article class="card" data-rank="4">
+      <button class="play" data-src="/sfx/candidatos/B-riser/floraphonic-reverse-cymbal-swell-2.mp3" data-orig="/sfx/candidatos/B-riser/floraphonic-reverse-cymbal-swell-2.orig.mp3" aria-label="Tocar Reverse Cymbal Swell 2">
+        <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+        <svg class="i-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg>
+      </button>
+      <div class="meta">
+        <div class="row1"><h3>Reverse Cymbal Swell 2</h3></div>
+        <p class="by">floraphonic · 5.51 s <span class="tech">orig. MP3 48 kHz estéreo</span></p>
+        <p class="notes">Prato reverso clássico, brilhante e orgânico; pico em ~2,9 s (entra com offset). Seguro e de bom gosto, um pouco mais &#x27;musical&#x27;.</p>
+        <p class="links"><span class="lic px"><a href="https://pixabay.com/service/license-summary/" target="_blank" rel="noopener">Pixabay License · sem atribuição</a></span>
+          <a href="https://pixabay.com/sound-effects/film-special-effects-reverse-cymbal-swell-2-185072/" target="_blank" rel="noopener">página de origem ↗</a>
+          <code>floraphonic-reverse-cymbal-swell-2.mp3</code></p>
+      </div>
+    </article>
+    <article class="card" data-rank="5">
+      <button class="play" data-src="/sfx/candidatos/B-riser/creatorshome-sharp-riser.mp3" data-orig="/sfx/candidatos/B-riser/creatorshome-sharp-riser.orig.mp3" aria-label="Tocar Sharp Riser">
+        <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+        <svg class="i-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg>
+      </button>
+      <div class="meta">
+        <div class="row1"><h3>Sharp Riser</h3></div>
+        <p class="by">CreatorsHome · 1.83 s <span class="tech">orig. MP3 44.1 kHz estéreo</span></p>
+        <p class="notes">1,9 s que já terminam no pico — hard cut nativo. Mais agudo/tenso (~1,4 kHz).</p>
+        <p class="links"><span class="lic px"><a href="https://pixabay.com/service/license-summary/" target="_blank" rel="noopener">Pixabay License · sem atribuição</a></span>
+          <a href="https://pixabay.com/sound-effects/film-special-effects-sharp-riser-327342/" target="_blank" rel="noopener">página de origem ↗</a>
+          <code>creatorshome-sharp-riser.mp3</code></p>
+      </div>
+    </article>
+    <article class="card" data-rank="6">
+      <button class="play" data-src="/sfx/candidatos/B-riser/mixkit-cinematic-trailer-riser.mp3" data-orig="/sfx/candidatos/B-riser/mixkit-cinematic-trailer-riser.orig.wav" aria-label="Tocar Cinematic trailer riser">
+        <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+        <svg class="i-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg>
+      </button>
+      <div class="meta">
+        <div class="row1"><h3>Cinematic trailer riser</h3></div>
+        <p class="by">Mixkit · 1.90 s <span class="tech">orig. S16LE 44.1 kHz estéreo</span></p>
+        <p class="notes">Riser de trailer curto (pico ~1,9 s e corte), grave com sopro. WAV 44,1 kHz.</p>
+        <p class="links"><span class="lic mk"><a href="https://mixkit.co/license/#sfxFree" target="_blank" rel="noopener">Mixkit Free License · sem atribuição</a></span>
+          <a href="https://mixkit.co/free-sound-effects/riser/" target="_blank" rel="noopener">página de origem ↗</a>
+          <code>mixkit-cinematic-trailer-riser.mp3</code></p>
+      </div>
+    </article></div>
+  </section>
+  <section id="C-slam">
+    <header class="sec">
+      <span class="letter">C</span>
+      <div><h2>Title slam</h2><p>“TESTE” entra pela esquerda e “VOCACIONAL” pela direita ~80 ms depois. Impacto grave, caro, com cauda curta. Atenção: subgrave puro some no alto-falante do celular — prefira opções com corpo nos médios ou use em camada.</p></div>
+    </header>
+    <div class="list">
+    <article class="card" data-rank="1">
+      <button class="play" data-src="/sfx/candidatos/C-slam/universfield-cinematic-impact-boom-05.mp3" data-orig="/sfx/candidatos/C-slam/universfield-cinematic-impact-boom-05.orig.mp3" aria-label="Tocar Cinematic Impact Boom 05">
+        <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+        <svg class="i-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg>
+      </button>
+      <div class="meta">
+        <div class="row1"><span class="pick">Escolha nº 1</span><h3>Cinematic Impact Boom 05</h3></div>
+        <p class="by">Universfield · 2.00 s <span class="tech">orig. MP3 48 kHz estéreo</span></p>
+        <p class="notes">Boom desenhado, sub firme com ataque rápido (~30 ms ao pico) e cauda curta (~1,4 s). Tem médios suficientes para não sumir no celular. Soa bem repetido a 80 ms.</p>
+        <p class="links"><span class="lic px"><a href="https://pixabay.com/service/license-summary/" target="_blank" rel="noopener">Pixabay License · sem atribuição</a></span>
+          <a href="https://pixabay.com/sound-effects/film-special-effects-cinematic-impact-boom-05-352465/" target="_blank" rel="noopener">página de origem ↗</a>
+          <code>universfield-cinematic-impact-boom-05.mp3</code></p>
+      </div>
+    </article>
+    <article class="card" data-rank="2">
+      <button class="play" data-src="/sfx/candidatos/C-slam/universfield-impact-thud.mp3" data-orig="/sfx/candidatos/C-slam/universfield-impact-thud.orig.mp3" aria-label="Tocar Impact Thud">
+        <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+        <svg class="i-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg>
+      </button>
+      <div class="meta">
+        <div class="row1"><span class="pick alt">2ª opção</span><h3>Impact Thud</h3></div>
+        <p class="by">Universfield · 1.32 s <span class="tech">orig. MP3 48 kHz estéreo</span></p>
+        <p class="notes">Thud muito apertado (~0,3 s), seco. Ótimo como 2º golpe (&#x27;VOCACIONAL&#x27;) depois do boom 05, ou como camada de ataque.</p>
+        <p class="links"><span class="lic px"><a href="https://pixabay.com/service/license-summary/" target="_blank" rel="noopener">Pixabay License · sem atribuição</a></span>
+          <a href="https://pixabay.com/sound-effects/film-special-effects-impact-thud-291047/" target="_blank" rel="noopener">página de origem ↗</a>
+          <code>universfield-impact-thud.mp3</code></p>
+      </div>
+    </article>
+    <article class="card" data-rank="3">
+      <button class="play" data-src="/sfx/candidatos/C-slam/mixkit-drum-deep-impact.mp3" data-orig="/sfx/candidatos/C-slam/mixkit-drum-deep-impact.orig.wav" aria-label="Tocar Drum deep impact">
+        <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+        <svg class="i-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg>
+      </button>
+      <div class="meta">
+        <div class="row1"><h3>Drum deep impact</h3></div>
+        <p class="by">Mixkit · 5.35 s <span class="tech">orig. S16LE 44.1 kHz estéreo</span></p>
+        <p class="notes">Tambor grave cinematográfico, ataque instantâneo (~10 ms) e corpo nos médios — o que mais &#x27;aparece&#x27; no alto-falante do celular. WAV 44,1 kHz.</p>
+        <p class="links"><span class="lic mk"><a href="https://mixkit.co/license/#sfxFree" target="_blank" rel="noopener">Mixkit Free License · sem atribuição</a></span>
+          <a href="https://mixkit.co/free-sound-effects/cinematic/" target="_blank" rel="noopener">página de origem ↗</a>
+          <code>mixkit-drum-deep-impact.mp3</code></p>
+      </div>
+    </article>
+    <article class="card" data-rank="4">
+      <button class="play" data-src="/sfx/candidatos/C-slam/dragon-studio-hard-heavy-impact.mp3" data-orig="/sfx/candidatos/C-slam/dragon-studio-hard-heavy-impact.orig.mp3" aria-label="Tocar Hard Heavy Impact">
+        <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+        <svg class="i-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg>
+      </button>
+      <div class="meta">
+        <div class="row1"><h3>Hard Heavy Impact</h3></div>
+        <p class="by">DRAGON-STUDIO · 2.88 s <span class="tech">orig. MP3 48 kHz estéreo</span></p>
+        <p class="notes">Impacto pesado, ataque rápido, cauda ~1,3 s. Mais &#x27;trailer&#x27; e agressivo que o Universfield.</p>
+        <p class="links"><span class="lic px"><a href="https://pixabay.com/service/license-summary/" target="_blank" rel="noopener">Pixabay License · sem atribuição</a></span>
+          <a href="https://pixabay.com/sound-effects/film-special-effects-hard-heavy-impact-515256/" target="_blank" rel="noopener">página de origem ↗</a>
+          <code>dragon-studio-hard-heavy-impact.mp3</code></p>
+      </div>
+    </article>
+    <article class="card" data-rank="5">
+      <button class="play" data-src="/sfx/candidatos/C-slam/universfield-cinematic-boom-02.mp3" data-orig="/sfx/candidatos/C-slam/universfield-cinematic-boom-02.orig.mp3" aria-label="Tocar Impact – Cinematic Boom 02">
+        <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+        <svg class="i-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg>
+      </button>
+      <div class="meta">
+        <div class="row1"><h3>Impact – Cinematic Boom 02</h3></div>
+        <p class="by">Universfield · 2.53 s <span class="tech">orig. MP3 44.1 kHz estéreo</span></p>
+        <p class="notes">Boom limpo com transiente imediato (~10 ms) e cauda curta (~1,1 s). Alternativa direta ao boom 05.</p>
+        <p class="links"><span class="lic px"><a href="https://pixabay.com/service/license-summary/" target="_blank" rel="noopener">Pixabay License · sem atribuição</a></span>
+          <a href="https://pixabay.com/sound-effects/household-impact-cinematic-boom-02-487858/" target="_blank" rel="noopener">página de origem ↗</a>
+          <code>universfield-cinematic-boom-02.mp3</code></p>
+      </div>
+    </article>
+    <article class="card" data-rank="6">
+      <button class="play" data-src="/sfx/candidatos/C-slam/dragon-studio-deep-sea-impact.mp3" data-orig="/sfx/candidatos/C-slam/dragon-studio-deep-sea-impact.orig.mp3" aria-label="Tocar Deep Sea Impact">
+        <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+        <svg class="i-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg>
+      </button>
+      <div class="meta">
+        <div class="row1"><h3>Deep Sea Impact</h3></div>
+        <p class="by">DRAGON-STUDIO · 3.29 s <span class="tech">orig. MP3 48 kHz estéreo</span></p>
+        <p class="notes">Impacto mais &#x27;molhado&#x27; e escuro, com bastante médio-grave (~230 Hz). Bom como &#x27;braam-lite&#x27; sem ser épico demais.</p>
+        <p class="links"><span class="lic px"><a href="https://pixabay.com/service/license-summary/" target="_blank" rel="noopener">Pixabay License · sem atribuição</a></span>
+          <a href="https://pixabay.com/sound-effects/film-special-effects-deep-sea-impact-401722/" target="_blank" rel="noopener">página de origem ↗</a>
+          <code>dragon-studio-deep-sea-impact.mp3</code></p>
+      </div>
+    </article></div>
+  </section>
+  <section id="D-whoosh">
+    <header class="sec">
+      <span class="letter">D</span>
+      <div><h2>Saída / transição</h2><p>As duas palavras saem voando para os lados enquanto a tela se transforma (0,6 s). Passagem de ar elegante, suave.</p></div>
+    </header>
+    <div class="list">
+    <article class="card" data-rank="1">
+      <button class="play" data-src="/sfx/candidatos/D-whoosh/soundreality-whoosh-velocity.mp3" data-orig="/sfx/candidatos/D-whoosh/soundreality-whoosh-velocity.orig.mp3" aria-label="Tocar Whoosh Velocity">
+        <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+        <svg class="i-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg>
+      </button>
+      <div class="meta">
+        <div class="row1"><span class="pick">Escolha nº 1</span><h3>Whoosh Velocity</h3></div>
+        <p class="by">SoundReality · 5.78 s <span class="tech">orig. MP3 48 kHz estéreo</span></p>
+        <p class="notes">Passagem de ar rápida e equilibrada (pico ~0,26 s, corpo ~0,5 s) — encaixa nos 0,6 s da saída. Espectro cheio sem chiado.</p>
+        <p class="links"><span class="lic px"><a href="https://pixabay.com/service/license-summary/" target="_blank" rel="noopener">Pixabay License · sem atribuição</a></span>
+          <a href="https://pixabay.com/sound-effects/film-special-effects-whoosh-velocity-383019/" target="_blank" rel="noopener">página de origem ↗</a>
+          <code>soundreality-whoosh-velocity.mp3</code></p>
+      </div>
+    </article>
+    <article class="card" data-rank="2">
+      <button class="play" data-src="/sfx/candidatos/D-whoosh/universfield-swoosh-014.mp3" data-orig="/sfx/candidatos/D-whoosh/universfield-swoosh-014.orig.mp3" aria-label="Tocar Swoosh 014">
+        <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+        <svg class="i-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg>
+      </button>
+      <div class="meta">
+        <div class="row1"><span class="pick alt">2ª opção</span><h3>Swoosh 014</h3></div>
+        <p class="by">Universfield · 0.96 s <span class="tech">orig. MP3 48 kHz estéreo</span></p>
+        <p class="notes">Swoosh aéreo e suave (~0,45 s), quase sem grave — elegante, tipo transição de interface.</p>
+        <p class="links"><span class="lic px"><a href="https://pixabay.com/service/license-summary/" target="_blank" rel="noopener">Pixabay License · sem atribuição</a></span>
+          <a href="https://pixabay.com/sound-effects/film-special-effects-swoosh-014-383768/" target="_blank" rel="noopener">página de origem ↗</a>
+          <code>universfield-swoosh-014.mp3</code></p>
+      </div>
+    </article>
+    <article class="card" data-rank="3">
+      <button class="play" data-src="/sfx/candidatos/D-whoosh/universfield-swoosh-026.mp3" data-orig="/sfx/candidatos/D-whoosh/universfield-swoosh-026.orig.mp3" aria-label="Tocar Swoosh 026">
+        <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+        <svg class="i-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg>
+      </button>
+      <div class="meta">
+        <div class="row1"><h3>Swoosh 026</h3></div>
+        <p class="by">Universfield · 0.99 s <span class="tech">orig. MP3 44.1 kHz estéreo</span></p>
+        <p class="notes">Curto (~0,35 s) com um pouco mais de peso no grave. Bom se a saída for mais rápida que 0,6 s.</p>
+        <p class="links"><span class="lic px"><a href="https://pixabay.com/service/license-summary/" target="_blank" rel="noopener">Pixabay License · sem atribuição</a></span>
+          <a href="https://pixabay.com/sound-effects/swoosh-026-454861/" target="_blank" rel="noopener">página de origem ↗</a>
+          <code>universfield-swoosh-026.mp3</code></p>
+      </div>
+    </article>
+    <article class="card" data-rank="4">
+      <button class="play" data-src="/sfx/candidatos/D-whoosh/studiokolomna-fast-whoosh.mp3" data-orig="/sfx/candidatos/D-whoosh/studiokolomna-fast-whoosh.orig.mp3" aria-label="Tocar Fast Whoosh">
+        <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+        <svg class="i-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg>
+      </button>
+      <div class="meta">
+        <div class="row1"><h3>Fast Whoosh</h3></div>
+        <p class="by">StudioKolomna · 0.96 s <span class="tech">orig. MP3 44.1 kHz estéreo</span></p>
+        <p class="notes">Whoosh rápido e definido (~0,55 s), bem presente nos médios.</p>
+        <p class="links"><span class="lic px"><a href="https://pixabay.com/service/license-summary/" target="_blank" rel="noopener">Pixabay License · sem atribuição</a></span>
+          <a href="https://pixabay.com/sound-effects/film-special-effects-fast-whoosh-118248/" target="_blank" rel="noopener">página de origem ↗</a>
+          <code>studiokolomna-fast-whoosh.mp3</code></p>
+      </div>
+    </article>
+    <article class="card" data-rank="5">
+      <button class="play" data-src="/sfx/candidatos/D-whoosh/mixkit-cinematic-wind-swoosh.mp3" data-orig="/sfx/candidatos/D-whoosh/mixkit-cinematic-wind-swoosh.orig.wav" aria-label="Tocar Cinematic wind swoosh">
+        <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+        <svg class="i-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg>
+      </button>
+      <div class="meta">
+        <div class="row1"><h3>Cinematic wind swoosh</h3></div>
+        <p class="by">Mixkit · 1.29 s <span class="tech">orig. S24LE 44.1 kHz estéreo</span></p>
+        <p class="notes">Swoosh de vento cinematográfico, mais escuro/grave (~0,5 s). WAV 24-bit.</p>
+        <p class="links"><span class="lic mk"><a href="https://mixkit.co/license/#sfxFree" target="_blank" rel="noopener">Mixkit Free License · sem atribuição</a></span>
+          <a href="https://mixkit.co/free-sound-effects/swoosh/" target="_blank" rel="noopener">página de origem ↗</a>
+          <code>mixkit-cinematic-wind-swoosh.mp3</code></p>
+      </div>
+    </article>
+    <article class="card" data-rank="6">
+      <button class="play" data-src="/sfx/candidatos/D-whoosh/mixkit-fast-air-sweep.mp3" data-orig="/sfx/candidatos/D-whoosh/mixkit-fast-air-sweep.orig.wav" aria-label="Tocar Fast air sweep transition">
+        <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+        <svg class="i-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg>
+      </button>
+      <div class="meta">
+        <div class="row1"><h3>Fast air sweep transition</h3></div>
+        <p class="by">Mixkit · 0.81 s <span class="tech">orig. S16LE 44.1 kHz estéreo</span></p>
+        <p class="notes">Varredura de ar simples (~0,55 s). Neutra, discreta.</p>
+        <p class="links"><span class="lic mk"><a href="https://mixkit.co/license/#sfxFree" target="_blank" rel="noopener">Mixkit Free License · sem atribuição</a></span>
+          <a href="https://mixkit.co/free-sound-effects/swoosh/" target="_blank" rel="noopener">página de origem ↗</a>
+          <code>mixkit-fast-air-sweep.mp3</code></p>
+      </div>
+    </article></div>
+  </section>
+  <section id="E-bloom">
+    <header class="sec">
+      <span class="letter">E</span>
+      <div><h2>Nascimento do orb</h2><p>Um pequeno orb azul-céu cresce de um ponto ao tamanho cheio com mola (~1 s). Bloom / brilho / swell vítreo — quente e encantador, sem cara de fada de desenho.</p></div>
+    </header>
+    <div class="list">
+    <article class="card" data-rank="1">
+      <button class="play" data-src="/sfx/candidatos/E-bloom/universfield-magic-spell-02.mp3" data-orig="/sfx/candidatos/E-bloom/universfield-magic-spell-02.orig.mp3" aria-label="Tocar Magic Spell 02">
+        <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+        <svg class="i-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg>
+      </button>
+      <div class="meta">
+        <div class="row1"><span class="pick">Escolha nº 1</span><h3>Magic Spell 02</h3></div>
+        <p class="by">Universfield · 2.98 s <span class="tech">orig. MP3 48 kHz estéreo</span></p>
+        <p class="notes">Brilho mágico com corpo de ~0,9 s — acompanha bem o crescimento de 1 s do orb. Médios presentes (~2,6 kHz), sem excesso de agudo.</p>
+        <p class="links"><span class="lic px"><a href="https://pixabay.com/service/license-summary/" target="_blank" rel="noopener">Pixabay License · sem atribuição</a></span>
+          <a href="https://pixabay.com/sound-effects/film-special-effects-magic-spell-02-250240/" target="_blank" rel="noopener">página de origem ↗</a>
+          <code>universfield-magic-spell-02.mp3</code></p>
+      </div>
+    </article>
+    <article class="card" data-rank="2">
+      <button class="play" data-src="/sfx/candidatos/E-bloom/soundshelfstudio-ui-success-bloom.mp3" data-orig="/sfx/candidatos/E-bloom/soundshelfstudio-ui-success-bloom.orig.mp3" aria-label="Tocar UI Success Bloom">
+        <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+        <svg class="i-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg>
+      </button>
+      <div class="meta">
+        <div class="row1"><span class="pick alt">2ª opção</span><h3>UI Success Bloom</h3></div>
+        <p class="by">SoundShelfStudio · 1.36 s <span class="tech">orig. MP3 44.1 kHz mono</span></p>
+        <p class="notes">&#x27;Bloom&#x27; compacto e polido de interface (~0,45 s), estilo iOS. Mais contido; ótimo se o orb for discreto.</p>
+        <p class="links"><span class="lic px"><a href="https://pixabay.com/service/license-summary/" target="_blank" rel="noopener">Pixabay License · sem atribuição</a></span>
+          <a href="https://pixabay.com/sound-effects/film-special-effects-ui-success-bloom-526566/" target="_blank" rel="noopener">página de origem ↗</a>
+          <code>soundshelfstudio-ui-success-bloom.mp3</code></p>
+      </div>
+    </article>
+    <article class="card" data-rank="3">
+      <button class="play" data-src="/sfx/candidatos/E-bloom/chisper-whoosh-magic-sparkle.mp3" data-orig="/sfx/candidatos/E-bloom/chisper-whoosh-magic-sparkle.orig.mp3" aria-label="Tocar Whoosh Magic Sparkle">
+        <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+        <svg class="i-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg>
+      </button>
+      <div class="meta">
+        <div class="row1"><h3>Whoosh Magic Sparkle</h3></div>
+        <p class="by">Chisper · 4.54 s <span class="tech">orig. MP3 48 kHz estéreo</span></p>
+        <p class="notes">Swell de ar + cintilância que cresce até ~0,5 s — combina com o movimento de mola.</p>
+        <p class="links"><span class="lic px"><a href="https://pixabay.com/service/license-summary/" target="_blank" rel="noopener">Pixabay License · sem atribuição</a></span>
+          <a href="https://pixabay.com/sound-effects/film-special-effects-whoosh-magic-sparkle-641747/" target="_blank" rel="noopener">página de origem ↗</a>
+          <code>chisper-whoosh-magic-sparkle.mp3</code></p>
+      </div>
+    </article>
+    <article class="card" data-rank="4">
+      <button class="play" data-src="/sfx/candidatos/E-bloom/universfield-magic-spell.mp3" data-orig="/sfx/candidatos/E-bloom/universfield-magic-spell.orig.mp3" aria-label="Tocar Magic Spell">
+        <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+        <svg class="i-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg>
+      </button>
+      <div class="meta">
+        <div class="row1"><h3>Magic Spell</h3></div>
+        <p class="by">Universfield · 5.80 s <span class="tech">orig. MP3 48 kHz estéreo</span></p>
+        <p class="notes">Versão mais quente e grave (~600 Hz) — &#x27;bloom&#x27; acolhedor, menos cintilante. Pico em ~0,7 s.</p>
+        <p class="links"><span class="lic px"><a href="https://pixabay.com/service/license-summary/" target="_blank" rel="noopener">Pixabay License · sem atribuição</a></span>
+          <a href="https://pixabay.com/sound-effects/film-special-effects-magic-spell-278824/" target="_blank" rel="noopener">página de origem ↗</a>
+          <code>universfield-magic-spell.mp3</code></p>
+      </div>
+    </article>
+    <article class="card" data-rank="5">
+      <button class="play" data-src="/sfx/candidatos/E-bloom/mixkit-sweeping-sparkle-intro.mp3" data-orig="/sfx/candidatos/E-bloom/mixkit-sweeping-sparkle-intro.orig.wav" aria-label="Tocar Sweeping sparkle presentation intro">
+        <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+        <svg class="i-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg>
+      </button>
+      <div class="meta">
+        <div class="row1"><h3>Sweeping sparkle presentation intro</h3></div>
+        <p class="by">Mixkit · 2.96 s <span class="tech">orig. S16LE 44.1 kHz estéreo</span></p>
+        <p class="notes">Varredura cintilante com base grave (~1,5 s), estilo abertura de apresentação.</p>
+        <p class="links"><span class="lic mk"><a href="https://mixkit.co/license/#sfxFree" target="_blank" rel="noopener">Mixkit Free License · sem atribuição</a></span>
+          <a href="https://mixkit.co/free-sound-effects/magic/" target="_blank" rel="noopener">página de origem ↗</a>
+          <code>mixkit-sweeping-sparkle-intro.mp3</code></p>
+      </div>
+    </article>
+    <article class="card" data-rank="6">
+      <button class="play" data-src="/sfx/candidatos/E-bloom/benkirb-shine-1.mp3" data-orig="/sfx/candidatos/E-bloom/benkirb-shine-1.orig.mp3" aria-label="Tocar Shine 1">
+        <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+        <svg class="i-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg>
+      </button>
+      <div class="meta">
+        <div class="row1"><h3>Shine 1</h3></div>
+        <p class="by">BenKirb · 4.06 s <span class="tech">orig. MP3 48 kHz estéreo</span></p>
+        <p class="notes">Brilho vítreo limpo (~0,9 s), ataque rápido. Mais &#x27;cristal&#x27; que &#x27;magia&#x27;.</p>
+        <p class="links"><span class="lic px"><a href="https://pixabay.com/service/license-summary/" target="_blank" rel="noopener">Pixabay License · sem atribuição</a></span>
+          <a href="https://pixabay.com/sound-effects/film-special-effects-shine-1-268902/" target="_blank" rel="noopener">página de origem ↗</a>
+          <code>benkirb-shine-1.mp3</code></p>
+      </div>
+    </article></div>
+  </section>
+  <section id="F-start">
+    <header class="sec">
+      <span class="letter">F</span>
+      <div><h2>Toque para começar</h2><p>O usuário toca em “Toque para começar” numa tela preta. Confirmação refinada, sutil, premium.</p></div>
+    </header>
+    <div class="list">
+    <article class="card" data-rank="1">
+      <button class="play" data-src="/sfx/candidatos/F-start/soundshelfstudio-ui-chime-confirm.mp3" data-orig="/sfx/candidatos/F-start/soundshelfstudio-ui-chime-confirm.orig.mp3" aria-label="Tocar UI Chime Confirm">
+        <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+        <svg class="i-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg>
+      </button>
+      <div class="meta">
+        <div class="row1"><span class="pick">Escolha nº 1</span><h3>UI Chime Confirm</h3></div>
+        <p class="by">SoundShelfStudio · 2.11 s <span class="tech">orig. MP3 48 kHz estéreo</span></p>
+        <p class="notes">Chime de confirmação suave e moderno (~0,8 s), médios ~1,2 kHz, nada estridente. Sensação de &#x27;começou&#x27;.</p>
+        <p class="links"><span class="lic px"><a href="https://pixabay.com/service/license-summary/" target="_blank" rel="noopener">Pixabay License · sem atribuição</a></span>
+          <a href="https://pixabay.com/sound-effects/technology-ui-chime-confirm-567486/" target="_blank" rel="noopener">página de origem ↗</a>
+          <code>soundshelfstudio-ui-chime-confirm.mp3</code></p>
+      </div>
+    </article>
+    <article class="card" data-rank="2">
+      <button class="play" data-src="/sfx/candidatos/F-start/mixkit-software-interface-start.mp3" data-orig="/sfx/candidatos/F-start/mixkit-software-interface-start.orig.wav" aria-label="Tocar Software interface start">
+        <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+        <svg class="i-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg>
+      </button>
+      <div class="meta">
+        <div class="row1"><span class="pick alt">2ª opção</span><h3>Software interface start</h3></div>
+        <p class="by">Mixkit · 2.35 s <span class="tech">orig. S16LE 44.1 kHz estéreo</span></p>
+        <p class="notes">Tom de &#x27;start&#x27; quente e grave (~450 Hz), discreto. WAV 44,1 kHz.</p>
+        <p class="links"><span class="lic mk"><a href="https://mixkit.co/license/#sfxFree" target="_blank" rel="noopener">Mixkit Free License · sem atribuição</a></span>
+          <a href="https://mixkit.co/free-sound-effects/interface/" target="_blank" rel="noopener">página de origem ↗</a>
+          <code>mixkit-software-interface-start.mp3</code></p>
+      </div>
+    </article>
+    <article class="card" data-rank="3">
+      <button class="play" data-src="/sfx/candidatos/F-start/soundshelfstudio-ui-loading-end-success.mp3" data-orig="/sfx/candidatos/F-start/soundshelfstudio-ui-loading-end-success.orig.mp3" aria-label="Tocar UI Loading End Success">
+        <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+        <svg class="i-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg>
+      </button>
+      <div class="meta">
+        <div class="row1"><h3>UI Loading End Success</h3></div>
+        <p class="by">SoundShelfStudio · 1.20 s <span class="tech">orig. MP3 44.1 kHz estéreo</span></p>
+        <p class="notes">Confirmação curta e arredondada (~0,45 s), timbre quente (~670 Hz).</p>
+        <p class="links"><span class="lic px"><a href="https://pixabay.com/service/license-summary/" target="_blank" rel="noopener">Pixabay License · sem atribuição</a></span>
+          <a href="https://pixabay.com/sound-effects/film-special-effects-ui-loading-end-success-522861/" target="_blank" rel="noopener">página de origem ↗</a>
+          <code>soundshelfstudio-ui-loading-end-success.mp3</code></p>
+      </div>
+    </article>
+    <article class="card" data-rank="4">
+      <button class="play" data-src="/sfx/candidatos/F-start/rescopic-ui-confirm-medium.mp3" data-orig="/sfx/candidatos/F-start/rescopic-ui-confirm-medium.orig.mp3" aria-label="Tocar UI Alert - Menu - Modern Interface - Confirm Medium">
+        <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+        <svg class="i-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg>
+      </button>
+      <div class="meta">
+        <div class="row1"><h3>UI Alert - Menu - Modern Interface - Confirm Medium</h3></div>
+        <p class="by">RescopicSound · 1.05 s <span class="tech">orig. MP3 48 kHz estéreo</span></p>
+        <p class="notes">Confirmação de interface moderna, um pouco mais &#x27;tech&#x27; (~0,45 s).</p>
+        <p class="links"><span class="lic px"><a href="https://pixabay.com/service/license-summary/" target="_blank" rel="noopener">Pixabay License · sem atribuição</a></span>
+          <a href="https://pixabay.com/sound-effects/film-special-effects-ui-alert-menu-modern-interface-confirm-medium-230479/" target="_blank" rel="noopener">página de origem ↗</a>
+          <code>rescopic-ui-confirm-medium.mp3</code></p>
+      </div>
+    </article>
+    <article class="card" data-rank="5">
+      <button class="play" data-src="/sfx/candidatos/F-start/mixkit-opening-software-interface.mp3" data-orig="/sfx/candidatos/F-start/mixkit-opening-software-interface.orig.wav" aria-label="Tocar Opening software interface">
+        <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+        <svg class="i-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg>
+      </button>
+      <div class="meta">
+        <div class="row1"><h3>Opening software interface</h3></div>
+        <p class="by">Mixkit · 1.11 s <span class="tech">orig. S16LE 44.1 kHz estéreo</span></p>
+        <p class="notes">Abertura curta (~0,3 s) com leve subida — bom para o toque que abre a vinheta.</p>
+        <p class="links"><span class="lic mk"><a href="https://mixkit.co/license/#sfxFree" target="_blank" rel="noopener">Mixkit Free License · sem atribuição</a></span>
+          <a href="https://mixkit.co/free-sound-effects/interface/" target="_blank" rel="noopener">página de origem ↗</a>
+          <code>mixkit-opening-software-interface.mp3</code></p>
+      </div>
+    </article>
+    <article class="card" data-rank="6">
+      <button class="play" data-src="/sfx/candidatos/F-start/vadim-soft-app-tap-2.mp3" data-orig="/sfx/candidatos/F-start/vadim-soft-app-tap-2.orig.mp3" aria-label="Tocar Soft App Button Tap Sound #2">
+        <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+        <svg class="i-stop" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg>
+      </button>
+      <div class="meta">
+        <div class="row1"><h3>Soft App Button Tap Sound #2</h3></div>
+        <p class="by">Vadim_Makes_Sound · 1.01 s <span class="tech">orig. MP3 48 kHz estéreo</span></p>
+        <p class="notes">Opção minimalista: só um tap macio (~50 ms), sem tom. Mais sutil possível.</p>
+        <p class="links"><span class="lic px"><a href="https://pixabay.com/service/license-summary/" target="_blank" rel="noopener">Pixabay License · sem atribuição</a></span>
+          <a href="https://pixabay.com/sound-effects/technology-soft-app-button-tap-sound-2-547872/" target="_blank" rel="noopener">página de origem ↗</a>
+          <code>vadim-soft-app-tap-2.mp3</code></p>
+      </div>
+    </article></div>
+  </section>
+  <footer>
+    Créditos e licenças completos em <a href="/sfx/candidatos/creditos.json">/sfx/candidatos/creditos.json</a>.
+    Nenhum dos arquivos exige atribuição; ambas as licenças proíbem redistribuir os sons isoladamente (como banco de sons).
+  </footer>
+</main>
+<script>
+(() => {
+  let useOrig = false;
+  let current = null, currentBtn = null;
+  const stop = () => { if (current) { current.pause(); current.currentTime = 0; } if (currentBtn) currentBtn.classList.remove('on'); current = currentBtn = null; };
+  document.querySelectorAll('.play').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (currentBtn === btn) { stop(); return; }
+      stop();
+      const a = new Audio(useOrig ? btn.dataset.orig : btn.dataset.src);
+      current = a; currentBtn = btn; btn.classList.add('on');
+      a.addEventListener('ended', () => { if (currentBtn === btn) stop(); });
+      a.play().catch(() => stop());
+    });
+  });
+  const vN = document.getElementById('vNorm'), vO = document.getElementById('vOrig');
+  vN.onclick = () => { useOrig = false; vN.classList.add('on'); vO.classList.remove('on'); };
+  vO.onclick = () => { useOrig = true; vO.classList.add('on'); vN.classList.remove('on'); };
+
+  // Sequência: Web Audio para timing preciso (HTMLAudio tem jitter alto no celular)
+  let ctx = null; const cache = new Map(); let live = [];
+  const load = url => {
+    if (!cache.has(url)) cache.set(url, fetch(url).then(r => r.arrayBuffer()).then(b => ctx.decodeAudioData(b)));
+    return cache.get(url);
+  };
+  const play = (buf, t, {rate = 1, gain = 1, stopAt = null} = {}) => {
+    const s = ctx.createBufferSource(); s.buffer = buf; s.playbackRate.value = rate;
+    const g = ctx.createGain(); g.gain.value = gain; s.connect(g).connect(ctx.destination);
+    s.start(t); if (stopAt) { g.gain.setValueAtTime(gain, stopAt - 0.004); g.gain.linearRampToValueAtTime(0, stopAt); s.stop(stopAt + 0.01); }
+    live.push(s);
+  };
+  const seqBtn = document.getElementById('seqBtn');
+  seqBtn.addEventListener('click', async () => {
+    stop(); live.forEach(s => { try { s.stop(); } catch (e) {} }); live = [];
+    ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+    if (ctx.state === 'suspended') await ctx.resume();
+    const ticks = [...document.querySelectorAll('#A-ticks fieldset input:checked')].map(i => i.value);
+    if (!ticks.length) { alert('Marque pelo menos um tick.'); return; }
+    const slamUrl = document.getElementById('seqSlam').value;
+    const riserSel = document.getElementById('seqRiser');
+    const riserOn = document.getElementById('seqRiserOn').checked;
+    seqBtn.disabled = true;
+    try {
+      const tickBufs = await Promise.all(ticks.map(load));
+      const slam = await load(slamUrl);
+      const riser = riserOn ? await load(riserSel.value) : null;
+      const t0 = ctx.currentTime + 0.12;
+      let t = t0, last = -1;
+      for (let i = 0; i < 15; i++) {
+        let k = Math.floor(Math.random() * tickBufs.length);
+        if (tickBufs.length > 1 && k === last) k = (k + 1) % tickBufs.length;
+        last = k;
+        play(tickBufs[k], t, {rate: 1 + (Math.random() * 0.08 - 0.04), gain: 0.85});
+        t += Math.max(0.058, 0.25 * Math.pow(0.84, i));
+      }
+      const tSlam = t;
+      if (riser) {
+        const peak = parseFloat(riserSel.selectedOptions[0].dataset.peak) || riser.duration;
+        const start = tSlam - peak;
+        const s = ctx.createBufferSource(); s.buffer = riser;
+        const g = ctx.createGain(); g.gain.value = 0.7; s.connect(g).connect(ctx.destination);
+        if (start >= ctx.currentTime) s.start(start); else s.start(ctx.currentTime, ctx.currentTime - start);
+        g.gain.setValueAtTime(0.7, tSlam - 0.004); g.gain.linearRampToValueAtTime(0, tSlam); s.stop(tSlam + 0.01);
+        live.push(s);
+      }
+      play(slam, tSlam);
+      play(slam, tSlam + 0.08);
+      setTimeout(() => { seqBtn.disabled = false; }, (tSlam - ctx.currentTime) * 1000 + 400);
+    } catch (e) { seqBtn.disabled = false; alert('Falha ao carregar áudio: ' + e.message); }
+  });
+})();
+</script>
+</body>
+</html>

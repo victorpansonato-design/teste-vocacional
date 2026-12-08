@@ -1,0 +1,390 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { AnimatePresence, animate, motion, useIsPresent, useMotionValue } from 'motion/react'
+import { Gamepad2, MessageCircle, Sparkles } from 'lucide-react'
+import { Orbe } from '@/components/orbe/Orbe'
+import { BarraAbas } from '@/components/ui/barra-abas'
+import { BarraVoz } from '@/components/ui/barra-voz'
+import { Balao, Digitando, ListaMensagens, Mensagem, TextoDigitando } from '@/components/ui/mensagem'
+import { TextShimmer } from '@/components/ui/text-shimmer'
+import { OPCOES_ESCOLARIDADE } from '@/conversa/entender'
+import type { Dados } from '@/conversa/motor'
+import { GUIAS, type GuiaId } from '@/conversa/roteiro'
+import { useConversa, type Mensagem as Msg } from '@/conversa/useConversa'
+import { cn } from '@/lib/utils'
+import { audio } from '@/voz/audio'
+import logo from '@/assets/logo-grupo-anchieta.png'
+
+const CAMPOS: (keyof Dados)[] = ['nomeCompleto', 'nascimento', 'escolaridade', 'cidade', 'telefone', 'email', 'consentimento']
+const TAMANHO_ORBE = 216
+
+type Props = {
+  guia: GuiaId
+  modo: 'voz' | 'texto'
+  /** Onde estava o orbe na tela anterior: ele nasce ali e desliza até o lugar dele aqui. */
+  origem?: DOMRect | null
+  aoSair: (orbe: DOMRect | null) => void
+  aoRecomecar: () => void
+  aoConcluir: (d: Dados) => void
+}
+
+// os elementos da tela aparecem devagar enquanto o orbe faz o voo
+// opacidade inicial 0.001 (invisível ao olho): o Chrome já rasteriza os textos no 1º quadro,
+// em vez de rasterizar no meio do voo do orbe (o que travava 40 ms por quadro).
+const aparecer = (atraso = 0) => ({
+  initial: { opacity: 0.001, y: 8 },
+  animate: { opacity: 1, y: 0 },
+  transition: { duration: 0.7, delay: 0.3 + atraso, ease: [0.22, 1, 0.36, 1] as const },
+})
+
+export function Conversa({ guia, modo: modoInicial, origem, aoSair, aoRecomecar, aoConcluir }: Props) {
+  const c = useConversa(guia, modoInicial)
+  const presente = useIsPresent()
+  const vooRef = useRef<HTMLDivElement>(null)
+  const orbeRef = useRef<HTMLDivElement>(null)
+  const vooX = useMotionValue(0)
+  const vooY = useMotionValue(0)
+  const vooS = useMotionValue(1)
+
+  // FLIP: posiciona o orbe sobre o da tela anterior (antes de pintar) e anima até o lugar natural.
+  useLayoutEffect(() => {
+    if (!origem || !orbeRef.current) return
+    // mede o orbe VISÍVEL (já na escala compacta), não a caixa sem escala
+    const r = orbeRef.current.getBoundingClientRect()
+    vooX.set(origem.left + origem.width / 2 - (r.left + r.width / 2))
+    vooY.set(origem.top + origem.height / 2 - (r.top + r.height / 2))
+    vooS.set(origem.width / r.width)
+    // um único voo suave até a posição final, sem quique perceptível
+    const mola = { type: 'spring' as const, bounce: 0.08, duration: 1.05 }
+    // Decola só depois de 2 quadros: a tela nova já foi montada e rasterizada com o orbe parado
+    // exatamente onde estava (nada muda visualmente). Assim nenhum trabalho pesado cai no meio do voo.
+    let a: { stop: () => void }[] = []
+    let r2 = 0
+    const r1 = requestAnimationFrame(() => {
+      r2 = requestAnimationFrame(() => {
+        a = [animate(vooX, 0, mola), animate(vooY, 0, mola), animate(vooS, 1, mola)]
+      })
+    })
+    return () => { cancelAnimationFrame(r1); cancelAnimationFrame(r2); a.forEach((x) => x.stop()) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  const [focado, setFocado] = useState(false)
+  const [confirmarSaida, setConfirmarSaida] = useState(false)
+  const [aviso, setAviso] = useState<string | null>(null)
+  const rolagem = useRef<HTMLDivElement>(null)
+
+  const coletados = CAMPOS.filter((k) => c.dados[k]).length
+  const ouvindo = c.estadoOrbe === 'ouvindo' || c.estadoOrbe === 'usuario_falando'
+
+  // Mantém a última mensagem à vista enquanto a legenda digita.
+  useLayoutEffect(() => {
+    const el = rolagem.current
+    if (el) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' })
+  }, [c.mensagens, c.parcial, c.estadoOrbe, c.espera])
+
+  useEffect(() => {
+    if (!aviso) return
+    const t = setTimeout(() => setAviso(null), 2200)
+    return () => clearTimeout(t)
+  }, [aviso])
+
+  const escalaOrbe = focado ? 0.46 : 0.68
+
+  return (
+    <main className="relative mx-auto flex h-full max-w-[480px] flex-col pt-[calc(env(safe-area-inset-top)+10px)] pb-[calc(env(safe-area-inset-bottom)+10px)]">
+      {/* topo */}
+      <motion.header {...aparecer()} className="flex h-11 shrink-0 items-center justify-between px-5">
+        <img src={logo} alt="Grupo Anchieta" className="h-6 w-auto" />
+        <div className="flex items-center gap-2.5" aria-label={`${coletados} de ${CAMPOS.length} informações`}>
+          <span className="text-[12px] font-medium text-tinta-2 tabular-nums">{coletados}/{CAMPOS.length}</span>
+          <span className="h-1 w-14 overflow-hidden rounded-full bg-superficie-2">
+            <motion.span
+              className="block h-full rounded-full bg-tinta"
+              animate={{ width: `${(coletados / CAMPOS.length) * 100}%` }}
+              transition={{ type: 'spring', bounce: 0.15, duration: 0.8 }}
+            />
+          </span>
+        </div>
+      </motion.header>
+
+      {/* orbe */}
+      <motion.div
+        className="relative shrink-0"
+        initial={false}
+        animate={{ height: Math.round(TAMANHO_ORBE * escalaOrbe) + 20 }}
+        transition={{ type: 'spring', bounce: 0.12, duration: 0.7 }}
+      >
+        <motion.div
+          ref={vooRef}
+          className="absolute top-1/2 left-1/2 -mt-[108px] -ml-[108px]"
+          // ao sair, este orbe some na hora: o da próxima tela continua o movimento
+          style={{ width: TAMANHO_ORBE, height: TAMANHO_ORBE, x: vooX, y: vooY, scale: vooS, visibility: presente ? 'visible' : 'hidden' }}
+        >
+          <motion.div ref={orbeRef} data-orbe-principal initial={false} animate={{ scale: escalaOrbe }} transition={{ type: 'spring', bounce: 0.15, duration: 0.7 }}>
+            <Orbe
+              estado={c.estadoOrbe}
+              tamanho={TAMANHO_ORBE}
+              paleta={GUIAS[guia].cor}
+              semEntrada={!!origem}
+              continuidade="principal"
+              ativo={presente}
+              nivelGuia={() => audio.nivelGuia()}
+              nivelMic={() => audio.nivelMic()}
+            />
+          </motion.div>
+        </motion.div>
+      </motion.div>
+
+      {/* transcrição */}
+      <div
+        ref={rolagem}
+        onClick={c.pularFala}
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-2 pb-3 [mask-image:linear-gradient(to_bottom,transparent,black_28px,black)]"
+      >
+        <ListaMensagens>
+          {c.mensagens.map((m, i) => (
+            <ItemConversa key={m.id} m={m} anterior={c.mensagens[i - 1]} proxima={c.mensagens[i + 1]} guia={guia} />
+          ))}
+          {c.parcial && (
+            <Mensagem autor="usuario">
+              <Balao className="opacity-60">{c.parcial}</Balao>
+            </Mensagem>
+          )}
+          {c.transcrevendo && <Digitando lado="usuario" />}
+          {c.estadoOrbe === 'pensando' && !c.transcrevendo && <Digitando />}
+        </ListaMensagens>
+      </div>
+
+      {/* opções rápidas */}
+      <AnimatePresence mode="popLayout">
+        {c.espera?.opcoes && (
+          <motion.div
+            key={c.espera.campo + c.espera.opcoes.map((o) => o.valor).join()}
+            className="flex shrink-0 flex-wrap gap-2 px-4 pb-3"
+            exit={{ opacity: 0, y: 6, transition: { duration: 0.15 } }}
+          >
+            {c.espera.opcoes.map((o, i) => (
+              <motion.button
+                key={o.valor}
+                type="button"
+                initial={{ opacity: 0, y: 10, scale: 0.96 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                transition={{ type: 'spring', bounce: 0.3, duration: 0.45, delay: i * 0.05 }}
+                onClick={() => c.escolherOpcao(o.valor, o.rotulo)}
+                className={cn(
+                  'h-11 rounded-full px-4 text-[15px] font-medium ring-1 transition-transform active:scale-[0.96]',
+                  o.valor === 'sim' ? 'bg-marca text-white ring-transparent' : 'bg-superficie text-tinta ring-linha',
+                )}
+              >
+                {o.rotulo}
+              </motion.button>
+            ))}
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* estado do microfone */}
+      <div className="flex h-6 shrink-0 items-center justify-center text-[13px]" aria-live="polite">
+        {c.modo === 'voz' && c.mudo ? (
+          <span className="text-tinta-3">Microfone desligado</span>
+        ) : c.modo === 'voz' && c.transcrevendo ? (
+          <span className="text-tinta-3">Entendendo…</span>
+        ) : c.modo === 'voz' && c.estadoOrbe === 'usuario_falando' ? (
+          <span className="text-tinta-2">Ouvindo…</span>
+        ) : c.modo === 'voz' && ouvindo ? (
+          <TextShimmer as="span" duration={1.8} className="[--base-color:#6b6b6b] [--base-gradient-color:#f5f5f5]">
+            Pode falar
+          </TextShimmer>
+        ) : null}
+      </div>
+
+      {/* barra de voz */}
+      <motion.div {...aparecer(0.1)} className="shrink-0 px-4 pt-1">
+        <BarraVoz
+          espera={c.espera}
+          modo={c.modo}
+          mudo={c.mudo}
+          ouvindo={ouvindo}
+          escutando={c.escutando}
+          falou={c.estadoOrbe === 'usuario_falando'}
+          transcrevendo={c.transcrevendo}
+          nivelMic={() => audio.nivelMic()}
+          vozSuportada={c.vozSuportada}
+          aoEnviar={c.enviarTexto}
+          aoMicrofone={() => {
+            // texto → volta para voz; ouvindo/mudo → liga/desliga; esperando no teclado → abre o microfone
+            if (c.modo === 'texto') c.trocarModo('voz')
+            else if (c.mudo || c.escutando) c.alternarMudo()
+            else if (c.espera) c.falarAgora()
+            else c.alternarMudo()
+          }}
+          aoDigitar={c.digitar}
+          aoConcluir={c.concluirFala}
+          aoSair={() => setConfirmarSaida(true)}
+          aoTrocarModo={c.trocarModo}
+          aoRecomecar={() => { c.recomecar(); aoRecomecar() }}
+          aoFocar={setFocado}
+        />
+      </motion.div>
+
+      {/* abas */}
+      <motion.div {...aparecer(0.18)} className="relative shrink-0 px-4 pt-3">
+        <AnimatePresence>
+          {aviso && (
+            <motion.div
+              initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 4 }}
+              className="absolute -top-8 left-1/2 -translate-x-1/2 rounded-full bg-superficie-2 px-3 py-1.5 text-[12.5px] whitespace-nowrap text-tinta ring-1 ring-linha"
+            >
+              {aviso}
+            </motion.div>
+          )}
+        </AnimatePresence>
+        <BarraAbas
+          valor="conversa"
+          abas={[
+            { valor: 'conversa', rotulo: 'Conversa', icone: <MessageCircle /> },
+            { valor: 'jogo', rotulo: 'Jogo', icone: <Gamepad2 />, bloqueada: !c.fim },
+            { valor: 'resultado', rotulo: 'Resultado', icone: <Sparkles />, bloqueada: true },
+          ]}
+          aoMudar={(v) => v === 'jogo' && aoConcluir(c.dados)}
+          aoTocarBloqueada={(a) => setAviso(a.valor === 'jogo' ? 'O jogo libera depois da conversa' : 'O resultado sai depois do jogo')}
+        />
+      </motion.div>
+
+      {/* fim da conversa */}
+      <AnimatePresence>
+        {c.fim && (
+          <motion.div
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }}
+            className="absolute inset-x-0 bottom-0 z-30 rounded-t-[28px] bg-superficie px-5 pt-6 pb-[calc(env(safe-area-inset-bottom)+20px)] shadow-[0_-20px_60px_rgba(0,0,0,.5)]"
+          >
+            <motion.div initial={{ y: 40 }} animate={{ y: 0 }} transition={{ type: 'spring', bounce: 0.2, duration: 0.6 }}>
+              <p className="text-[13px] font-medium text-tinta-2">Etapa 1 concluída</p>
+              <h2 className="mt-1 text-[24px] font-bold tracking-[-0.02em]">Bora pro jogo, {c.dados.nome}?</h2>
+              <p className="mt-2 text-[15px] leading-relaxed text-tinta-2">São escolhas rápidas, sem certo ou errado. No final, você recebe seu perfil e os cursos que combinam com você.</p>
+              <button
+                type="button"
+                onClick={() => aoConcluir(c.dados)}
+                className="mt-5 h-14 w-full rounded-full bg-marca text-[17px] font-semibold text-white active:scale-[0.98] active:bg-marca-escuro"
+              >
+                Começar o jogo
+              </button>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* o iPhone "prendeu" o áudio (ligação, Siri, outra aba): um toque destrava */}
+      <AnimatePresence>
+        {c.precisaToque && (
+          <motion.button
+            type="button"
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            onClick={c.destravarAudio}
+            className="absolute inset-0 z-[60] flex items-end justify-center bg-black/55 pb-[calc(env(safe-area-inset-bottom)+120px)]"
+          >
+            <span className="rounded-full bg-tinta px-6 py-3.5 text-[16px] font-semibold text-fundo shadow-[0_12px_40px_rgba(0,0,0,.4)]">
+              Toque para continuar ouvindo
+            </span>
+          </motion.button>
+        )}
+      </AnimatePresence>
+
+      {/* confirmação de saída */}
+      <AnimatePresence>
+        {confirmarSaida && (
+          <>
+            <motion.button
+              aria-label="Cancelar" className="absolute inset-0 z-40 bg-black/60"
+              initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+              onClick={() => setConfirmarSaida(false)}
+            />
+            <motion.div
+              role="dialog" aria-modal="true" aria-labelledby="titulo-sair"
+              initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }}
+              transition={{ type: 'spring', bounce: 0.12, duration: 0.5 }}
+              className="absolute inset-x-0 bottom-0 z-50 rounded-t-[28px] bg-superficie px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)+20px)]"
+            >
+              <div className="mx-auto mb-5 h-1 w-10 rounded-full bg-superficie-2" />
+              <h2 id="titulo-sair" className="text-[22px] font-bold tracking-[-0.02em]">Sair da conversa?</h2>
+              <p className="mt-2 text-[15px] leading-relaxed text-tinta-2">Seu progresso fica salvo neste aparelho. Quando voltar, a gente continua de onde parou.</p>
+              <div className="mt-6 flex flex-col gap-2.5">
+                <button type="button" onClick={() => setConfirmarSaida(false)} className="h-14 rounded-full bg-tinta text-[17px] font-semibold text-fundo active:scale-[0.98]">
+                  Continuar conversa
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { audio.sinal('desconectar'); audio.parar(); aoSair(orbeRef.current?.getBoundingClientRect() ?? null) }}
+                  className="h-14 rounded-full bg-superficie-2 text-[17px] font-semibold text-tinta active:scale-[0.98]"
+                >
+                  Sair
+                </button>
+              </div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
+    </main>
+  )
+}
+
+function ItemConversa({ m, anterior, proxima, guia }: { m: Msg; anterior?: Msg; proxima?: Msg; guia: GuiaId }) {
+  if (m.cartao === 'resumo' && m.dados) return <CartaoResumo d={m.dados} />
+  if (m.cartao === 'termos') return <CartaoTermos />
+  const primeiraDoGrupo = anterior?.autor !== m.autor || !!anterior?.cartao
+  // "Lido" aparece quando o guia já respondeu àquela mensagem
+  const lida = m.autor === 'usuario' && proxima?.autor === 'guia'
+  return (
+    <Mensagem
+      autor={m.autor}
+      nome={m.autor === 'guia' && primeiraDoGrupo ? GUIAS[guia].nome : undefined}
+      rodape={lida ? 'Lido' : undefined}
+      className={primeiraDoGrupo ? undefined : '-mt-2'}
+    >
+      <Balao>{m.autor === 'guia' ? <TextoDigitando texto={m.texto} visiveis={m.visiveis} /> : m.texto}</Balao>
+    </Mensagem>
+  )
+}
+
+function formatarData(iso?: string) {
+  if (!iso) return ''
+  const [a, m, d] = iso.split('-')
+  return `${d}/${m}/${a}`
+}
+
+function CartaoResumo({ d }: { d: Dados }) {
+  const linhas: [string, string | undefined][] = [
+    ['Nome', d.nomeCompleto],
+    ['Nascimento', formatarData(d.nascimento)],
+    ['Estudos', OPCOES_ESCOLARIDADE.find((o) => o.valor === d.escolaridade)?.rotulo],
+    ['Cidade', d.cidade],
+    ['WhatsApp', d.telefone],
+    ['E-mail', d.email],
+  ]
+  return (
+    <div className="w-full self-stretch rounded-[22px] bg-superficie p-4 motion-safe:animate-[surgir_500ms_cubic-bezier(0.22,1,0.36,1)]">
+      <p className="mb-2 text-[12px] font-semibold tracking-[0.06em] text-tinta-3 uppercase">Seus dados</p>
+      <dl className="divide-y divide-linha">
+        {linhas.map(([rotulo, valor]) => (
+          <div key={rotulo} className="flex items-baseline justify-between gap-4 py-2.5">
+            <dt className="text-[14px] text-tinta-2">{rotulo}</dt>
+            <dd className="truncate text-right text-[15px] font-semibold">{valor}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  )
+}
+
+function CartaoTermos() {
+  return (
+    <div className="w-full self-stretch rounded-[22px] bg-superficie p-4 text-[14px] leading-relaxed text-tinta-2 motion-safe:animate-[surgir_500ms_cubic-bezier(0.22,1,0.36,1)]">
+      <p className="mb-2 text-[12px] font-semibold tracking-[0.06em] text-tinta-3 uppercase">Termos, resumidos</p>
+      <ul className="list-disc space-y-1.5 pl-4">
+        <li>Usamos seus dados para enviar seu resultado e falar sobre os cursos do Grupo Anchieta.</li>
+        <li>Não vendemos nem compartilhamos seus dados com terceiros.</li>
+        <li>Você pode pedir para apagar tudo quando quiser.</li>
+        <li>Tratamento conforme a LGPD (Lei 13.709/2018).</li>
+      </ul>
+    </div>
+  )
+}

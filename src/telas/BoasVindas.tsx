@@ -1,0 +1,260 @@
+﻿import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { AnimatePresence, motion, useIsPresent } from 'motion/react'
+import { AudioLines, Keyboard } from 'lucide-react'
+import { Orbe } from '@/components/orbe/Orbe'
+import { ControleSegmentado } from '@/components/ui/controle-segmentado'
+import { GUIAS, type GuiaId } from '@/conversa/roteiro'
+import { cn } from '@/lib/utils'
+import { vozSuportada } from '@/voz/ouvir'
+import logo from '@/assets/logo-grupo-anchieta.png'
+
+const entrar = (i: number) => ({
+  initial: { opacity: 0.001, y: 14 }, // 0.001: rasteriza já no 1º quadro (ver Conversa)
+  animate: { opacity: 1, y: 0 },
+  transition: { duration: 0.6, delay: 0.08 + i * 0.07, ease: [0.22, 1, 0.36, 1] as const },
+})
+
+type Props = {
+  guiaInicial: GuiaId
+  temProgresso: boolean
+  aoComecar: (guia: GuiaId, modo: 'voz' | 'texto', orbe: DOMRect | null) => void
+  aoRecomecar: () => void
+  /** Onde estava o orbe na tela anterior: o orbe principal nasce ali e desliza até o lugar dele. */
+  origem?: DOMRect | null
+  /** Vindo da vinheta: o guia principal nasce como uma bolinha e cresce até o tamanho normal. */
+  nascer?: boolean
+}
+
+export function BoasVindas({ guiaInicial, temProgresso, aoComecar, aoRecomecar, origem, nascer }: Props) {
+  const presente = useIsPresent()
+  const [guia, setGuia] = useState<GuiaId>(guiaInicial)
+  const [modo, setModo] = useState<'voz' | 'texto'>(vozSuportada ? 'voz' : 'texto')
+
+  return (
+    <main className="mx-auto flex h-full max-w-[480px] flex-col px-5 pt-[calc(env(safe-area-inset-top)+16px)] pb-[calc(env(safe-area-inset-bottom)+20px)]">
+      <motion.header initial={{ opacity: 0.001 }} animate={{ opacity: 1 }} transition={{ duration: 0.5 }} className="flex items-center justify-between">
+        <img src={logo} alt="Grupo Anchieta" className="h-10 w-auto" />
+      </motion.header>
+
+      <motion.h1 {...entrar(1)} className="mt-[clamp(20px,5vh,44px)] text-[clamp(30px,9.4vw,40px)] leading-none font-extrabold tracking-[-0.035em] whitespace-nowrap">
+        Teste Vocacional
+      </motion.h1>
+
+      {/* escolha do guia: carrossel no estilo da escolha de voz do ChatGPT, ocupa todo o meio da tela */}
+      <section className="-mx-5 flex min-h-0 flex-1 flex-col overflow-x-clip overflow-y-visible pt-6 pb-2">
+        <motion.h2 {...entrar(3)} className="px-5 text-[15px] font-semibold">
+          Quem vai te guiar?
+        </motion.h2>
+        <motion.div {...(origem || nascer ? {} : entrar(4))} className="relative min-h-0 flex-1">
+          <EscolhaGuia guia={guia} aoEscolher={setGuia} origem={origem ?? null} nascer={!!nascer} esconderPrincipal={!presente} ativo={presente} />
+        </motion.div>
+      </section>
+
+      <div className="flex flex-col">
+
+        <motion.h2 {...entrar(5)} className="mb-3 text-[15px] font-semibold">
+          Como prefere conversar?
+        </motion.h2>
+        <motion.div {...entrar(6)}>
+          <ControleSegmentado
+            aria-label="Modo da conversa"
+            valor={modo}
+            aoMudar={(m) => vozSuportada || m === 'texto' ? setModo(m) : undefined}
+            opcoes={[
+              { valor: 'voz', rotulo: <><AudioLines className="size-[18px]" strokeWidth={2} />Voz</> },
+              { valor: 'texto', rotulo: <><Keyboard className="size-[18px]" strokeWidth={2} />Texto</> },
+            ]}
+          />
+          <p className="mt-2.5 min-h-[2.6em] px-1 text-[13px] leading-snug text-tinta-3">
+            {modo === 'voz'
+              ? 'Vamos pedir acesso ao microfone. Dá pra trocar pra texto a qualquer momento.'
+              : !vozSuportada
+                ? 'Seu navegador não suporta voz, então vamos por texto.'
+                : 'Você responde digitando, e as falas aparecem na tela.'}
+          </p>
+        </motion.div>
+
+        <motion.div {...entrar(7)} className="mt-5 flex flex-col gap-3">
+          <button
+            type="button"
+            onClick={() => aoComecar(guia, modo, document.querySelector('[data-orbe-principal]')?.getBoundingClientRect() ?? null)}
+            className="h-14 w-full rounded-full bg-marca text-[17px] font-semibold text-white transition-[transform,background-color] duration-150 active:scale-[0.98] active:bg-marca-escuro"
+          >
+            {temProgresso ? 'Continuar de onde parei' : 'Começar'}
+          </button>
+          {temProgresso && (
+            <button type="button" onClick={aoRecomecar} className="h-10 text-[14px] font-medium text-tinta-2 active:text-tinta">
+              Recomeçar do zero
+            </button>
+          )}
+          <p className="px-4 text-center text-[11.5px] leading-snug text-tinta-3">
+            Ao começar, você concorda com os <u>Termos de Uso</u> e a <u>Política de Privacidade</u> do Grupo Anchieta.
+          </p>
+        </motion.div>
+      </div>
+    </main>
+  )
+}
+
+function EscolhaGuia({ guia, aoEscolher, origem, nascer, esconderPrincipal, ativo }: { guia: GuiaId; aoEscolher: (g: GuiaId) => void; origem: DOMRect | null; nascer: boolean; esconderPrincipal: boolean; ativo: boolean }) {
+  const ids = Object.keys(GUIAS) as GuiaId[]
+  const sel = ids.indexOf(guia)
+  const palco = useRef<HTMLDivElement>(null)
+  const [dim, setDim] = useState<{ w: number; h: number; x: number; y: number } | null>(null)
+  const [pulso, setPulso] = useState(0)
+  // As animações especiais de chegada (voo/nascimento) valem só na entrada da tela;
+  // depois disso, trocar de guia usa sempre a mola normal do carrossel.
+  const [chegando, setChegando] = useState(!!origem || nascer)
+  useEffect(() => {
+    if (!chegando) return
+    const t = setTimeout(() => setChegando(false), 1700)
+    return () => clearTimeout(t)
+  }, [chegando])
+
+  useLayoutEffect(() => {
+    // mede já, antes da pintura: o orbe principal existe desde o 1º quadro (sem "buraco" na transição)
+    const r0 = palco.current!.getBoundingClientRect()
+    setDim({ w: r0.width, h: r0.height, x: r0.left, y: r0.top })
+    const ro = new ResizeObserver(([e]) => {
+      const { width: w, height: h } = e.contentRect
+      const r = palco.current!.getBoundingClientRect()
+      setDim((d) => (d && Math.abs(d.w - w) < 2 && Math.abs(d.h - h) < 2 ? d : { w, h, x: r.left, y: r.top }))
+    })
+    ro.observe(palco.current!)
+    return () => ro.disconnect()
+  }, [])
+
+  const escolher = (i: number) => {
+    if (i < 0 || i >= ids.length) return
+    setChegando(false)
+    aoEscolher(ids[i])
+    setPulso((p) => p + 1)
+  }
+
+  // Orbe principal o maior possível: até 68% da largura e o que sobrar de altura (menos o nome).
+  const RODAPE = 52
+  const tamanho = dim ? Math.round(Math.min(dim.w * 0.68, dim.h - RODAPE - 12, 320)) : 0
+  const lateral = 0.5 // escala do guia que fica espiando na borda
+  const deslocamento = tamanho * (0.5 + lateral / 2) + 22
+  const centroY = dim ? (dim.h - RODAPE) / 2 : 0
+
+  return (
+    <div ref={palco} role="radiogroup" aria-label="Escolha seu guia" className="absolute inset-0">
+      {dim && tamanho > 80 && (
+        <>
+          <motion.div
+            className="absolute inset-0 touch-pan-y"
+            drag="x"
+            dragConstraints={{ left: 0, right: 0 }}
+            dragElastic={0.22}
+            onDragEnd={(_, info) => {
+              if (info.offset.x < -40 || info.velocity.x < -400) escolher(sel + 1)
+              else if (info.offset.x > 40 || info.velocity.x > 400) escolher(sel - 1)
+            }}
+          >
+            {ids.map((id, i) => {
+              const pos = i - sel
+              const principal = pos === 0
+              // FLIP: o principal nasce onde o orbe da tela anterior estava e desliza até aqui
+              const voo = principal && origem
+                ? {
+                    x: origem.left + origem.width / 2 - (dim.x + dim.w / 2),
+                    y: origem.top + origem.height / 2 - (dim.y + centroY),
+                    scale: origem.width / tamanho,
+                    opacity: 1,
+                  }
+                : principal && nascer
+                  ? { x: 0, y: 0, scale: 0.03, opacity: 1 } // bolinha que cresce
+                  : origem || nascer
+                    ? { x: pos * deslocamento, scale: lateral, opacity: 0 }
+                    : false
+              return (
+                <motion.button
+                  key={id}
+                  data-orbe-principal={principal || undefined}
+                  type="button"
+                  role="radio"
+                  aria-checked={pos === 0}
+                  aria-label={GUIAS[id].nome}
+                  className="absolute rounded-full outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+                  initial={voo}
+                  animate={{ x: pos * deslocamento, y: 0, scale: principal ? 1 : lateral, opacity: principal ? 1 : 0.42 }}
+                  whileTap={{ scale: principal ? 0.97 : lateral * 0.94 }}
+                  transition={
+                    !chegando
+                      ? { type: 'spring', bounce: 0.22, duration: 0.6 }
+                      : origem && principal
+                        ? // decola um instante depois de montar: a tela já foi desenhada, nada pesa no voo
+                          { type: 'spring', bounce: 0.08, duration: 1.05, delay: 0.06 }
+                        : nascer && principal
+                          ? { type: 'spring', bounce: 0.38, duration: 1.15, delay: 0.32 }
+                          : { type: 'spring', bounce: 0.22, duration: 0.6, opacity: { duration: 0.6, delay: nascer ? 1 : 0.45 } }
+                  }
+                  // ao sair da tela, o principal some na hora: o orbe da próxima tela continua o movimento
+                  style={{ width: tamanho, height: tamanho, left: dim.w / 2 - tamanho / 2, top: centroY - tamanho / 2, visibility: principal && esconderPrincipal ? 'hidden' : 'visible' }}
+                  onTap={() => (pos === 0 ? setPulso((p) => p + 1) : escolher(i))}
+                >
+                  <OrbeGuia id={id} tamanho={tamanho} pulso={principal ? pulso : 0} semEntrada={principal && (!!origem || nascer)} continuidade={principal ? 'principal' : undefined} ativo={ativo} />
+                </motion.button>
+              )
+            })}
+          </motion.div>
+
+          <div className="pointer-events-none absolute inset-x-0 flex flex-col items-center gap-3" style={{ top: centroY + tamanho / 2 + 14 }}>
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.b
+                key={guia}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.22 }}
+                className="text-[22px] font-bold tracking-[-0.02em]"
+              >
+                {GUIAS[guia].nome}
+              </motion.b>
+            </AnimatePresence>
+            <div className="flex gap-1.5" aria-hidden>
+              {ids.map((id) => (
+                <span key={id} className={cn('h-1.5 rounded-full transition-all duration-300', id === guia ? 'w-4 bg-tinta' : 'w-1.5 bg-tinta-3')} />
+              ))}
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
+
+function OrbeGuia({ id, tamanho, pulso, semEntrada, continuidade, ativo }: { id: GuiaId; tamanho: number; pulso: number; semEntrada: boolean; continuidade?: string; ativo: boolean }) {
+  const nivel = useRef(0)
+  const [estado, setEstado] = useState<'ocioso' | 'falando'>('ocioso')
+
+  // Ao ser escolhido (ou tocado), o guia "dá oi" pulsando — em silêncio: a voz só começa na conversa.
+  useEffect(() => {
+    if (!pulso) return
+    let vivo = true
+    setEstado('falando')
+    const inicio = performance.now()
+    const pulsar = () => {
+      const t = performance.now() - inicio
+      nivel.current = vivo && t < 900 ? Math.abs(Math.sin(t / 85)) * 0.8 : 0
+      if (vivo && t < 900) requestAnimationFrame(pulsar)
+      else if (vivo) setEstado('ocioso')
+    }
+    pulsar()
+    return () => { vivo = false; nivel.current = 0 }
+  }, [pulso])
+
+  return (
+    <Orbe
+      estado={estado}
+      tamanho={tamanho}
+      paleta={GUIAS[id].cor}
+      semEntrada={semEntrada}
+      continuidade={continuidade}
+      ativo={ativo}
+      nivelGuia={() => nivel.current}
+      nivelMic={() => 0}
+    />
+  )
+}

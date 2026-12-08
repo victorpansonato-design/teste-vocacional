@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0d1a">
+<title>Rota Anchieta — protótipo de abertura</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0b0d1a; --ink:#f3f4fb; --muted:#9aa0bd; --line:rgba(255,255,255,.10);
+    --card:rgba(255,255,255,.05);
+    --nina-a:#ff5fa2; --nina-b:#ffb35c;
+    --theo-a:#3fd2ff; --theo-b:#6d5cff;
+    --a:var(--theo-a); --b:var(--theo-b);
+    --ease:cubic-bezier(.22,1,.36,1);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%}
+  body{background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;overflow:hidden;
+    -webkit-font-smoothing:antialiased}
+  body[data-guide="nina"]{--a:var(--nina-a);--b:var(--nina-b)}
+
+  /* fundo vivo */
+  .bg{position:fixed;inset:0;overflow:hidden;z-index:0}
+  .blob{position:absolute;width:70vmax;height:70vmax;border-radius:50%;filter:blur(80px);opacity:.28;
+    transition:background 1.2s var(--ease)}
+  .blob.one{background:var(--a);top:-30vmax;left:-25vmax;animation:drift 18s ease-in-out infinite alternate}
+  .blob.two{background:var(--b);bottom:-35vmax;right:-30vmax;animation:drift 22s ease-in-out infinite alternate-reverse}
+  @keyframes drift{to{transform:translate(8vmax,6vmax) scale(1.1)}}
+  .grain{position:absolute;inset:0;opacity:.06;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E")}
+
+  .app{position:relative;z-index:1;height:100%;max-width:480px;margin:0 auto;display:flex;flex-direction:column;
+    padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 16px)}
+  .top{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+  .brand{font-family:"Space Grotesk";font-weight:700;color:var(--ink);letter-spacing:.02em;text-transform:none;font-size:15px}
+  .brand span{background:linear-gradient(90deg,var(--a),var(--b));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .progress{height:3px;background:var(--line);border-radius:3px;margin-top:12px;overflow:hidden}
+  .progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--a),var(--b));transition:width .8s var(--ease)}
+
+  .screen{position:absolute;inset:0;display:flex;flex-direction:column;padding:inherit;opacity:0;pointer-events:none;
+    transform:translateY(16px);transition:opacity .6s var(--ease),transform .6s var(--ease)}
+  .screen.on{opacity:1;pointer-events:auto;transform:none}
+  .stage{position:relative;flex:1}
+
+  /* escolha do guia */
+  h1{font-family:"Space Grotesk";font-weight:700;font-size:30px;line-height:1.08;margin:28px 0 8px;letter-spacing:-.02em}
+  .sub{color:var(--muted);margin:0 0 24px;font-size:15px;line-height:1.5}
+  .guides{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .guide{border:1px solid var(--line);background:var(--card);border-radius:24px;padding:18px 14px 16px;text-align:center;
+    color:var(--ink);font:inherit;cursor:pointer;transition:transform .4s var(--ease),border-color .4s,background .4s}
+  .guide:active{transform:scale(.97)}
+  .guide.sel{border-color:rgba(255,255,255,.45);background:rgba(255,255,255,.09)}
+  .guide .mini{width:72px;height:72px;margin:4px auto 12px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,#fff8 0,transparent 35%),linear-gradient(135deg,var(--ga),var(--gb));
+    box-shadow:0 10px 40px -8px var(--ga);animation:breathe 3.2s ease-in-out infinite}
+  .guide[data-g="nina"]{--ga:var(--nina-a);--gb:var(--nina-b)}
+  .guide[data-g="theo"]{--ga:var(--theo-a);--gb:var(--theo-b)}
+  .guide b{font-family:"Space Grotesk";font-size:20px;display:block}
+  .guide small{color:var(--muted);font-size:12.5px;line-height:1.35;display:block;margin-top:4px}
+  @keyframes breathe{50%{transform:scale(1.06)}}
+
+  .mode{margin-top:20px;display:flex;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px;position:relative}
+  .mode button{flex:1;position:relative;z-index:1;background:none;border:0;color:var(--muted);font:600 14px Inter;padding:12px;cursor:pointer;transition:color .3s}
+  .mode button.on{color:#0b0d1a}
+  .mode .pill{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:999px;background:var(--ink);transition:transform .45s var(--ease)}
+  .mode[data-m="texto"] .pill{transform:translateX(100%)}
+  .tag{font-size:10px;font-weight:600;background:linear-gradient(90deg,var(--a),var(--b));color:#0b0d1a;border-radius:6px;padding:2px 5px;margin-left:6px;vertical-align:2px}
+
+  .cta{margin-top:auto;border:0;border-radius:18px;padding:18px;font:700 16px "Space Grotesk";color:#0b0d1a;cursor:pointer;
+    background:linear-gradient(90deg,var(--a),var(--b));box-shadow:0 14px 40px -12px var(--a);transition:transform .3s var(--ease),opacity .3s}
+  .cta:active{transform:scale(.98)}
+  .cta[disabled]{opacity:.35;pointer-events:none}
+
+  /* conversa */
+  .orb-wrap{flex:0 0 auto;display:grid;place-items:center;height:38vh;min-height:220px}
+  .orb{width:132px;height:132px;border-radius:50%;position:relative;
+    background:radial-gradient(circle at 34% 28%,#ffffffaa 0,transparent 32%),linear-gradient(140deg,var(--a),var(--b));
+    box-shadow:0 0 0 0 transparent,0 20px 80px -10px var(--a);will-change:transform}
+  .orb::before,.orb::after{content:"";position:absolute;inset:-14px;border-radius:50%;border:1px solid var(--a);opacity:.0;transform:scale(var(--ring,1));transition:opacity .3s}
+  .orb::after{inset:-30px;border-color:var(--b)}
+  .orb.talking::before{opacity:.35}.orb.talking::after{opacity:.18}
+  .orb .face{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:22px;transform:translateY(-6px)}
+  .orb .eye{width:10px;height:16px;border-radius:6px;background:#0b0d1acc;animation:blink 5s infinite}
+  @keyframes blink{0%,94%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+
+  .talk{flex:1;display:flex;flex-direction:column;justify-content:flex-start;gap:14px;min-height:0}
+  .line{font-family:"Space Grotesk";font-size:24px;line-height:1.25;letter-spacing:-.01em;min-height:3.8em}
+  .line .w{display:inline-block;white-space:nowrap}
+  .line .c{opacity:0;display:inline-block;transform:translateY(4px);animation:in .25s var(--ease) forwards;white-space:pre}
+  @keyframes in{to{opacity:1;transform:none}}
+  .hint{font-size:12px;color:var(--muted);opacity:0;transition:opacity .4s}
+  .hint.on{opacity:.7}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto}
+  .chip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:12px 16px;font:500 15px Inter;cursor:pointer;
+    opacity:0;transform:translateY(10px) scale(.96);animation:pop .5s var(--ease) forwards;backdrop-filter:blur(8px)}
+  .chip:active{transform:scale(.96)}
+  @keyframes pop{to{opacity:1;transform:none}}
+  .field{display:flex;gap:8px;margin-top:auto;opacity:0;animation:pop .5s var(--ease) forwards}
+  .field input{flex:1;min-width:0;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;color:var(--ink);font:500 16px Inter;outline:none}
+  .field input:focus{border-color:var(--a)}
+  .field button{border:0;border-radius:16px;width:54px;font-size:20px;background:linear-gradient(135deg,var(--a),var(--b));color:#0b0d1a;cursor:pointer}
+  .me{align-self:flex-end;background:rgba(255,255,255,.1);border-radius:18px 18px 4px 18px;padding:10px 14px;font-size:15px;animation:pop .4s var(--ease) forwards;opacity:0}
+
+  @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body data-guide="theo">
+<div class="bg"><div class="blob one"></div><div class="blob two"></div><div class="grain"></div></div>
+
+<div class="app">
+  <div class="top"><div class="brand">Rota <span>Anchieta</span></div><div id="step">00 / 06</div></div>
+  <div class="progress"><i id="bar"></i></div>
+
+  <div class="stage">
+    <!-- 1. escolha -->
+    <section class="screen on" id="pick">
+      <h1>Quem vai colar contigo nessa?</h1>
+      <p class="sub">São uns 8 minutos. Sem prova, sem resposta errada — só você descobrindo seu rolê.</p>
+      <div class="guides">
+        <button class="guide" data-g="nina"><div class="mini"></div><b>Nina</b><small>Direta, curiosa, manda a real</small></button>
+        <button class="guide sel" data-g="theo"><div class="mini"></div><b>Theo</b><small>Calmo, zoeiro, bom de papo</small></button>
+      </div>
+      <div class="mode" id="mode" data-m="texto">
+        <div class="pill"></div>
+        <button data-m="voz">Voz<span class="tag">em breve</span></button>
+        <button data-m="texto" class="on">Texto</button>
+      </div>
+      <button class="cta" id="go">Bora começar</button>
+    </section>
+
+    <!-- 2. conversa -->
+    <section class="screen" id="chat">
+      <div class="orb-wrap"><div class="orb" id="orb"><div class="face"><i class="eye"></i><i class="eye"></i></div></div></div>
+      <div class="talk" id="talk">
+        <div class="line" id="line"></div>
+        <div class="hint" id="hint">toque pra pular</div>
+        <div id="reply" style="margin-top:auto;display:flex;flex-direction:column;gap:10px"></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const state = { guide:'theo', mode:'texto', name:'' };
+const GUIDES = { nina:{ name:'Nina', pitch:540 }, theo:{ name:'Theo', pitch:300 } };
+
+/* ---------- som de "digitação" (WebAudio, sem arquivos) ---------- */
+let ac;
+function blip(ch){
+  if(!ac) return;
+  if(/\s|[.,!?—…]/.test(ch)) return;
+  const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(), f = ac.createBiquadFilter();
+  const vowel = /[aeiouáéíóúãõâêô]/i.test(ch);
+  o.type = 'triangle';
+  o.frequency.value = GUIDES[state.guide].pitch * (vowel ? 1.12 : 1) * (0.94 + Math.random()*0.12);
+  f.type = 'lowpass'; f.frequency.value = 2200;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.07, t + 0.006);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.055);
+  o.connect(f).connect(g).connect(ac.destination);
+  o.start(t); o.stop(t + 0.07);
+}
+
+/* ---------- orbe reage a cada letra ---------- */
+const orb = $('#orb');
+let level = 0, target = 0;
+(function loop(){
+  level += (target - level) * 0.25; target *= 0.86;
+  const s = 1 + level * 0.09;
+  orb.style.transform = `translateY(${-level*10}px) scale(${s}, ${1 + level*0.12})`;
+  orb.style.setProperty('--ring', 1 + level*0.15);
+  requestAnimationFrame(loop);
+})();
+
+/* ---------- typewriter ---------- */
+let skip = false;
+function say(text){
+  return new Promise(res => {
+    const line = $('#line'); line.innerHTML = ''; skip = false;
+    orb.classList.add('talking'); $('#hint').classList.add('on');
+    const chars = [...text]; let i = 0;
+    const next = () => {
+      if (skip){ while(i < chars.length) add(chars[i++], 0); return done(); }
+      if (i >= chars.length) return done();
+      const ch = chars[i++]; add(ch, 1);
+      const pause = /[.!?]/.test(ch) ? 320 : /[,—…]/.test(ch) ? 160 : 28 + Math.random()*22;
+      setTimeout(next, pause);
+    };
+    let word = null;
+    function add(ch, sound){
+      if (/\s/.test(ch)){ line.appendChild(document.createTextNode(' ')); word = null; return; }
+      if (!word){ word = document.createElement('span'); word.className = 'w'; line.appendChild(word); }
+      const s = document.createElement('span'); s.className = 'c'; s.textContent = ch; word.appendChild(s);
+      if (sound){ blip(ch); target = /[aeiouáéíóúãõ]/i.test(ch) ? 1 : /\s/.test(ch) ? 0.1 : 0.55; }
+    }
+    function done(){ orb.classList.remove('talking'); $('#hint').classList.remove('on'); setTimeout(res, 250); }
+    next();
+  });
+}
+$('#talk').addEventListener('click', e => { if (!e.target.closest('#reply')) skip = true; });
+
+/* ---------- respostas ---------- */
+function chips(opts){
+  return new Promise(res => {
+    const r = $('#reply'); r.innerHTML = '<div class="chips"></div>';
+    opts.forEach((o, i) => {
+      const b = document.createElement('button'); b.className = 'chip'; b.textContent = o;
+      b.style.animationDelay = i*70 + 'ms';
+      b.onclick = () => { echo(o); res(o); };
+      r.firstChild.appendChild(b);
+    });
+  });
+}
+function ask(placeholder, type='text'){
+  return new Promise(res => {
+    const r = $('#reply');
+    r.innerHTML = `<form class="field"><input type="${type}" placeholder="${placeholder}" autocomplete="off" enterkeyhint="send"><button aria-label="Enviar">→</button></form>`;
+    const f = r.querySelector('form'), inp = f.querySelector('input');
+    setTimeout(() => inp.focus(), 300);
+    f.onsubmit = e => { e.preventDefault(); const v = inp.value.trim(); if(!v) return inp.focus(); echo(v); res(v); };
+  });
+}
+function echo(t){ const r = $('#reply'); r.innerHTML = `<div class="me">${t.replace(/</g,'&lt;')}</div>`; }
+function progress(n){ $('#bar').style.width = (n/6*100) + '%'; $('#step').textContent = String(n).padStart(2,'0') + ' / 06'; }
+
+/* ---------- roteiro demo ---------- */
+async function run(){
+  const g = GUIDES[state.guide].name;
+  progress(1);
+  await say(`E aí! Eu sou ${state.guide==='nina'?'a':'o'} ${g}. 👋`);
+  await say('Antes de tudo: como você quer que eu te chame?');
+  state.name = (await ask('Seu nome (ou apelido)')).split(' ')[0];
+  progress(2);
+  await say(`${state.name}, anotado. Nome de protagonista, hein.`);
+  await say('Real: em que fase você tá agora?');
+  const fase = await chips(['Ainda no ensino médio', 'Terminei o EM', 'Já tô na facul', 'Quero mudar de área']);
+  progress(3);
+  const resp = {
+    'Ainda no ensino médio': 'Boa, cê tá adiantado. Quem pensa nisso cedo sai na frente.',
+    'Terminei o EM': 'Fase do "e agora?". Relaxa, é exatamente pra isso que eu tô aqui.',
+    'Já tô na facul': 'Hmm, bateu a dúvida? Super normal. Vamos ver se o curso combina com você.',
+    'Quero mudar de área': 'Coragem de recomeçar é raro. Respeito total.'
+  };
+  await say(resp[fase]);
+  await say('Agora vem a parte boa: um jogo rápido. Promete que não é prova. 😅');
+  await chips(['Bora!', 'Tô com medo kkk']);
+  progress(4);
+  await say('Fim do protótipo. Aqui entra o jogo. 🎮');
+  $('#reply').innerHTML = '';
+}
+
+/* ---------- tela de escolha ---------- */
+document.querySelectorAll('.guide').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.guide').forEach(x => x.classList.toggle('sel', x === b));
+  state.guide = b.dataset.g; document.body.dataset.guide = state.guide;
+});
+document.querySelectorAll('#mode button').forEach(b => b.onclick = () => {
+  state.mode = b.dataset.m; $('#mode').dataset.m = state.mode;
+  document.querySelectorAll('#mode button').forEach(x => x.classList.toggle('on', x === b));
+});
+$('#go').onclick = () => {
+  ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+  $('#pick').classList.remove('on'); $('#chat').classList.add('on');
+  setTimeout(run, 500);
+};
+</script>
+</body>
+</html>

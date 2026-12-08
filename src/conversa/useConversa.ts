@@ -1,0 +1,390 @@
+/**
+ * Liga o Motor (que decide o que falar) à interface (o que aparece e toca).
+ * Implementa o Canal: falar → legenda letra a letra sincronizada com o áudio; esperar → microfone ou teclado.
+ */
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { EstadoOrbe } from '@/components/orbe/Orbe'
+import { audio } from '@/voz/audio'
+import { escutar, vozSuportada, type Escuta } from '@/voz/ouvir'
+import { Motor, type Dados, type Entrada, type Espera, type Fala } from './motor'
+import type { ChaveFala, GuiaId } from './roteiro'
+
+export type Mensagem = {
+  id: number
+  autor: 'guia' | 'usuario'
+  texto: string
+  /** Quantas letras já apareceram (legenda digitando). */
+  visiveis: number
+  /** Cartões especiais no meio da conversa. */
+  cartao?: 'resumo' | 'termos'
+  dados?: Dados
+  /** Quando apareceu (ms desde o início da página): usado pelos testes de tempo de resposta. */
+  em?: number
+}
+
+type Manifest = Record<string, { arquivo: string; duracao: number; texto?: string; letras?: number[] }>
+
+const CHAVE_SALVA = 'tv-anchieta:conversa'
+const ler = () => { try { return JSON.parse(localStorage.getItem(CHAVE_SALVA) ?? 'null') as { guia: GuiaId; dados: Dados } | null } catch { return null } }
+const gravar = (v: unknown) => { try { localStorage.setItem(CHAVE_SALVA, JSON.stringify(v)) } catch { /* sem storage */ } }
+
+let proximoId = 1
+
+/**
+ * Baixa em segundo plano os áudios do guia (≈3,7 MB), na ordem do roteiro, 3 de cada vez e com
+ * prioridade baixa: quando uma fala for tocada, o arquivo já está no cache e começa sem atraso.
+ */
+const jaPedidos = new Set<string>()
+function preCarregar(guia: GuiaId, man: Manifest) {
+  const fila = Object.values(man).map((i) => `/audio/${guia}/${i.arquivo}`).filter((u) => !jaPedidos.has(u))
+  fila.forEach((u) => jaPedidos.add(u))
+  const proximo = (): Promise<void> | void => {
+    const url = fila.shift()
+    if (!url) return
+    return audio.preCarregar(url).then(proximo)
+  }
+  for (let i = 0; i < 3; i++) void proximo()
+}
+
+/** Fala dinâmica (ex.: "Prazer, Lucas!") gerada no servidor com a mesma voz. null = segue só com legenda. */
+const falasGeradas = new Map<string, Promise<{ buffer: AudioBuffer; letras?: number[] } | null>>()
+function gerarFala(guia: GuiaId, texto: string) {
+  const k = `${guia}:${texto}`
+  let p = falasGeradas.get(k)
+  if (!p) {
+    p = baixarFala(guia, texto)
+    falasGeradas.set(k, p)
+    void p.then((r) => { if (!r) falasGeradas.delete(k) })
+  }
+  return p
+}
+
+async function baixarFala(guia: GuiaId, texto: string): Promise<{ buffer: AudioBuffer; letras?: number[] } | null> {
+  const ctrl = new AbortController()
+  const t = setTimeout(() => ctrl.abort(), 7000)
+  try {
+    const r = await fetch(`/api/tts?g=${guia}&t=${encodeURIComponent(texto)}`, { signal: ctrl.signal })
+    if (!r.ok) return null
+    const d = (await r.json()) as { audio: string; letras?: number[] }
+    const buffer = await audio.carregarBase64(d.audio)
+    return buffer ? { buffer, letras: d.letras } : null
+  } catch {
+    return null
+  } finally {
+    clearTimeout(t)
+  }
+}
+
+/** Ritmo da digitação no modo texto (ms por letra), com pausas naturais na pontuação. */
+function atrasoLetra(ch: string) {
+  if (/[.!?…]/.test(ch)) return 260
+  if (/[,;:—]/.test(ch)) return 120
+  if (ch === ' ') return 18
+  return 24 + Math.random() * 14
+}
+
+export function useConversa(guia: GuiaId, modoInicial: 'voz' | 'texto') {
+  const [mensagens, setMensagens] = useState<Mensagem[]>([])
+  const [espera, setEspera] = useState<Espera | null>(null)
+  const [estadoOrbe, setEstadoOrbe] = useState<EstadoOrbe>('conectando')
+  const [modo, setModo] = useState<'voz' | 'texto'>(vozSuportada ? modoInicial : 'texto')
+  const [mudo, setMudo] = useState(false)
+  const [parcial, setParcial] = useState('')
+  const [transcrevendo, setTranscrevendo] = useState(false)
+  const [escutando, setEscutando] = useState(false)
+  const [precisaToque, setPrecisaToque] = useState(false)
+  const [dados, setDados] = useState<Dados>({})
+  const [fim, setFim] = useState(false)
+
+  const modoRef = useRef(modo)
+  const mudoRef = useRef(mudo)
+  modoRef.current = modo
+  mudoRef.current = mudo
+
+  const manifest = useRef<Manifest>({})
+  const responder = useRef<((e: Entrada) => void) | null>(null)
+  const escuta = useRef<Escuta | null>(null)
+  const pular = useRef<(() => void) | null>(null)
+  const motor = useRef<Motor | null>(null)
+  const pendente = useRef<Entrada | null>(null)
+  const esperaAtual = useRef<Espera | null>(null)
+  const falando = useRef(false)
+  const falhasVoz = useRef(0)
+  const vivo = useRef(true)
+
+  // modo de medição (?medir): expõe a conversa para os testes automáticos
+  useEffect(() => {
+    if (import.meta.env.DEV || location.search.includes('medir')) (window as unknown as { __conversa: unknown }).__conversa = { mensagens, estadoOrbe, espera, transcrevendo, escutando, modo }
+  }, [mensagens, estadoOrbe, espera, transcrevendo, escutando, modo])
+
+  const atualizarMsg = (id: number, visiveis: number) =>
+    setMensagens((ms) => ms.map((m) => (m.id === id && m.visiveis !== visiveis ? { ...m, visiveis } : m)))
+
+  // ───────────── falar ─────────────
+  const falar = useCallback(async (fala: Fala) => {
+    falando.current = true
+    const id = proximoId++
+    const total = fala.texto.length
+
+    // De onde vem a voz: 1) roteiro pré-gravado; 2) fala dinâmica (com nome etc.) gerada no servidor.
+    let fonte: { origem: string | AudioBuffer; letras?: number[] } | null = null
+    if (modoRef.current === 'voz') {
+      const item = manifest.current[`${fala.chave}.${fala.indice}`]
+      if (item && fala.texto === item.texto) fonte = { origem: `/audio/${guia}/${item.arquivo}`, letras: item.letras }
+      else if (fala.dinamica) {
+        // só falas com variáveis (nome, cidade…) são geradas na hora — nunca as do roteiro gravado
+        setEstadoOrbe('pensando') // gera em ~1–4 s (depois fica no cache); o orbe "pensa" enquanto isso
+        const g = await gerarFala(guia, fala.texto)
+        if (g) fonte = { origem: g.buffer, letras: g.letras }
+      } else if (import.meta.env.DEV) console.warn('[voz] fala do roteiro sem áudio gravado:', `${fala.chave}.${fala.indice}`)
+    }
+
+    setMensagens((ms) => [...ms, { id, autor: 'guia', texto: fala.texto, visiveis: 0, em: performance.now() }])
+    setEstadoOrbe('falando')
+
+    let tocou = false
+    if (fonte) {
+      const letras = fonte.letras
+      pular.current = () => audio.parar()
+      tocou = await audio.tocar(fonte.origem, (p, ms) => {
+        // tempos são do texto falado (pode ter grafia diferente): converte proporcionalmente para a legenda
+        const n = letras ? Math.round((letras.filter((t) => t <= ms).length / letras.length) * total) : Math.round(p * total)
+        atualizarMsg(id, p >= 1 ? total : n)
+      })
+      atualizarMsg(id, total)
+    }
+    if (!tocou) {
+      // Sem áudio: digita letra por letra, com "tecla" no modo texto e orbe pulsando nas vogais.
+      await new Promise<void>((resolve) => {
+        let i = 0
+        let timer = 0
+        const terminar = () => { clearTimeout(timer); audio.simulado = 0; atualizarMsg(id, total); resolve() }
+        pular.current = terminar
+        const passo = () => {
+          if (i >= total) return terminar()
+          const ch = fala.texto[i++]
+          atualizarMsg(id, i)
+          audio.simulado = /[aeiouáéíóúâêôãõ]/i.test(ch) ? 0.75 : /\s/.test(ch) ? 0.05 : 0.4
+          if (modoRef.current === 'texto' && /\S/.test(ch)) audio.tecla(guia === 'nina' ? 1.08 : 0.94)
+          timer = window.setTimeout(passo, atrasoLetra(ch))
+        }
+        passo()
+      })
+    }
+    pular.current = null
+    setEstadoOrbe('ocioso')
+    await new Promise((r) => setTimeout(r, 220)) // respiro entre frases
+    falando.current = false
+  }, [guia])
+
+  // ───────────── ouvir ─────────────
+  const pararEscuta = useCallback(() => {
+    escuta.current?.cancelar()
+    escuta.current = null
+    setEscutando(false)
+    setParcial('')
+    setTranscrevendo(false)
+  }, [])
+
+  /** Fala algo "por fora" enquanto o motor espera (ex.: "não peguei") e volta a ouvir. */
+  const avisar = useCallback(async (chave: ChaveFala, depois?: () => void) => {
+    pararEscuta()
+    await motor.current?.dizer(chave)
+    if (!vivo.current) return
+    depois?.()
+    if (!responder.current) return
+    if (modoRef.current === 'voz' && !mudoRef.current && !esperaAtual.current?.preferirTeclado) ouvirMicrofone()
+    else setEstadoOrbe('ocioso')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pararEscuta])
+
+  const irParaTexto = useCallback(() => {
+    setModo('texto')
+    modoRef.current = 'texto'
+    motor.current?.definirModo('texto')
+  }, [])
+
+  const ouvirMicrofone = useCallback(() => {
+    pararEscuta()
+    setEstadoOrbe('ouvindo')
+    setEscutando(true)
+    audio.sinal('ouvindo')
+    const e = escutar({
+      silencioMs: 9000,
+      aoComecarFala: () => setEstadoOrbe('usuario_falando'),
+      aoParcial: (t) => { setParcial(t); setEstadoOrbe('usuario_falando') },
+      aoTranscrevendo: () => { setEscutando(false); setTranscrevendo(true); setEstadoOrbe('pensando') },
+    })
+    escuta.current = e
+    void e.promessa.then((r) => {
+      if (escuta.current !== e) return
+      escuta.current = null
+      setEscutando(false)
+      setParcial('')
+      setTranscrevendo(false)
+      if (r.tipo === 'fala') { falhasVoz.current = 0; entregar({ tipo: 'texto', texto: r.texto, via: 'voz' }) }
+      else if (r.tipo === 'silencio') entregar({ tipo: 'silencio' })
+      else if (r.tipo === 'vazio') void avisar('global.nao_entendi')
+      else if (r.tipo === 'negado') void avisar('global.microfone_negado', irParaTexto)
+      else if (r.tipo === 'erro') {
+        falhasVoz.current++
+        if (falhasVoz.current >= 2) void avisar('global.voz_falhou', irParaTexto)
+        else void avisar('global.nao_entendi')
+      }
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pararEscuta, avisar, irParaTexto])
+
+  // ───────────── esperar ─────────────
+  const esperar = useCallback((esp: Espera) => {
+    // A pessoa respondeu antes da pergunta chegar (digitou enquanto o guia falava): entrega na hora.
+    const adiantada = pendente.current
+    if (adiantada) {
+      pendente.current = null
+      setEstadoOrbe('pensando')
+      return Promise.resolve(adiantada)
+    }
+    esperaAtual.current = esp
+    setEspera(esp)
+    return new Promise<Entrada>((resolve) => {
+      responder.current = resolve
+      if (modoRef.current === 'voz' && !mudoRef.current && !esp.preferirTeclado) ouvirMicrofone()
+      else setEstadoOrbe('ocioso')
+    })
+  }, [ouvirMicrofone])
+
+  /** Entrega a resposta (de voz, teclado ou opção) ao motor. */
+  const entregar = useCallback((e: Entrada) => {
+    const r = responder.current
+    if (!r) {
+      // Guia ainda falando (antes de perguntar): guarda a resposta, mostra o balão e pula a fala atual.
+      if (e.tipo === 'silencio' || pendente.current) return
+      pendente.current = e
+      const texto = e.tipo === 'opcao' ? e.rotulo : e.texto
+      setMensagens((ms) => [...ms, { id: proximoId++, autor: 'usuario', texto, visiveis: texto.length, em: performance.now() }])
+      pular.current?.()
+      return
+    }
+    // respondeu durante um aviso (ex.: "não peguei"): corta o aviso e entrega
+    if (falando.current) pular.current?.()
+    responder.current = null
+    esperaAtual.current = null
+    pararEscuta()
+    setEspera(null)
+    if (e.tipo !== 'silencio') {
+      const texto = e.tipo === 'opcao' ? e.rotulo : e.texto
+      setMensagens((ms) => [...ms, { id: proximoId++, autor: 'usuario', texto, visiveis: texto.length, em: performance.now() }])
+      setEstadoOrbe('pensando')
+    }
+    r(e)
+  }, [pararEscuta])
+
+  // ───────────── ciclo de vida ─────────────
+  useEffect(() => {
+    // `ativo` é desta montagem: no modo estrito do React o efeito monta duas vezes, e o motor da
+    // primeira montagem precisa morrer de verdade (senão dois motores conversam ao mesmo tempo)
+    let ativo = true
+    vivo.current = true
+    const salvo = ler()
+    const inicial = salvo?.guia === guia ? salvo.dados : {}
+    const m = new Motor(guia, {
+      falar: (f) => (ativo ? falar(f) : new Promise<void>(() => {})),
+      esperar: (e) => (ativo ? esperar(e) : new Promise<Entrada>(() => {})),
+      mostrar: (tipo, d) => setMensagens((ms) => [...ms, { id: proximoId++, autor: 'guia', texto: '', visiveis: 0, cartao: tipo, dados: d }]),
+      trocarModo: () => { irParaTexto(); pararEscuta() },
+      antecipar: (falas) => { if (modoRef.current === 'voz') falas.forEach((f) => void gerarFala(f.guia, f.texto)) },
+    }, modoRef.current, inicial, (d) => { setDados(d); gravar({ guia, dados: d }) })
+    motor.current = m
+    setDados(inicial)
+    audio.aoPrecisarDeToque = () => setPrecisaToque(true)
+
+    fetch(`/audio/${guia}/manifest.json`)
+      .then((r) => (r.ok && (r.headers.get('content-type') ?? '').includes('json') ? r.json() : {}))
+      .catch(() => ({}))
+      .then(async (man: Manifest) => {
+        manifest.current = man
+        if (modoRef.current === 'voz') preCarregar(guia, man)
+        await new Promise((r) => setTimeout(r, 1300)) // orbe pousa da transição e "conecta" antes da 1ª fala
+        if (!ativo) return
+        audio.sinal('conectar')
+        setEstadoOrbe('ocioso')
+        await m.rodar(Object.keys(inicial).length > 0)
+        if (ativo) setFim(true)
+      })
+    return () => {
+      ativo = false
+      vivo.current = false
+      escuta.current?.cancelar()
+      escuta.current = null
+      audio.parar()
+      audio.fecharMicrofone()
+      audio.aoPrecisarDeToque = null
+    }
+  }, [guia, falar, esperar, irParaTexto, pararEscuta])
+
+  // ───────────── ações da interface ─────────────
+  const pularFala = () => pular.current?.()
+
+  const enviarTexto = (texto: string) => {
+    if (!texto.trim()) return
+    entregar({ tipo: 'texto', texto: texto.trim(), via: 'teclado' })
+  }
+
+  const escolherOpcao = (valor: string, rotulo: string) => entregar({ tipo: 'opcao', valor, rotulo })
+
+  const alternarMudo = () => {
+    const novo = !mudo
+    setMudo(novo)
+    mudoRef.current = novo
+    if (novo) {
+      pararEscuta()
+      setEstadoOrbe('mudo')
+    } else if (modoRef.current === 'voz' && responder.current && !falando.current) {
+      ouvirMicrofone()
+    } else setEstadoOrbe(falando.current ? 'falando' : 'ocioso')
+  }
+
+  const trocarModo = (novo: 'voz' | 'texto') => {
+    if (novo === 'voz' && !vozSuportada) return
+    setModo(novo)
+    modoRef.current = novo
+    motor.current?.definirModo(novo)
+    if (novo === 'texto') { pararEscuta(); setEstadoOrbe(falando.current ? 'falando' : 'ocioso') }
+    else {
+      audio.destravar()
+      falhasVoz.current = 0
+      preCarregar(guia, manifest.current)
+      if (responder.current && !falando.current) void avisar('global.modo_voz')
+    }
+  }
+
+  /** Abre o microfone agora (ex.: tocou no microfone enquanto o teclado era o preferido). */
+  const falarAgora = () => {
+    if (!vozSuportada || !responder.current || falando.current) return
+    audio.destravar()
+    if (mudoRef.current) { setMudo(false); mudoRef.current = false }
+    if (modoRef.current !== 'voz') trocarModo('voz')
+    else ouvirMicrofone()
+  }
+
+  /** A pessoa tocou no campo para digitar: para de ouvir (não grava enquanto digita). */
+  const digitar = () => {
+    if (escuta.current && !transcrevendo) { pararEscuta(); setEstadoOrbe('ocioso') }
+  }
+
+  /** "Pronto": termina a gravação agora, sem esperar o silêncio. */
+  const concluirFala = () => escuta.current?.concluir()
+
+  /** Depois que o iPhone "prendeu" o áudio (ligação, Siri…), um toque destrava. */
+  const destravarAudio = () => { audio.destravar(); setPrecisaToque(false) }
+
+  const recomecar = () => {
+    try { localStorage.removeItem(CHAVE_SALVA) } catch { /* ok */ }
+  }
+
+  return {
+    mensagens, espera, estadoOrbe, modo, mudo, parcial, dados, fim, transcrevendo, escutando, precisaToque,
+    pularFala, enviarTexto, escolherOpcao, alternarMudo, trocarModo, falarAgora, recomecar, digitar, concluirFala, destravarAudio,
+    vozSuportada,
+  }
+}

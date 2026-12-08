@@ -1,0 +1,102 @@
+@import "tailwindcss";
+
+/*
+ * Design system — Teste Vocacional Anchieta
+ * Sólido, sóbrio, premium. Sem neon, sem gradiente arco-íris, sem glow de "IA barata".
+ *  - Fundo grafite sólido (#202020) com borda de tela quase preta (#0C0C0C).
+ *  - Azul da marca Grupo Anchieta (#355DA2) para ações primárias.
+ *  - Azul-céu do orbe (#01BFFB → #A3E3FE), igual ao voice do ChatGPT.
+ *  - Tipografia Inter: títulos bold e apertados, texto de leitura confortável.
+ */
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --color-fundo: #202020;
+  --color-fundo-borda: #0c0c0c;
+  --color-superficie: #2a2a2a;
+  --color-superficie-2: #333333;
+  --color-linha: rgb(255 255 255 / 0.08);
+  --color-tinta: #f5f5f5;
+  --color-tinta-2: #a3a3a3;
+  --color-tinta-3: #6b6b6b;
+
+  --color-marca: #355da2;
+  --color-marca-claro: #4a75be;
+  --color-marca-escuro: #284a86;
+
+  --color-orbe-1: #01bffb;
+  --color-orbe-2: #42d4fb;
+  --color-orbe-3: #a3e3fe;
+
+  --ease-suave: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-mola: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    margin: 0;
+    background: var(--color-fundo);
+    color: var(--color-tinta);
+    font-family: var(--font-sans);
+    font-feature-settings: "cv11", "ss01", "ss03";
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior: none;
+  }
+  button {
+    cursor: pointer;
+  }
+  ::selection {
+    background: color-mix(in srgb, var(--color-marca) 60%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Animações dos componentes (clonadas de deepraj21/opaline glass-message, MIT) */
+@keyframes msg-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes digitando {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.45;
+  }
+  30% {
+    transform: translateY(-3px);
+    opacity: 1;
+  }
+}
+@keyframes surgir {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
