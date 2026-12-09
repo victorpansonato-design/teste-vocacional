@@ -4,6 +4,9 @@ import './index.css'
 import App from './App.tsx'
 import { aquecerOrbes } from './components/orbe/Orbe'
 import { audio } from './voz/audio'
+import { iniciarViewport } from './lib/viewport'
+
+iniciarViewport()
 
 if (import.meta.env.DEV || location.search.includes('medir')) void import('./dev/amostrador')
 

@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { Gamepad2 } from 'lucide-react'
+import { Gamepad2, Smartphone } from 'lucide-react'
+import { useViewport } from '@/lib/viewport'
 import type { Dados } from '@/conversa/motor'
 import type { GuiaId } from '@/conversa/roteiro'
 import { BoasVindas } from '@/telas/BoasVindas'
@@ -41,6 +42,7 @@ export default function App() {
   const [modo, setModo] = useState<'voz' | 'texto'>('voz')
   const [salvo, setSalvo] = useState(() => !!progressoSalvo())
   const [sessao, setSessao] = useState(0)
+  const vp = useViewport()
 
   const ir = (t: Tela, rect: DOMRect | null = null, nasce = false) => {
     setOrigem(rect)
@@ -48,11 +50,19 @@ export default function App() {
     setTela(t)
   }
 
+  const iniciando = useRef(false)
   const comecar = async (g: GuiaId, m: 'voz' | 'texto', rect: DOMRect | null) => {
+    // 2º toque (ou dois dedos) enquanto o pedido do microfone está aberto: ignora — senão abririam duas conversas
+    if (iniciando.current) return
+    iniciando.current = true
     audio.destravar() // dentro do toque: libera o áudio no iOS
     // pede o microfone agora (no contexto do toque); ele só abre de verdade na vez da pessoa
     let modoFinal = m
-    if (m === 'voz' && vozSuportada && (await audio.pedirPermissaoMicrofone()) !== 'ok') modoFinal = 'texto'
+    try {
+      if (m === 'voz' && vozSuportada && (await audio.pedirPermissaoMicrofone()) !== 'ok') modoFinal = 'texto'
+    } finally {
+      setTimeout(() => { iniciando.current = false }, 800)
+    }
     if (!vozSuportada) modoFinal = 'texto'
     setGuia(g)
     setModo(modoFinal)
@@ -65,6 +75,22 @@ export default function App() {
     setSalvo(false)
     ir('inicio')
   }
+
+  // Voltar do Android / deslizar da borda no iPhone durante a conversa: em vez de sair do site
+  // (e perder a conversa), pergunta "Sair da conversa?". A entrada extra no histórico é desta tela.
+  useEffect(() => {
+    if (tela !== 'conversa') {
+      if (history.state?.tvConversa) history.replaceState(null, '')
+      return
+    }
+    if (!history.state?.tvConversa) history.pushState({ tvConversa: true }, '')
+    const voltar = () => {
+      history.pushState({ tvConversa: true }, '')
+      window.dispatchEvent(new Event('tv:voltar'))
+    }
+    window.addEventListener('popstate', voltar)
+    return () => window.removeEventListener('popstate', voltar)
+  }, [tela])
 
   // quanto tempo a tela que sai leva para sumir
   const saida = tela === 'inicio' ? 0.65 : 0.5
@@ -114,6 +140,26 @@ export default function App() {
             </motion.main>
           )}
         </motion.div>
+      </AnimatePresence>
+
+      {/* celular deitado: não cabe orbe + conversa + teclado; pede para girar (a conversa continua por baixo) */}
+      <AnimatePresence>
+        {vp.deitado && (
+          <motion.div
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            className="absolute inset-0 z-[100] flex flex-col items-center justify-center gap-4 bg-fundo px-8 text-center"
+            role="alert"
+          >
+            <motion.span
+              animate={{ rotate: [90, 90, 0, 0] }}
+              transition={{ duration: 2.2, times: [0, 0.3, 0.6, 1], repeat: Infinity, ease: 'easeInOut' }}
+            >
+              <Smartphone className="size-11 text-tinta" strokeWidth={1.5} />
+            </motion.span>
+            <p className="text-[17px] font-semibold">Gire o celular</p>
+            <p className="-mt-2 text-[14px] text-tinta-2">O teste foi feito para o celular em pé.</p>
+          </motion.div>
+        )}
       </AnimatePresence>
     </div>
   )

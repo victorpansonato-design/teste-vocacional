@@ -5,6 +5,7 @@ import { Orbe } from '@/components/orbe/Orbe'
 import { ControleSegmentado } from '@/components/ui/controle-segmentado'
 import { GUIAS, type GuiaId } from '@/conversa/roteiro'
 import { cn } from '@/lib/utils'
+import { useViewport } from '@/lib/viewport'
 import { vozSuportada } from '@/voz/ouvir'
 import logo from '@/assets/logo-grupo-anchieta.png'
 
@@ -29,19 +30,21 @@ export function BoasVindas({ guiaInicial, temProgresso, aoComecar, aoRecomecar, 
   const presente = useIsPresent()
   const [guia, setGuia] = useState<GuiaId>(guiaInicial)
   const [modo, setModo] = useState<'voz' | 'texto'>(vozSuportada ? 'voz' : 'texto')
+  // tela baixa (iPhone SE, Android pequeno, barra do navegador grande): tudo mais justo para o guia caber
+  const compacto = useViewport().altura < 700
 
   return (
-    <main className="mx-auto flex h-full max-w-[480px] flex-col px-5 pt-[calc(env(safe-area-inset-top)+16px)] pb-[calc(env(safe-area-inset-bottom)+20px)]">
+    <main className={cn('mx-auto flex h-full max-w-[480px] flex-col px-5', compacto ? 'pt-[calc(env(safe-area-inset-top)+12px)] pb-[calc(env(safe-area-inset-bottom)+12px)]' : 'pt-[calc(env(safe-area-inset-top)+16px)] pb-[calc(env(safe-area-inset-bottom)+20px)]')}>
       <motion.header initial={{ opacity: 0.001 }} animate={{ opacity: 1 }} transition={{ duration: 0.5 }} className="flex items-center justify-between">
-        <img src={logo} alt="Grupo Anchieta" className="h-10 w-auto" />
+        <img src={logo} alt="Grupo Anchieta" className={cn('w-auto', compacto ? 'h-8' : 'h-10')} />
       </motion.header>
 
-      <motion.h1 {...entrar(1)} className="mt-[clamp(20px,5vh,44px)] text-[clamp(30px,9.4vw,40px)] leading-none font-extrabold tracking-[-0.035em] whitespace-nowrap">
+      <motion.h1 {...entrar(1)} className={cn('leading-none font-extrabold tracking-[-0.035em] whitespace-nowrap', compacto ? 'mt-3 text-[clamp(28px,8.6vw,34px)]' : 'mt-[clamp(20px,5vh,44px)] text-[clamp(30px,9.4vw,40px)]')}>
         Teste Vocacional
       </motion.h1>
 
       {/* escolha do guia: carrossel no estilo da escolha de voz do ChatGPT, ocupa todo o meio da tela */}
-      <section className="-mx-5 flex min-h-0 flex-1 flex-col overflow-x-clip overflow-y-visible pt-6 pb-2">
+      <section className={cn('-mx-5 flex min-h-0 flex-1 flex-col overflow-x-clip overflow-y-visible pb-2', compacto ? 'pt-3' : 'pt-6')}>
         <motion.h2 {...entrar(3)} className="px-5 text-[15px] font-semibold">
           Quem vai te guiar?
         </motion.h2>
@@ -52,7 +55,7 @@ export function BoasVindas({ guiaInicial, temProgresso, aoComecar, aoRecomecar, 
 
       <div className="flex flex-col">
 
-        <motion.h2 {...entrar(5)} className="mb-3 text-[15px] font-semibold">
+        <motion.h2 {...entrar(5)} className={cn('text-[15px] font-semibold', compacto ? 'mb-2' : 'mb-3')}>
           Como prefere conversar?
         </motion.h2>
         <motion.div {...entrar(6)}>
@@ -65,7 +68,7 @@ export function BoasVindas({ guiaInicial, temProgresso, aoComecar, aoRecomecar, 
               { valor: 'texto', rotulo: <><Keyboard className="size-[18px]" strokeWidth={2} />Texto</> },
             ]}
           />
-          <p className="mt-2.5 min-h-[2.6em] px-1 text-[13px] leading-snug text-tinta-3">
+          <p className={cn('px-1 leading-snug text-tinta-3', compacto ? 'mt-1.5 min-h-[2.6em] text-[12px]' : 'mt-2.5 min-h-[2.6em] text-[13px]')}>
             {modo === 'voz'
               ? 'Vamos pedir acesso ao microfone. Dá pra trocar pra texto a qualquer momento.'
               : !vozSuportada
@@ -74,11 +77,11 @@ export function BoasVindas({ guiaInicial, temProgresso, aoComecar, aoRecomecar, 
           </p>
         </motion.div>
 
-        <motion.div {...entrar(7)} className="mt-5 flex flex-col gap-3">
+        <motion.div {...entrar(7)} className={cn('flex flex-col', compacto ? 'mt-3 gap-2' : 'mt-5 gap-3')}>
           <button
             type="button"
             onClick={() => aoComecar(guia, modo, document.querySelector('[data-orbe-principal]')?.getBoundingClientRect() ?? null)}
-            className="h-14 w-full rounded-full bg-marca text-[17px] font-semibold text-white transition-[transform,background-color] duration-150 active:scale-[0.98] active:bg-marca-escuro"
+            className="h-[52px] w-full rounded-full bg-marca text-[17px] font-semibold text-white transition-[transform,background-color] duration-150 active:scale-[0.98] active:bg-marca-escuro"
           >
             {temProgresso ? 'Continuar de onde parei' : 'Começar'}
           </button>
@@ -140,7 +143,7 @@ function EscolhaGuia({ guia, aoEscolher, origem, nascer, esconderPrincipal, ativ
 
   return (
     <div ref={palco} role="radiogroup" aria-label="Escolha seu guia" className="absolute inset-0">
-      {dim && tamanho > 80 && (
+      {dim && tamanho > 56 && (
         <>
           <motion.div
             className="absolute inset-0 touch-pan-y"

@@ -41,6 +41,8 @@ class MotorAudio {
   fonte: Fonte = 'nenhuma'
   /** Chamado quando o áudio travou (iPhone "interrompido" após ligação/Siri) e só um toque destrava. */
   aoPrecisarDeToque: (() => void) | null = null
+  /** O áudio voltou a rodar (depois de uma interrupção). */
+  aoRetomar: (() => void) | null = null
 
   /**
    * Cria o AudioContext (pausado) antes de qualquer toque. Criar trava a tela por ~180 ms no Windows
@@ -73,6 +75,8 @@ class MotorAudio {
       const retomar = () => { if (!document.hidden && this.ctx && this.ctx.state !== 'running' && this.destravado) void this.ctx.resume().catch(() => {}) }
       document.addEventListener('visibilitychange', retomar)
       window.addEventListener('focus', retomar)
+      // o áudio voltou sozinho (ou pelo toque): some o aviso "toque para continuar"
+      this.ctx.addEventListener('statechange', () => { if (this.ctx?.state === 'running') this.aoRetomar?.() })
     }
     return this.ctx
   }
@@ -189,7 +193,7 @@ class MotorAudio {
         if (encerrado) return
         encerrado = true
         cancelAnimationFrame(raf)
-        clearTimeout(seguranca)
+        clearInterval(seguranca)
         aoProgresso?.(1, Infinity)
         // o finalzinho ainda está saindo pelo atraso da voz: desliga depois dele
         setTimeout(() => { try { fonte.disconnect() } catch { /* ok */ } }, ATRASO_VOZ_MS + 80)
@@ -198,8 +202,20 @@ class MotorAudio {
       }
       fonte.onended = encerrar
       this.atual = { fonte, encerrar }
-      // rede de segurança: se o "ended" nunca vier (aba em segundo plano), encerra pelo relógio
-      const seguranca = setTimeout(encerrar, duracao + 2500)
+      // Rede de segurança pelo relógio DO ÁUDIO (não o da parede): se o celular bloqueou a tela, veio
+      // uma ligação ou trocou de app, o áudio pausa e o relógio para junto — a fala continua de onde
+      // parou na volta, em vez de ser dada como falada. Se o sistema não devolver o áudio sozinho
+      // (iPhone exige um toque), pede o toque.
+      let parado = 0
+      const seguranca = setInterval(() => {
+        if (ctx.state === 'running') {
+          parado = 0
+          if (ctx.currentTime > inicio + buf.duration + 1.5) encerrar()
+        } else if (!document.hidden && ++parado >= 3) {
+          void ctx.resume().catch(() => {})
+          if (parado === 3) this.aoPrecisarDeToque?.()
+        }
+      }, 500)
     })
   }
 

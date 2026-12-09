@@ -1,6 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { AnimatePresence, animate, motion, useIsPresent, useMotionValue } from 'motion/react'
-import { Gamepad2, MessageCircle, Sparkles } from 'lucide-react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { AnimatePresence, animate, motion, useIsPresent, useMotionValue, useReducedMotion } from 'motion/react'
+import { ArrowDown, Gamepad2, MessageCircle, Sparkles } from 'lucide-react'
 import { Orbe } from '@/components/orbe/Orbe'
 import { BarraAbas } from '@/components/ui/barra-abas'
 import { BarraVoz } from '@/components/ui/barra-voz'
@@ -11,6 +11,7 @@ import type { Dados } from '@/conversa/motor'
 import { GUIAS, type GuiaId } from '@/conversa/roteiro'
 import { useConversa, type Mensagem as Msg } from '@/conversa/useConversa'
 import { cn } from '@/lib/utils'
+import { useViewport } from '@/lib/viewport'
 import { audio } from '@/voz/audio'
 import logo from '@/assets/logo-grupo-anchieta.png'
 
@@ -67,19 +68,86 @@ export function Conversa({ guia, modo: modoInicial, origem, aoSair, aoRecomecar,
     return () => { cancelAnimationFrame(r1); cancelAnimationFrame(r2); a.forEach((x) => x.stop()) }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
-  const [focado, setFocado] = useState(false)
   const [confirmarSaida, setConfirmarSaida] = useState(false)
   const [aviso, setAviso] = useState<string | null>(null)
-  const rolagem = useRef<HTMLDivElement>(null)
+  const [tocada, setTocada] = useState<string | null>(null)
+  const vp = useViewport()
+  const reduzir = useReducedMotion()
+  const { suspender } = c
 
   const coletados = CAMPOS.filter((k) => c.dados[k]).length
   const ouvindo = c.estadoOrbe === 'ouvindo' || c.estadoOrbe === 'usuario_falando'
+  const teclado = vp.teclado
 
-  // Mantém a última mensagem à vista enquanto a legenda digita.
+  // ── rolagem da conversa ──
+  // Segue a última mensagem SÓ enquanto a pessoa está no fim. Se ela subiu para reler, a tela
+  // fica onde ela deixou (a fala continua) e aparece "Novas mensagens" para voltar.
+  const rolagem = useRef<HTMLDivElement>(null)
+  const conteudo = useRef<HTMLDivElement>(null)
+  const colado = useRef(true)
+  const dedo = useRef(false)
+  const [novas, setNovas] = useState(false)
+
+  const irProFim = useCallback((suave: boolean) => {
+    const el = rolagem.current
+    if (!el || dedo.current) return
+    const alvo = el.scrollHeight - el.clientHeight
+    if (alvo - el.scrollTop < 2) return
+    el.scrollTo({ top: alvo, behavior: suave && !reduzir ? 'smooth' : 'auto' })
+  }, [reduzir])
+
+  // mensagem nova, opções, "digitando" (conteúdo cresce) ou teclado abrindo (área encolhe)
   useLayoutEffect(() => {
     const el = rolagem.current
-    if (el) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' })
-  }, [c.mensagens, c.parcial, c.estadoOrbe, c.espera])
+    const ct = conteudo.current
+    if (!el || !ct) return
+    let alturaAntes = ct.offsetHeight
+    const ro = new ResizeObserver(() => {
+      const cresceu = ct.offsetHeight > alturaAntes
+      alturaAntes = ct.offsetHeight
+      if (colado.current) irProFim(cresceu)
+    })
+    ro.observe(ct)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [irProFim])
+
+  const totalMsgs = c.mensagens.length
+  const autorUltima = c.mensagens[totalMsgs - 1]?.autor
+  useEffect(() => {
+    if (!totalMsgs) return
+    // a pessoa respondeu: sempre volta para o fim (ela quer ver a resposta dela)
+    if (autorUltima === 'usuario') { colado.current = true; setNovas(false); irProFim(true) }
+    else if (!colado.current) setNovas(true)
+  }, [totalMsgs, autorUltima, irProFim])
+
+  useEffect(() => {
+    if (teclado) { colado.current = true; setNovas(false); irProFim(false) }
+  }, [teclado, irProFim])
+
+  // O app só rola para BAIXO (rumo ao fim). Então: conversa subiu = foi a pessoa (dedo, roda do
+  // mouse, barra de rolagem, teclado) → para de seguir. Voltou ao fim = volta a seguir.
+  const topoAntes = useRef(0)
+  const aoRolar = () => {
+    const el = rolagem.current
+    if (!el) return
+    const antes = topoAntes.current
+    topoAntes.current = el.scrollTop
+    const distancia = el.scrollHeight - el.scrollTop - el.clientHeight
+    // subiu e não está colado no fim (subir "por ajuste", quando a área cresce, termina no fim)
+    if (el.scrollTop < antes - 1 && distancia > 2) colado.current = false
+    else if (distancia < 24) {
+      colado.current = true
+      setNovas(false)
+    }
+  }
+  const soltarDedo = () => {
+    dedo.current = false
+    // conteúdo que chegou enquanto o dedo estava na tela: alcança, se a pessoa ficou no fim.
+    // Espera um pouco: num deslize rápido o evento de rolagem chega DEPOIS do dedo sair.
+    setTimeout(() => { if (colado.current && !dedo.current) irProFim(true) }, 300)
+  }
+  const voltarProFim = () => { colado.current = true; setNovas(false); irProFim(true) }
 
   useEffect(() => {
     if (!aviso) return
@@ -87,11 +155,39 @@ export function Conversa({ guia, modo: modoInicial, origem, aoSair, aoRecomecar,
     return () => clearTimeout(t)
   }, [aviso])
 
-  const escalaOrbe = focado ? 0.46 : 0.68
+  // opção tocada: as outras travam (2º toque, dois dedos) até a próxima pergunta
+  useEffect(() => setTocada(null), [c.espera])
+
+  // botão/gesto "voltar" do celular: abre (ou fecha) o "Sair da conversa?"
+  useEffect(() => {
+    const voltar = () => setConfirmarSaida((v) => !v)
+    window.addEventListener('tv:voltar', voltar)
+    return () => window.removeEventListener('tv:voltar', voltar)
+  }, [])
+
+  // "Sair da conversa?" aberto: não grava nada enquanto a pessoa decide
+  useEffect(() => { suspender('dialogo', confirmarSaida) }, [confirmarSaida, suspender])
+
+  // Orbe do tamanho que a tela comporta: grande em telas altas, menor em telas baixas (iPhone SE,
+  // Android pequeno), mínimo com o teclado aberto — a conversa precisa de espaço para ser lida.
+  const escalaOrbe = teclado ? 0.3 : Math.min(0.68, Math.max(0.42, 0.42 + ((vp.altura - 560) * 0.26) / 220))
+  // abas (Jogo/Resultado ainda bloqueadas) saem do caminho com teclado ou em telas baixas
+  const mostrarAbas = !teclado && vp.altura >= 640
 
   return (
-    <main className="relative mx-auto flex h-full max-w-[480px] flex-col pt-[calc(env(safe-area-inset-top)+10px)] pb-[calc(env(safe-area-inset-bottom)+10px)]">
-      {/* topo */}
+    <main
+      className={cn(
+        'relative mx-auto flex h-full max-w-[480px] flex-col',
+        teclado ? 'pt-1.5 pb-2' : 'pt-[calc(env(safe-area-inset-top)+10px)] pb-[calc(env(safe-area-inset-bottom)+10px)]',
+      )}
+    >
+      {/* topo (some com o teclado aberto: o espaço vai para a conversa) */}
+      <motion.div
+        className="shrink-0 overflow-hidden"
+        initial={false}
+        animate={{ height: teclado ? 0 : 44, opacity: teclado ? 0 : 1 }}
+        transition={{ type: 'spring', bounce: 0, duration: 0.35 }}
+      >
       <motion.header {...aparecer()} className="flex h-11 shrink-0 items-center justify-between px-5">
         <img src={logo} alt="Grupo Anchieta" className="h-6 w-auto" />
         <div className="flex items-center gap-2.5" aria-label={`${coletados} de ${CAMPOS.length} informações`}>
@@ -105,12 +201,13 @@ export function Conversa({ guia, modo: modoInicial, origem, aoSair, aoRecomecar,
           </span>
         </div>
       </motion.header>
+      </motion.div>
 
       {/* orbe */}
       <motion.div
         className="relative shrink-0"
         initial={false}
-        animate={{ height: Math.round(TAMANHO_ORBE * escalaOrbe) + 20 }}
+        animate={{ height: Math.round(TAMANHO_ORBE * escalaOrbe) + (teclado ? 8 : 20) }}
         transition={{ type: 'spring', bounce: 0.12, duration: 0.7 }}
       >
         <motion.div
@@ -134,13 +231,17 @@ export function Conversa({ guia, modo: modoInicial, origem, aoSair, aoRecomecar,
         </motion.div>
       </motion.div>
 
-      {/* transcrição */}
+      {/* transcrição: tocar aqui NÃO interrompe o guia; rolar para cima não é puxado de volta */}
+      <div className="relative flex min-h-0 flex-1 flex-col">
       <div
         ref={rolagem}
-        onClick={c.pularFala}
+        onScroll={aoRolar}
+        onTouchStart={() => { dedo.current = true }}
+        onTouchEnd={soltarDedo}
+        onTouchCancel={soltarDedo}
         className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-2 pb-3 [mask-image:linear-gradient(to_bottom,transparent,black_28px,black)]"
       >
-        <ListaMensagens>
+        <ListaMensagens ref={conteudo}>
           {c.mensagens.map((m, i) => (
             <ItemConversa key={m.id} m={m} anterior={c.mensagens[i - 1]} proxima={c.mensagens[i + 1]} guia={guia} />
           ))}
@@ -153,6 +254,23 @@ export function Conversa({ guia, modo: modoInicial, origem, aoSair, aoRecomecar,
           {c.estadoOrbe === 'pensando' && !c.transcrevendo && <Digitando />}
         </ListaMensagens>
       </div>
+      <AnimatePresence>
+        {novas && (
+          <motion.button
+            type="button"
+            onClick={voltarProFim}
+            initial={{ opacity: 0, y: 8, scale: 0.9 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 6, scale: 0.92, transition: { duration: 0.15 } }}
+            transition={{ type: 'spring', bounce: 0.3, duration: 0.4 }}
+            className="absolute bottom-3 left-1/2 z-10 -ml-[78px] flex h-9 w-[156px] items-center justify-center gap-1.5 rounded-full bg-superficie-2 text-[13px] font-semibold text-tinta shadow-[0_8px_24px_rgba(0,0,0,.45)] ring-1 ring-linha active:scale-95"
+          >
+            <ArrowDown className="size-4" strokeWidth={2.25} />
+            Novas mensagens
+          </motion.button>
+        )}
+      </AnimatePresence>
+      </div>
 
       {/* opções rápidas */}
       <AnimatePresence mode="popLayout">
@@ -160,7 +278,8 @@ export function Conversa({ guia, modo: modoInicial, origem, aoSair, aoRecomecar,
           <motion.div
             key={c.espera.campo + c.espera.opcoes.map((o) => o.valor).join()}
             className="flex shrink-0 flex-wrap gap-1.5 px-4 pb-3"
-            exit={{ opacity: 0, y: 6, transition: { duration: 0.15 } }}
+            style={{ pointerEvents: tocada ? 'none' : undefined }}
+            exit={{ opacity: 0, y: 6, pointerEvents: 'none', transition: { duration: 0.15 } }}
           >
             {c.espera.opcoes.map((o, i) => (
               <motion.button
@@ -169,10 +288,16 @@ export function Conversa({ guia, modo: modoInicial, origem, aoSair, aoRecomecar,
                 initial={{ opacity: 0, y: 10, scale: 0.96 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 transition={{ type: 'spring', bounce: 0.3, duration: 0.45, delay: i * 0.05 }}
-                onClick={() => c.escolherOpcao(o.valor, o.rotulo)}
+                disabled={!!tocada}
+                onClick={() => {
+                  if (tocada) return
+                  setTocada(o.valor)
+                  c.escolherOpcao(o.valor, o.rotulo)
+                }}
                 className={cn(
-                  'h-10 rounded-full px-3.5 text-[14.5px] font-medium ring-1 transition-transform active:scale-[0.96]',
+                  'h-10 rounded-full px-3.5 text-[14.5px] font-medium ring-1 transition-[transform,opacity] active:scale-[0.96]',
                   o.valor === 'sim' ? 'bg-marca text-white ring-transparent' : 'bg-superficie text-tinta ring-linha',
+                  tocada && tocada !== o.valor && 'opacity-40',
                 )}
               >
                 {o.rotulo}
@@ -183,8 +308,8 @@ export function Conversa({ guia, modo: modoInicial, origem, aoSair, aoRecomecar,
       </AnimatePresence>
 
       {/* estado do microfone */}
-      <div className="flex h-6 shrink-0 items-center justify-center text-[13px]" aria-live="polite">
-        {c.modo === 'voz' && c.mudo ? (
+      <div className={cn('flex shrink-0 items-center justify-center overflow-hidden text-[13px]', teclado ? 'h-0' : 'h-6')} aria-live="polite">
+        {teclado ? null : c.modo === 'voz' && c.mudo ? (
           <span className="text-tinta-3">Microfone desligado</span>
         ) : c.modo === 'voz' && c.transcrevendo ? (
           <span className="text-tinta-3">Entendendo…</span>
@@ -222,12 +347,11 @@ export function Conversa({ guia, modo: modoInicial, origem, aoSair, aoRecomecar,
           aoSair={() => setConfirmarSaida(true)}
           aoTrocarModo={c.trocarModo}
           aoRecomecar={() => { c.recomecar(); aoRecomecar() }}
-          aoFocar={setFocado}
         />
       </motion.div>
 
       {/* abas */}
-      <motion.div {...aparecer(0.18)} className="relative shrink-0 px-4 pt-3">
+      <motion.div {...aparecer(0.18)} className={cn('relative shrink-0 px-4 pt-3', !mostrarAbas && 'hidden')}>
         <AnimatePresence>
           {aviso && (
             <motion.div

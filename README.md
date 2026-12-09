@@ -11,7 +11,7 @@ npm install
 echo HEYGEN_API_KEY=... > .env.local        # vozes do Theo e da Nina (+ transcrição de reserva)
 echo ELEVENLABS_API_KEY=... >> .env.local   # transcrição mais precisa (opcional, recomendada)
 npm run dev        # http://localhost:5180
-npm test           # 273 testes
+npm test           # 278 testes
 npm run build      # build de produção (gera também api/*.js para a Vercel)
 ```
 
@@ -55,3 +55,15 @@ as falas com o nome da pessoa ficam mudas e a transcrição não funciona.
   contra o áudio gravado (texto idêntico), regras de escrita (sem duração, sem gênero) e "duas perguntas seguidas".
 - `src/voz/ouvir.test.ts`: detector de fala (sala silenciosa, barulho, pausas) e WAV.
 - `servidor/rotas.test.ts`: proteções da API.
+
+## Celular
+
+- O app ocupa sempre a **área visível** (`src/lib/viewport.ts`): com o teclado aberto no iPhone, a conversa
+  encolhe acima dele (topo e abas recolhem, orbe fica pequeno) em vez de a página inteira ser empurrada.
+- A página não rola nem dá zoom (pinça, toque duplo); só a conversa rola. Celular deitado pede para girar.
+- Tocar na conversa **não** interrompe o guia. Rolar para cima para reler não é puxado de volta:
+  aparece "Novas mensagens".
+- Toques duplos e com dois dedos em "Começar", opções e "enviar" contam uma vez só.
+- Microfone pausa com "Sair da conversa?" aberto e quando a pessoa sai do app; volta sozinho.
+- Voltar do Android / gesto de voltar do iPhone abre "Sair da conversa?" em vez de sair do site.
+- Ligação/Siri no meio da fala: a fala pausa e continua de onde parou (com "Toque para continuar ouvindo").

@@ -68,7 +68,11 @@ export function Vinheta({ aoEntrar }: { aoEntrar: () => void }) {
     audio.pararRiser()
   }, [])
 
+  const saiu = useRef(false)
   const sair = () => {
+    // toques seguidos / dois dedos no letreiro: sai uma vez só
+    if (saiu.current) return
+    saiu.current = true
     timers.current.forEach(clearTimeout)
     audio.pararRiser()
     audio.whoosh()
@@ -77,8 +81,13 @@ export function Vinheta({ aoEntrar }: { aoEntrar: () => void }) {
     aoEntrar()
   }
 
+  const comecou = useRef(false)
   const tocar = () => {
-    if (fase === 'portao') return comecar()
+    if (fase === 'portao') {
+      if (comecou.current) return
+      comecou.current = true
+      return comecar()
+    }
     if (fase === 'letreiro') return sair()
   }
 
@@ -132,6 +141,8 @@ export function Vinheta({ aoEntrar }: { aoEntrar: () => void }) {
     <motion.main
       className="fixed inset-0 overflow-hidden select-none"
       onPointerDown={tocar}
+      // o iPhone só libera o som no FIM do toque: destrava de novo aqui (não custa nada se já estiver)
+      onClick={() => audio.destravar()}
       initial={{ backgroundColor: 'rgba(12,12,12,1)' }}
       animate={{ backgroundColor: saindo ? 'rgba(32,32,32,0)' : 'rgba(12,12,12,1)' }}
       transition={{ duration: 0.6 }}

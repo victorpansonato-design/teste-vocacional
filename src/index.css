@@ -35,9 +35,44 @@
 
 @layer base {
   html,
-  body,
-  #root {
+  body {
     height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+  /* O app ocupa exatamente a área visível (acima do teclado): ver src/lib/viewport.ts */
+  #root {
+    position: fixed;
+    inset: 0 0 auto 0;
+    height: var(--altura-visivel, 100%);
+    transform: translateY(var(--topo-visivel, 0px));
+    overflow: hidden;
+  }
+  html {
+    /* sem zoom de toque duplo e sem o atraso de 300 ms nos toques */
+    touch-action: manipulation;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+  body {
+    /* toque longo não seleciona texto nem abre o menu do iPhone por cima da conversa */
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  input,
+  textarea {
+    -webkit-user-select: text;
+    user-select: text;
+    -webkit-touch-callout: default;
+  }
+  img {
+    -webkit-user-drag: none;
+  }
+  /* barra de rolagem discreta (no celular ela é sobreposta; no computador, fina e escura) */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(255 255 255 / 0.14) transparent;
   }
   body {
     margin: 0;

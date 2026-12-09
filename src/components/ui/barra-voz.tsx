@@ -55,6 +55,8 @@ export function BarraVoz({ espera, modo, mudo, ouvindo, escutando = false, falou
   // Abre o teclado quando o motor prefere digitar (e-mail, ou depois de falhas na voz) ou no modo texto.
   React.useEffect(() => {
     setValor('')
+    // pergunta com opções: fecha o teclado para as opções e a conversa aparecerem inteiras
+    if (espera?.opcoes && document.activeElement === input.current) input.current?.blur()
     if (espera && !espera.opcoes && (modo === 'texto' || espera.preferirTeclado)) {
       const t = setTimeout(() => input.current?.focus({ preventScroll: true }), 250)
       return () => clearTimeout(t)
@@ -63,9 +65,12 @@ export function BarraVoz({ espera, modo, mudo, ouvindo, escutando = false, falou
 
   const mudar = (v: string) => setValor(tipo === 'tel' ? mascararTelefone(v) : tipo === 'numeric' ? mascararData(v) : v)
 
+  // toque duplo no enviar / Enter + toque juntos: o 2º envio chega antes da tela atualizar — ignora
+  const ultimoEnvio = React.useRef(0)
   const enviar = (e: React.FormEvent) => {
     e.preventDefault()
-    if (!temValor) return
+    if (!temValor || performance.now() - ultimoEnvio.current < 600) return
+    ultimoEnvio.current = performance.now()
     aoEnviar(valor)
     setValor('')
   }
@@ -124,7 +129,8 @@ export function BarraVoz({ espera, modo, mudo, ouvindo, escutando = false, falou
           ref={input}
           value={valor}
           onChange={(e) => mudar(e.target.value)}
-          onFocus={() => aoFocar?.(true)}
+          // foi digitar com o microfone aberto: para de gravar (senão a fala entraria junto com o texto)
+          onFocus={() => { aoFocar?.(true); if (escutando) aoDigitar?.() }}
           onBlur={() => aoFocar?.(false)}
           placeholder={placeholder}
           aria-label={placeholder}
@@ -174,6 +180,8 @@ export function BarraVoz({ espera, modo, mudo, ouvindo, escutando = false, falou
             <motion.button
               type="submit"
               aria-label="Enviar"
+              // não tira o foco do campo: o teclado continua aberto para a próxima resposta
+              onMouseDown={(e) => e.preventDefault()}
               initial={{ scale: 0.4, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.4, opacity: 0 }}

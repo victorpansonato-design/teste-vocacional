@@ -99,6 +99,8 @@ export function useConversa(guia: GuiaId, modoInicial: 'voz' | 'texto') {
   const [mudo, setMudo] = useState(false)
   const [parcial, setParcial] = useState('')
   const [transcrevendo, setTranscrevendo] = useState(false)
+  const transcrevendoRef = useRef(false)
+  transcrevendoRef.current = transcrevendo
   const [escutando, setEscutando] = useState(false)
   const [precisaToque, setPrecisaToque] = useState(false)
   const [dados, setDados] = useState<Dados>({})
@@ -119,6 +121,9 @@ export function useConversa(guia: GuiaId, modoInicial: 'voz' | 'texto') {
   const falando = useRef(false)
   const falhasVoz = useRef(0)
   const vivo = useRef(true)
+  /** Escuta suspensa (pessoa saiu do app, ou está no "Sair da conversa?"): o microfone não abre. */
+  const suspensa = useRef(new Set<string>())
+  const escutaPausada = useRef(false)
 
   // modo de medição (?medir): expõe a conversa para os testes automáticos
   useEffect(() => {
@@ -216,6 +221,8 @@ export function useConversa(guia: GuiaId, modoInicial: 'voz' | 'texto') {
 
   const ouvirMicrofone = useCallback(() => {
     pararEscuta()
+    // fora do app ou num diálogo: não grava; volta a ouvir quando a pessoa voltar
+    if (suspensa.current.size) { escutaPausada.current = true; setEstadoOrbe('ocioso'); return }
     setEstadoOrbe('ouvindo')
     setEscutando(true)
     audio.sinal('ouvindo')
@@ -268,13 +275,22 @@ export function useConversa(guia: GuiaId, modoInicial: 'voz' | 'texto') {
   }, [ouvirMicrofone])
 
   /** Entrega a resposta (de voz, teclado ou opção) ao motor. */
+  const ultimaEntrega = useRef({ texto: '', em: 0 })
   const entregar = useCallback((e: Entrada) => {
+    // a mesma resposta duas vezes seguidas (toque duplo, Enter + toque): a 2ª viraria resposta da PRÓXIMA pergunta
+    if (e.tipo === 'texto') {
+      const agora = performance.now()
+      if (e.texto === ultimaEntrega.current.texto && agora - ultimaEntrega.current.em < 1500) return
+      ultimaEntrega.current = { texto: e.texto, em: agora }
+    }
     const r = responder.current
     if (!r) {
       // Guia ainda falando (antes de perguntar): guarda a resposta, mostra o balão e pula a fala atual.
-      if (e.tipo === 'silencio' || pendente.current) return
+      // Toque em opção fora de hora (2º toque rápido, dois dedos, botão sumindo): ignora — a opção era
+      // da pergunta anterior e cortaria a fala seguinte.
+      if (e.tipo === 'silencio' || e.tipo === 'opcao' || pendente.current) return
       pendente.current = e
-      const texto = e.tipo === 'opcao' ? e.rotulo : e.texto
+      const texto = e.texto
       setMensagens((ms) => [...ms, { id: proximoId++, autor: 'usuario', texto, visiveis: texto.length, em: performance.now() }])
       pular.current?.()
       return
@@ -311,6 +327,7 @@ export function useConversa(guia: GuiaId, modoInicial: 'voz' | 'texto') {
     motor.current = m
     setDados(inicial)
     audio.aoPrecisarDeToque = () => setPrecisaToque(true)
+    audio.aoRetomar = () => setPrecisaToque(false)
 
     fetch(`/audio/${guia}/manifest.json`)
       .then((r) => (r.ok && (r.headers.get('content-type') ?? '').includes('json') ? r.json() : {}))
@@ -333,12 +350,11 @@ export function useConversa(guia: GuiaId, modoInicial: 'voz' | 'texto') {
       audio.parar()
       audio.fecharMicrofone()
       audio.aoPrecisarDeToque = null
+      audio.aoRetomar = null
     }
   }, [guia, falar, esperar, irParaTexto, pararEscuta])
 
   // ───────────── ações da interface ─────────────
-  const pularFala = () => pular.current?.()
-
   const enviarTexto = (texto: string) => {
     if (!texto.trim()) return
     entregar({ tipo: 'texto', texto: texto.trim(), via: 'teclado' })
@@ -347,7 +363,7 @@ export function useConversa(guia: GuiaId, modoInicial: 'voz' | 'texto') {
   const escolherOpcao = (valor: string, rotulo: string) => entregar({ tipo: 'opcao', valor, rotulo })
 
   const alternarMudo = () => {
-    const novo = !mudo
+    const novo = !mudoRef.current
     setMudo(novo)
     mudoRef.current = novo
     if (novo) {
@@ -386,6 +402,29 @@ export function useConversa(guia: GuiaId, modoInicial: 'voz' | 'texto') {
     if (escuta.current && !transcrevendo) { pararEscuta(); setEstadoOrbe('ocioso') }
   }
 
+  /**
+   * Suspende a escuta enquanto `motivo` durar (app em segundo plano, diálogo aberto). Se estava
+   * ouvindo, para sem perder a pergunta; quando todos os motivos acabam, volta a ouvir sozinho.
+   */
+  const suspender = useCallback((motivo: string, sim: boolean) => {
+    if (sim) {
+      if (suspensa.current.has(motivo)) return
+      suspensa.current.add(motivo)
+      if (escuta.current && !transcrevendoRef.current) { pararEscuta(); setEstadoOrbe(falando.current ? 'falando' : 'ocioso'); escutaPausada.current = true }
+      return
+    }
+    if (!suspensa.current.delete(motivo) || suspensa.current.size || !escutaPausada.current) return
+    escutaPausada.current = false
+    if (responder.current && !falando.current && modoRef.current === 'voz' && !mudoRef.current && !esperaAtual.current?.preferirTeclado) ouvirMicrofone()
+  }, [pararEscuta, ouvirMicrofone])
+
+  // saiu do app / bloqueou a tela: o microfone fecha (o sistema cortaria de qualquer jeito) e volta na volta
+  useEffect(() => {
+    const ver = () => suspender('fora', document.hidden)
+    document.addEventListener('visibilitychange', ver)
+    return () => document.removeEventListener('visibilitychange', ver)
+  }, [suspender])
+
   /** "Pronto": termina a gravação agora, sem esperar o silêncio. */
   const concluirFala = () => escuta.current?.concluir()
 
@@ -398,7 +437,7 @@ export function useConversa(guia: GuiaId, modoInicial: 'voz' | 'texto') {
 
   return {
     mensagens, espera, estadoOrbe, modo, mudo, parcial, dados, fim, transcrevendo, escutando, precisaToque,
-    pularFala, enviarTexto, escolherOpcao, alternarMudo, trocarModo, falarAgora, recomecar, digitar, concluirFala, destravarAudio,
+    enviarTexto, escolherOpcao, alternarMudo, trocarModo, falarAgora, recomecar, digitar, concluirFala, destravarAudio, suspender,
     vozSuportada,
   }
 }
