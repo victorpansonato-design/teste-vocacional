@@ -94,21 +94,31 @@ class MotorAudio {
       } catch { /* ok */ }
     }
     this.destravado = true
+    // falas que estavam esperando este toque voltam a tocar
+    const fila = this.esperandoToque.splice(0)
+    if (fila.length) void ctx.resume().catch(() => {}).finally(() => fila.forEach((f) => f()))
     return ctx
   }
+
+  private esperandoToque: (() => void)[] = []
 
   get contexto() {
     return this.ctx
   }
 
-  /** Garante o áudio rodando antes de tocar. Se o sistema "prendeu" o áudio, avisa a UI (pede um toque). */
+  /**
+   * Garante o áudio rodando antes de tocar. Se o sistema "prendeu" o áudio (iPhone após ligação, Siri,
+   * outra aba), avisa a UI e ESPERA o toque da pessoa — a fala não é pulada em silêncio.
+   */
   private async garantirRodando() {
     const ctx = this.preparar()
     if (ctx.state === 'running') return true
     await Promise.race([ctx.resume().catch(() => {}), new Promise((r) => setTimeout(r, 1200))])
     if ((ctx.state as string) === 'running') return true
-    this.aoPrecisarDeToque?.()
-    return false
+    if (!this.aoPrecisarDeToque) return false
+    this.aoPrecisarDeToque()
+    await new Promise<void>((ok) => this.esperandoToque.push(ok))
+    return (ctx.state as string) === 'running'
   }
 
   /** Baixa (com cache do navegador) sem decodificar: deixa a próxima fala pronta para sair na hora. */

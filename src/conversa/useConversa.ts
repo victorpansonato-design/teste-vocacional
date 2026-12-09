@@ -60,19 +60,27 @@ function gerarFala(guia: GuiaId, texto: string) {
 }
 
 async function baixarFala(guia: GuiaId, texto: string): Promise<{ buffer: AudioBuffer; letras?: number[] } | null> {
-  const ctrl = new AbortController()
-  const t = setTimeout(() => ctrl.abort(), 7000)
-  try {
-    const r = await fetch(`/api/tts?g=${guia}&t=${encodeURIComponent(texto)}`, { signal: ctrl.signal })
-    if (!r.ok) return null
-    const d = (await r.json()) as { audio: string; letras?: number[] }
-    const buffer = await audio.carregarBase64(d.audio)
-    return buffer ? { buffer, letras: d.letras } : null
-  } catch {
-    return null
-  } finally {
-    clearTimeout(t)
+  // 2 tentativas: a 1ª chamada da função na Vercel pode "acordar" devagar (cold start + geração na HeyGen)
+  for (let tentativa = 1; tentativa <= 2; tentativa++) {
+    const ctrl = new AbortController()
+    const t = setTimeout(() => ctrl.abort(), 12000)
+    try {
+      const r = await fetch(`/api/tts?g=${guia}&t=${encodeURIComponent(texto)}`, { signal: ctrl.signal })
+      if (r.ok) {
+        const d = (await r.json()) as { audio: string; letras?: number[] }
+        const buffer = await audio.carregarBase64(d.audio)
+        if (buffer) return { buffer, letras: d.letras }
+      } else if (r.status === 400) {
+        console.error('[voz] fala dinâmica recusada pelo servidor:', texto)
+        return null
+      } else console.error('[voz] servidor de voz respondeu', r.status)
+    } catch {
+      /* rede/timeout: tenta de novo */
+    } finally {
+      clearTimeout(t)
+    }
   }
+  return null
 }
 
 /** Ritmo da digitação no modo texto (ms por letra), com pausas naturais na pontuação. */
@@ -127,17 +135,16 @@ export function useConversa(guia: GuiaId, modoInicial: 'voz' | 'texto') {
     const total = fala.texto.length
 
     // De onde vem a voz: 1) roteiro pré-gravado; 2) fala dinâmica (com nome etc.) gerada no servidor.
+    // O guia SEMPRE fala com voz, no modo voz e no modo texto (o modo só muda como a pessoa responde).
     let fonte: { origem: string | AudioBuffer; letras?: number[] } | null = null
-    if (modoRef.current === 'voz') {
-      const item = manifest.current[`${fala.chave}.${fala.indice}`]
-      if (item && fala.texto === item.texto) fonte = { origem: `/audio/${guia}/${item.arquivo}`, letras: item.letras }
-      else if (fala.dinamica) {
-        // só falas com variáveis (nome, cidade…) são geradas na hora — nunca as do roteiro gravado
-        setEstadoOrbe('pensando') // gera em ~1–4 s (depois fica no cache); o orbe "pensa" enquanto isso
-        const g = await gerarFala(guia, fala.texto)
-        if (g) fonte = { origem: g.buffer, letras: g.letras }
-      } else if (import.meta.env.DEV) console.warn('[voz] fala do roteiro sem áudio gravado:', `${fala.chave}.${fala.indice}`)
-    }
+    const item = manifest.current[`${fala.chave}.${fala.indice}`]
+    if (item && fala.texto === item.texto) fonte = { origem: `/audio/${guia}/${item.arquivo}`, letras: item.letras }
+    else if (fala.dinamica) {
+      // só falas com variáveis (nome, cidade…) são geradas na hora — nunca as do roteiro gravado
+      setEstadoOrbe('pensando') // gera em ~1–4 s (depois fica no cache); o orbe "pensa" enquanto isso
+      const g = await gerarFala(guia, fala.texto)
+      if (g) fonte = { origem: g.buffer, letras: g.letras }
+    } else console.error('[voz] fala do roteiro sem áudio gravado:', `${fala.chave}.${fala.indice}`)
 
     setMensagens((ms) => [...ms, { id, autor: 'guia', texto: fala.texto, visiveis: 0, em: performance.now() }])
     setEstadoOrbe('falando')
@@ -146,15 +153,19 @@ export function useConversa(guia: GuiaId, modoInicial: 'voz' | 'texto') {
     if (fonte) {
       const letras = fonte.letras
       pular.current = () => audio.parar()
-      tocou = await audio.tocar(fonte.origem, (p, ms) => {
+      const progresso = (p: number, ms: number) => {
         // tempos são do texto falado (pode ter grafia diferente): converte proporcionalmente para a legenda
         const n = letras ? Math.round((letras.filter((t) => t <= ms).length / letras.length) * total) : Math.round(p * total)
         atualizarMsg(id, p >= 1 ? total : n)
-      })
+      }
+      tocou = await audio.tocar(fonte.origem, progresso)
+      // arquivo não veio (rede oscilou): tenta mais uma vez antes de desistir da voz
+      if (!tocou && typeof fonte.origem === 'string') tocou = await audio.tocar(fonte.origem, progresso)
       atualizarMsg(id, total)
     }
     if (!tocou) {
-      // Sem áudio: digita letra por letra, com "tecla" no modo texto e orbe pulsando nas vogais.
+      console.error('[voz] fala sem som:', `${fala.chave}.${fala.indice}`, fala.texto)
+      // Último recurso (voz indisponível mesmo após tentar de novo): digita letra por letra, orbe pulsando nas vogais.
       await new Promise<void>((resolve) => {
         let i = 0
         let timer = 0
@@ -165,7 +176,6 @@ export function useConversa(guia: GuiaId, modoInicial: 'voz' | 'texto') {
           const ch = fala.texto[i++]
           atualizarMsg(id, i)
           audio.simulado = /[aeiouáéíóúâêôãõ]/i.test(ch) ? 0.75 : /\s/.test(ch) ? 0.05 : 0.4
-          if (modoRef.current === 'texto' && /\S/.test(ch)) audio.tecla(guia === 'nina' ? 1.08 : 0.94)
           timer = window.setTimeout(passo, atrasoLetra(ch))
         }
         passo()
@@ -211,6 +221,9 @@ export function useConversa(guia: GuiaId, modoInicial: 'voz' | 'texto') {
     audio.sinal('ouvindo')
     const e = escutar({
       silencioMs: 9000,
+      // onde as pessoas pausam no meio da resposta (ditando número, data, nome), espera mais antes de encerrar
+      fimSilencioMs: /^(telefone|nascimento|nome|email|cidade)$/.test(esperaAtual.current?.campo ?? '') ? 1700 : 1200,
+      campo: esperaAtual.current?.campo,
       aoComecarFala: () => setEstadoOrbe('usuario_falando'),
       aoParcial: (t) => { setParcial(t); setEstadoOrbe('usuario_falando') },
       aoTranscrevendo: () => { setEscutando(false); setTranscrevendo(true); setEstadoOrbe('pensando') },
@@ -293,7 +306,7 @@ export function useConversa(guia: GuiaId, modoInicial: 'voz' | 'texto') {
       esperar: (e) => (ativo ? esperar(e) : new Promise<Entrada>(() => {})),
       mostrar: (tipo, d) => setMensagens((ms) => [...ms, { id: proximoId++, autor: 'guia', texto: '', visiveis: 0, cartao: tipo, dados: d }]),
       trocarModo: () => { irParaTexto(); pararEscuta() },
-      antecipar: (falas) => { if (modoRef.current === 'voz') falas.forEach((f) => void gerarFala(f.guia, f.texto)) },
+      antecipar: (falas) => falas.forEach((f) => void gerarFala(f.guia, f.texto)),
     }, modoRef.current, inicial, (d) => { setDados(d); gravar({ guia, dados: d }) })
     motor.current = m
     setDados(inicial)
@@ -304,7 +317,7 @@ export function useConversa(guia: GuiaId, modoInicial: 'voz' | 'texto') {
       .catch(() => ({}))
       .then(async (man: Manifest) => {
         manifest.current = man
-        if (modoRef.current === 'voz') preCarregar(guia, man)
+        preCarregar(guia, man)
         await new Promise((r) => setTimeout(r, 1300)) // orbe pousa da transição e "conecta" antes da 1ª fala
         if (!ativo) return
         audio.sinal('conectar')

@@ -7,6 +7,7 @@
  *   POST /api/stt   (corpo: audio/wav, mono)     → { texto }
  */
 import { validarFalaDinamica } from '../src/conversa/validar-fala.ts'
+import { transcreverElevenLabs } from './elevenlabs.ts'
 import { ehGuia, falar, transcrever, type FalaGerada } from './heygen.ts'
 
 export type CacheFalas = { ler(chave: string): Promise<FalaGerada | null>; gravar(chave: string, valor: FalaGerada): Promise<void> }
@@ -50,17 +51,31 @@ export function lerCabecalhoWav(b: Uint8Array) {
   return { canais, taxa, segundos: (b.length - 44) / bytesPorSeg }
 }
 
-export async function rotaStt(req: Request, chave: string | undefined): Promise<Response> {
+/** Chaves do servidor de transcrição: ElevenLabs (mais precisa) quando houver; HeyGen como reserva. */
+export type ChavesStt = { heygen?: string; elevenlabs?: string }
+
+export async function rotaStt(req: Request, chaves: ChavesStt | string | undefined): Promise<Response> {
+  const { heygen, elevenlabs } = typeof chaves === 'string' || !chaves ? { heygen: chaves, elevenlabs: undefined } : chaves
   if (req.method !== 'POST') return json(405, { erro: 'use POST' })
-  if (!chave) return json(503, { erro: 'transcrição indisponível' })
+  if (!heygen && !elevenlabs) return json(503, { erro: 'transcrição indisponível' })
   const tamanho = Number(req.headers.get('content-length') ?? 0)
   if (tamanho > MAX_BYTES) return json(413, { erro: 'áudio longo demais' })
   const corpo = new Uint8Array(await req.arrayBuffer())
   if (corpo.length > MAX_BYTES) return json(413, { erro: 'áudio longo demais' })
   const wav = lerCabecalhoWav(corpo)
   if (!wav || wav.segundos > MAX_SEGUNDOS || wav.segundos < 0.2) return json(400, { erro: 'áudio inválido' })
+  // a pergunta que está sendo respondida (ex.: ?campo=cidade) ajuda o transcritor com os termos esperados
+  const campo = new URL(req.url).searchParams.get('campo') ?? undefined
+  if (elevenlabs) {
+    try {
+      return json(200, { texto: await transcreverElevenLabs(elevenlabs, corpo, campo), via: 'elevenlabs' })
+    } catch (e) {
+      console.error('[stt]', (e as Error).message)
+    }
+  }
+  if (!heygen) return json(502, { erro: 'transcrição indisponível' })
   try {
-    return json(200, { texto: await transcrever(chave, corpo) })
+    return json(200, { texto: await transcrever(heygen, corpo), via: 'heygen' })
   } catch (e) {
     console.error('[stt]', (e as Error).message)
     return json(502, { erro: 'transcrição indisponível' })

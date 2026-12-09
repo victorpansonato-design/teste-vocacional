@@ -69,8 +69,8 @@ export function BoasVindas({ guiaInicial, temProgresso, aoComecar, aoRecomecar, 
             {modo === 'voz'
               ? 'Vamos pedir acesso ao microfone. Dá pra trocar pra texto a qualquer momento.'
               : !vozSuportada
-                ? 'Seu navegador não suporta voz, então vamos por texto.'
-                : 'Você responde digitando, e as falas aparecem na tela.'}
+                ? 'Seu navegador não libera o microfone, então você responde digitando.'
+                : 'Você responde digitando. O guia continua falando com você, então deixa o som ligado.'}
           </p>
         </motion.div>
 

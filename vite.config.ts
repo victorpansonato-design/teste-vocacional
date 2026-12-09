@@ -40,11 +40,11 @@ function adaptar(rota: (r: Request) => Promise<Response>): Connect.NextHandleFun
 }
 
 /** /api/tts e /api/stt no dev e no preview — a chave da HeyGen fica no servidor. */
-function apiLocal(chave: string | undefined): Plugin {
+function apiLocal(chave: string | undefined, chaveElevenLabs: string | undefined): Plugin {
   const cache = cacheEmDisco(path.join(import.meta.dirname, '.cache/tts'))
   const montar = (m: Connect.Server) => {
     m.use('/api/tts', adaptar((r) => rotaTts(r, chave, cache)))
-    m.use('/api/stt', adaptar((r) => rotaStt(r, chave)))
+    m.use('/api/stt', adaptar((r) => rotaStt(r, { heygen: chave, elevenlabs: chaveElevenLabs })))
   }
   return { name: 'api-local', configureServer: (s) => montar(s.middlewares), configurePreviewServer: (s) => montar(s.middlewares) }
 }
@@ -52,14 +52,14 @@ function apiLocal(chave: string | undefined): Plugin {
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, import.meta.dirname, '')
   return {
-    plugins: [react(), tailwindcss(), apiLocal(env.HEYGEN_API_KEY)],
+    plugins: [react(), tailwindcss(), apiLocal(env.HEYGEN_API_KEY, env.ELEVENLABS_API_KEY)],
     resolve: { alias: { '@': path.resolve(import.meta.dirname, './src') } },
     server: {
       host: true,
       port: 5180,
       strictPort: true,
       // áudios gerados durante o uso não devem recarregar a página
-      watch: { ignored: ['**/public/audio/**', '**/public/audio-teste/**', '**/public/sfx/**', '**/.cache/**', '**/api/**'] },
+      watch: { ignored: ['**/public/audio-teste/**', '**/public/sfx/**', '**/.cache/**', '**/api/**'] },
     },
     preview: { port: 5181, strictPort: true },
     test: { include: ['src/**/*.test.ts', 'servidor/**/*.test.ts'] },

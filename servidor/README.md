@@ -5,9 +5,9 @@ Duas rotas, escritas no formato padrão da Web (`Request → Response`) em `rota
 | Rota | O que faz |
 |---|---|
 | `GET /api/tts?g=<theo\|nina>&t=<texto>` | Gera a voz de uma fala **dinâmica** do roteiro (com nome, cidade, e-mail). Só aceita textos que batem com um modelo do roteiro (`src/conversa/validar-fala.ts`), para ninguém usar a rota para gastar créditos. Resposta imutável (o CDN guarda). |
-| `POST /api/stt` (corpo `audio/wav`) | Transcreve a resposta falada (HeyGen `scribe-v2`, pt). Limite: 25 s / 2,5 MB. |
+| `POST /api/stt?campo=<pergunta>` (corpo `audio/wav`) | Transcreve a resposta falada: ElevenLabs Scribe v3 com termos-chave da pergunta (se `ELEVENLABS_API_KEY` existir), senão HeyGen `scribe-v2`. Limite: 25 s / 2,5 MB. |
 
-A chave fica **só no servidor**: variável `HEYGEN_API_KEY` (local: `.env.local`, que não vai para o git).
+As chaves ficam **só no servidor**: `HEYGEN_API_KEY` e `ELEVENLABS_API_KEY` (local: `.env.local`, que não vai para o git).
 
 ## Onde roda
 
@@ -18,5 +18,5 @@ A chave fica **só no servidor**: variável `HEYGEN_API_KEY` (local: `.env.local
 
 ## Deploy
 
-1. Na Vercel, defina `HEYGEN_API_KEY` (Production e Preview).
+1. Na Vercel, defina `HEYGEN_API_KEY` e `ELEVENLABS_API_KEY` (Production e Preview) e faça um novo deploy.
 2. `vercel --prod` (ou push no GitHub com o projeto conectado). O `vercel.json` já define build, saída e cache dos áudios.

@@ -221,6 +221,112 @@ async function transcrever(chave, wav) {
 function limparTranscricao(t) {
 	return t.replace(/\([^)]*\)|\[[^\]]*\]/g, " ").replace(/\s+/g, " ").trim();
 }
+// servidor/elevenlabs.ts
+/**
+* Transcrição com ElevenLabs Scribe (a mais precisa em português em dez/2026 — ver docs/pesquisa/microfone.md).
+* Chamada direta (sem passar pela HeyGen): mais rápida e aceita "termos-chave" por pergunta, que ensinam o
+* modelo a esperar, por exemplo, nomes de cidades da região na pergunta da cidade.
+*
+* Só é usada se ELEVENLABS_API_KEY estiver configurada; senão o servidor segue com a HeyGen (scribe-v2).
+*/
+const URL_STT = "https://api.elevenlabs.io/v1/speech-to-text";
+const MODELOS = ["scribe_v3", "scribe_v2"];
+/** Palavras que a pessoa provavelmente vai dizer em cada pergunta (melhora muito nomes próprios e termos raros). */
+const TERMOS_POR_CAMPO = {
+	cidade: [
+		"Jundiaí",
+		"Várzea Paulista",
+		"Campo Limpo Paulista",
+		"Itupeva",
+		"Louveira",
+		"Cabreúva",
+		"Jarinu",
+		"Itatiba",
+		"Vinhedo",
+		"Valinhos",
+		"Campinas",
+		"Cajamar",
+		"Franco da Rocha",
+		"Francisco Morato",
+		"Caieiras",
+		"Atibaia",
+		"Indaiatuba",
+		"Salto",
+		"Bragança Paulista",
+		"Morungaba",
+		"Pirapora do Bom Jesus",
+		"Santana de Parnaíba",
+		"Mairiporã",
+		"Sorocaba",
+		"São Paulo"
+	],
+	escolaridade: [
+		"ensino médio",
+		"ensino fundamental",
+		"faculdade",
+		"técnico",
+		"Etec",
+		"Senai",
+		"Senac",
+		"EJA",
+		"supletivo",
+		"cursinho",
+		"pós-graduação"
+	],
+	email: [
+		"arroba",
+		"ponto com",
+		"gmail",
+		"hotmail",
+		"outlook",
+		"yahoo",
+		"icloud",
+		"underline"
+	],
+	telefone: [
+		"DDD",
+		"zap",
+		"WhatsApp"
+	],
+	nascimento: ["dois mil e", "mil novecentos e"],
+	consentimento: [
+		"autorizo",
+		"termos",
+		"pode sim"
+	],
+	resumo: [
+		"tudo certo",
+		"corrigir",
+		"nome",
+		"data de nascimento",
+		"cidade",
+		"e-mail",
+		"WhatsApp"
+	],
+	comecar: ["bora", "partiu"]
+};
+async function transcreverElevenLabs(chave, wav, campo) {
+	const termos = campo && TERMOS_POR_CAMPO[campo] || [];
+	let ultimoErro = "";
+	for (const modelo of MODELOS) for (const comTermos of termos.length ? [true, false] : [false]) {
+		const form = new FormData();
+		form.append("model_id", modelo);
+		form.append("language_code", "por");
+		form.append("tag_audio_events", "false");
+		form.append("diarize", "false");
+		if (comTermos) for (const t of termos) form.append("keyterms", t);
+		form.append("file", new Blob([new Uint8Array(wav)], { type: "audio/wav" }), "fala.wav");
+		const r = await fetch(URL_STT, {
+			method: "POST",
+			headers: { "xi-api-key": chave },
+			body: form
+		});
+		if (r.ok) return limparTranscricao((await r.json()).text ?? "");
+		ultimoErro = `elevenlabs ${modelo} ${r.status} ${(await r.text()).slice(0, 160)}`;
+		if (r.status === 401 || r.status === 402 || r.status === 429 || r.status >= 500) throw new Error(ultimoErro);
+	}
+	throw new Error(ultimoErro);
+}
 // servidor/rotas.ts
 const json = (status, corpo, cache = "no-store") => new Response(JSON.stringify(corpo), {
 	status,
@@ -247,16 +353,33 @@ function lerCabecalhoWav(b) {
 		segundos: (b.length - 44) / bytesPorSeg
 	};
 }
-async function rotaStt(req, chave) {
+async function rotaStt(req, chaves) {
+	const { heygen, elevenlabs } = typeof chaves === "string" || !chaves ? {
+		heygen: chaves,
+		elevenlabs: void 0
+	} : chaves;
 	if (req.method !== "POST") return json(405, { erro: "use POST" });
-	if (!chave) return json(503, { erro: "transcrição indisponível" });
+	if (!heygen && !elevenlabs) return json(503, { erro: "transcrição indisponível" });
 	if (Number(req.headers.get("content-length") ?? 0) > MAX_BYTES) return json(413, { erro: "áudio longo demais" });
 	const corpo = new Uint8Array(await req.arrayBuffer());
 	if (corpo.length > MAX_BYTES) return json(413, { erro: "áudio longo demais" });
 	const wav = lerCabecalhoWav(corpo);
 	if (!wav || wav.segundos > MAX_SEGUNDOS || wav.segundos < .2) return json(400, { erro: "áudio inválido" });
+	const campo = new URL(req.url).searchParams.get("campo") ?? void 0;
+	if (elevenlabs) try {
+		return json(200, {
+			texto: await transcreverElevenLabs(elevenlabs, corpo, campo),
+			via: "elevenlabs"
+		});
+	} catch (e) {
+		console.error("[stt]", e.message);
+	}
+	if (!heygen) return json(502, { erro: "transcrição indisponível" });
 	try {
-		return json(200, { texto: await transcrever(chave, corpo) });
+		return json(200, {
+			texto: await transcrever(heygen, corpo),
+			via: "heygen"
+		});
 	} catch (e) {
 		console.error("[stt]", e.message);
 		return json(502, { erro: "transcrição indisponível" });
@@ -264,6 +387,9 @@ async function rotaStt(req, chave) {
 }
 // servidor/vercel/stt.ts
 function POST(req) {
-	return rotaStt(req, process.env.HEYGEN_API_KEY);
+	return rotaStt(req, {
+		heygen: process.env.HEYGEN_API_KEY,
+		elevenlabs: process.env.ELEVENLABS_API_KEY
+	});
 }
 export { POST };

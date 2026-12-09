@@ -20,13 +20,13 @@ function rodar(trechos: [number, number][], ruido = 1.5) {
 }
 
 describe('detector de fala', () => {
-  it('sala silenciosa: começa logo que fala e termina ~0,9 s depois', () => {
+  it('sala silenciosa: começa logo que fala e termina ~1,2 s depois', () => {
     const ev = rodar([[-68, 1000], [-30, 1500], [-68, 1500]])
     expect(ev.map((e) => e.ev)).toEqual(['inicio', 'fim'])
     expect(ev[0].ms).toBeGreaterThanOrEqual(1000)
     expect(ev[0].ms).toBeLessThan(1200)
-    expect(ev[1].ms).toBeGreaterThan(2500 + 800)
-    expect(ev[1].ms).toBeLessThan(2500 + 1100)
+    expect(ev[1].ms).toBeGreaterThan(2500 + 1100)
+    expect(ev[1].ms).toBeLessThan(2500 + 1400)
   })
   it('pausas curtas entre palavras não encerram a fala', () => {
     const ev = rodar([[-68, 600], [-30, 700], [-68, 400], [-32, 600], [-68, 350], [-28, 500], [-68, 1500]])
@@ -38,6 +38,16 @@ describe('detector de fala', () => {
   })
   it('só ruído constante não vira fala', () => {
     expect(rodar([[-45, 6000]], 3)).toEqual([])
+  })
+  it('telefone ditado em blocos, com pausas de 1,2 s, não é cortado no meio', () => {
+    const d = new DetectorFala(MS, 1700)
+    const evs: string[] = []
+    const trechos: [number, number][] = [[-68, 600], [-30, 600], [-68, 1200], [-30, 900], [-68, 1200], [-30, 900], [-68, 2200]]
+    for (const [db, dur] of trechos) for (let t = 0; t < dur; t += MS) { const e = d.quadro(db); if (e) evs.push(e) }
+    expect(evs).toEqual(['inicio', 'fim'])
+  })
+  it('microfone fraco (fala só 12 dB acima do ruído) ainda é ouvido', () => {
+    expect(rodar([[-60, 1000], [-48, 1200], [-60, 2000]], 1).map((e) => e.ev)).toEqual(['inicio', 'fim'])
   })
   it('clique curto (< 90 ms) não vira fala', () => {
     expect(rodar([[-68, 800], [-25, 40], [-68, 2000]])).toEqual([])

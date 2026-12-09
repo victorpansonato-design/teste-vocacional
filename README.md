@@ -7,8 +7,9 @@ Teste vocacional conversado, mobile first, para o Grupo Anchieta. Um guia (Theo 
 
 ```bash
 npm install
-# chave da HeyGen (vozes e transcrição) — este arquivo não vai para o git
-echo HEYGEN_API_KEY=... > .env.local
+# chaves (este arquivo não vai para o git)
+echo HEYGEN_API_KEY=... > .env.local        # vozes do Theo e da Nina (+ transcrição de reserva)
+echo ELEVENLABS_API_KEY=... >> .env.local   # transcrição mais precisa (opcional, recomendada)
 npm run dev        # http://localhost:5180
 npm test           # 273 testes
 npm run build      # build de produção (gera também api/*.js para a Vercel)
@@ -39,8 +40,13 @@ reconhecimento), `?medir` (ferramentas de medição de quadros).
 
 ## Microfone
 
-Chrome (Android e computador) usa o reconhecimento do navegador; iPhone, Safari, Firefox e apps usam gravação +
-transcrição no servidor, com troca automática se algo falhar. Detalhes e fontes: `docs/pesquisa/microfone.md`.
+Em todos os aparelhos: gravação com detecção de fala + transcrição no servidor (ElevenLabs Scribe v3 com
+termos-chave por pergunta; HeyGen como reserva). Detalhes e fontes: `docs/pesquisa/microfone.md`.
+
+## Variáveis na Vercel
+
+`HEYGEN_API_KEY` (obrigatória) e `ELEVENLABS_API_KEY` (recomendada), em Production e Preview. Sem a da HeyGen,
+as falas com o nome da pessoa ficam mudas e a transcrição não funciona.
 
 ## Testes
 

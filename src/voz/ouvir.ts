@@ -29,6 +29,10 @@ export type Escuta = {
 
 export type OpcoesEscuta = {
   silencioMs?: number
+  /** Silêncio (ms) depois da fala que encerra a resposta. Mais longo onde as pessoas pausam (telefone, data). */
+  fimSilencioMs?: number
+  /** Qual pergunta está sendo respondida (o servidor usa para dar ao transcritor os termos esperados). */
+  campo?: string
   aoComecarFala?: () => void
   aoParcial?: (t: string) => void
   /** Terminou de falar; o texto está sendo transcrito no servidor. */
@@ -66,9 +70,11 @@ const ehChromeOuEdge = marcas.some((m) => /^(Google Chrome|Microsoft Edge)$/.tes
 export const vozSuportada = typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia && typeof window !== 'undefined' && window.isSecureContext
 
 const forcado = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('stt') : null
-let motor: 'navegador' | 'servidor' =
-  forcado === 'servidor' || forcado === 'navegador' ? forcado
-    : Construtor && ehChromeOuEdge && !ehIOS && !ehAppEmbutido ? 'navegador' : 'servidor'
+// Padrão em TODOS os aparelhos: gravação + transcrição no servidor (ElevenLabs Scribe / HeyGen), que entende
+// muito melhor que o reconhecimento do navegador (este corta a resposta na 1ª pausa e erra nomes).
+// O motor do navegador fica disponível para testes com ?stt=navegador.
+let motor: 'navegador' | 'servidor' = forcado === 'navegador' && Construtor ? 'navegador' : 'servidor'
+void ehChromeOuEdge; void ehIOS; void ehAppEmbutido
 
 export const motorDeEscuta = () => motor
 
@@ -233,7 +239,8 @@ export function codificarWav(blocos: Float32Array[], taxaOrigem: number, taxa = 
 
 /**
  * Detector de fala por energia, com piso de ruído adaptativo.
- * Começa a "valer" após ~90 ms de voz; termina após ~0,9 s de silêncio depois da fala.
+ * Começa a "valer" após ~90 ms de voz; termina após `fimMs` de silêncio depois da fala (padrão 1,2 s:
+ * pausas de respiração e de "pensar" não cortam a resposta). Sensível a microfones fracos (piso + 9 dB).
  */
 export class DetectorFala {
   piso = -70
@@ -244,8 +251,10 @@ export class DetectorFala {
   falou = false
   msFalados = 0
   private msQuadro: number
-  constructor(msQuadro: number) {
+  private fimMs: number
+  constructor(msQuadro: number, fimMs = 1200) {
     this.msQuadro = msQuadro
+    this.fimMs = fimMs
   }
   /** Devolve 'inicio' | 'fim' | null a cada quadro. */
   quadro(db: number): 'inicio' | 'fim' | null {
@@ -254,7 +263,7 @@ export class DetectorFala {
     if (this.quadros <= 3) this.piso = this.quadros === 1 ? db : Math.min(this.piso, db)
     else if (db < this.piso) this.piso = db
     else if (!this.falando) this.piso += (2 * this.msQuadro) / 1000
-    const voz = db > Math.max(this.piso + 11, -58)
+    const voz = db > Math.max(this.piso + 9, -62)
     if (voz) { this.vozSeguida++; this.silencioSeguido = 0 } else { this.vozSeguida = 0; this.silencioSeguido++ }
     if (this.falando) this.msFalados += this.msQuadro
     if (!this.falando && this.vozSeguida * this.msQuadro >= 90) {
@@ -262,7 +271,7 @@ export class DetectorFala {
       this.falou = true
       return 'inicio'
     }
-    if (this.falando && this.silencioSeguido * this.msQuadro >= 900) {
+    if (this.falando && this.silencioSeguido * this.msQuadro >= this.fimMs) {
       this.falando = false
       return 'fim'
     }
@@ -296,7 +305,8 @@ function escutarServidor(opts: OpcoesEscuta): Escuta {
     let gravando = false
     let fimDaFala = 0
     let tamanhoBloco = 2048
-    const detector = new DetectorFala((tamanhoBloco / taxa) * 1000)
+    const fimMs = opts.fimSilencioMs ?? 1200
+    const detector = new DetectorFala((tamanhoBloco / taxa) * 1000, fimMs)
 
     const silencio = setTimeout(() => { if (!detector.falou) finalizar('silencio') }, opts.silencioMs ?? 9000)
     const limite = setTimeout(() => finalizar('fim'), 15000 + (opts.silencioMs ?? 9000))
@@ -309,7 +319,7 @@ function escutarServidor(opts: OpcoesEscuta): Escuta {
       const db = 20 * Math.log10(Math.sqrt(soma / b.length) + 1e-9)
       const ev = detector.quadro(db)
       if (gravando) blocos.push(b)
-      else { preRolagem.push(b); if (preRolagem.length > 8) preRolagem.shift() }
+      else { preRolagem.push(b); if (preRolagem.length > 12) preRolagem.shift() } // ~0,5 s antes da fala: não perde a 1ª sílaba
       if (ev === 'inicio') {
         if (!gravando) { gravando = true; blocos.push(...preRolagem); preRolagem.length = 0 }
         opts.aoComecarFala?.()
@@ -353,10 +363,10 @@ function escutarServidor(opts: OpcoesEscuta): Escuta {
       if (motivo === 'silencio' || !detector.falou) return encerrar({ tipo: 'silencio' })
       // corta o silêncio do fim (mantém ~200 ms de folga)
       const folga = Math.ceil((0.2 * taxa) / tamanhoBloco)
-      const ate = fimDaFala ? Math.min(blocos.length, fimDaFala - Math.floor((0.9 * taxa) / tamanhoBloco) + folga) : blocos.length
+      const ate = fimDaFala ? Math.min(blocos.length, fimDaFala - Math.floor(((fimMs / 1000) * taxa) / tamanhoBloco) + folga) : blocos.length
       const wav = codificarWav(blocos.slice(0, Math.max(1, ate)), taxa)
       opts.aoTranscrevendo?.()
-      void transcreverNoServidor(wav).then(encerrar)
+      void transcreverNoServidor(wav, opts.campo).then(encerrar)
     }
     concluirAgora = () => finalizar(detector.falou ? 'fim' : 'silencio')
     cancelarTudo = () => finalizar('cancelado')
@@ -370,12 +380,12 @@ function escutarServidor(opts: OpcoesEscuta): Escuta {
   }
 }
 
-async function transcreverNoServidor(wav: Uint8Array): Promise<ResultadoEscuta> {
+async function transcreverNoServidor(wav: Uint8Array, campo?: string): Promise<ResultadoEscuta> {
   for (let tentativa = 1; tentativa <= 2; tentativa++) {
     const ctrl = new AbortController()
     const t = setTimeout(() => ctrl.abort(), 20000)
     try {
-      const r = await fetch('/api/stt', { method: 'POST', headers: { 'Content-Type': 'audio/wav' }, body: wav as BodyInit, signal: ctrl.signal })
+      const r = await fetch(`/api/stt${campo ? `?campo=${encodeURIComponent(campo)}` : ''}`, { method: 'POST', headers: { 'Content-Type': 'audio/wav' }, body: wav as BodyInit, signal: ctrl.signal })
       if (r.ok) {
         const { texto } = (await r.json()) as { texto: string }
         return texto?.trim() ? { tipo: 'fala', texto: texto.trim() } : { tipo: 'vazio' }
