@@ -225,7 +225,8 @@ export function useConversa(guia: GuiaId, modoInicial: 'voz' | 'texto') {
       if (r.tipo === 'fala') { falhasVoz.current = 0; entregar({ tipo: 'texto', texto: r.texto, via: 'voz' }) }
       else if (r.tipo === 'silencio') entregar({ tipo: 'silencio' })
       else if (r.tipo === 'vazio') void avisar('global.nao_entendi')
-      else if (r.tipo === 'negado') void avisar('global.microfone_negado', irParaTexto)
+      // microfone que nem abre (negado, ocupado por outro app): não adianta insistir — segue por texto
+      else if (r.tipo === 'negado' || (r.tipo === 'erro' && /^(microfone|gravador)$/.test(r.erro))) void avisar('global.microfone_negado', irParaTexto)
       else if (r.tipo === 'erro') {
         falhasVoz.current++
         if (falhasVoz.current >= 2) void avisar('global.voz_falhou', irParaTexto)

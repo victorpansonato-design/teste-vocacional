@@ -41,7 +41,7 @@ function adaptar(rota: (r: Request) => Promise<Response>): Connect.NextHandleFun
 
 /** /api/tts e /api/stt no dev e no preview — a chave da HeyGen fica no servidor. */
 function apiLocal(chave: string | undefined): Plugin {
-  const cache = cacheEmDisco(path.join(__dirname, '.cache/tts'))
+  const cache = cacheEmDisco(path.join(import.meta.dirname, '.cache/tts'))
   const montar = (m: Connect.Server) => {
     m.use('/api/tts', adaptar((r) => rotaTts(r, chave, cache)))
     m.use('/api/stt', adaptar((r) => rotaStt(r, chave)))
@@ -50,10 +50,10 @@ function apiLocal(chave: string | undefined): Plugin {
 }
 
 export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, __dirname, '')
+  const env = loadEnv(mode, import.meta.dirname, '')
   return {
     plugins: [react(), tailwindcss(), apiLocal(env.HEYGEN_API_KEY)],
-    resolve: { alias: { '@': path.resolve(__dirname, './src') } },
+    resolve: { alias: { '@': path.resolve(import.meta.dirname, './src') } },
     server: {
       host: true,
       port: 5180,

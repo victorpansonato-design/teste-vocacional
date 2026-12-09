@@ -8,7 +8,6 @@ import * as React from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { ArrowUp, AudioLines, Keyboard, Mic, MicOff, Plus, RotateCcw, X } from 'lucide-react'
 import { OndasMicrofone } from '@/components/ui/ondas-microfone'
-import { TextShimmer } from '@/components/ui/text-shimmer'
 import { cn } from '@/lib/utils'
 import { mascararTelefone } from '@/conversa/entender'
 import type { Espera } from '@/conversa/motor'
@@ -152,13 +151,6 @@ export function BarraVoz({ espera, modo, mudo, ouvindo, escutando = false, falou
               className={cn('absolute inset-y-0 left-12 flex items-center', falou && !transcrevendo ? 'right-12' : 'right-4')}
             >
               <OndasMicrofone nivel={nivelMic!} congelado={transcrevendo} className="h-7" />
-              {transcrevendo && (
-                <span className="absolute inset-0 grid place-items-center">
-                  <TextShimmer as="span" duration={1.6} className="rounded-full bg-superficie/80 px-2 text-[14px] [--base-color:#a3a3a3] [--base-gradient-color:#f5f5f5]">
-                    Entendendo…
-                  </TextShimmer>
-                </span>
-              )}
             </motion.button>
           )}
         </AnimatePresence>

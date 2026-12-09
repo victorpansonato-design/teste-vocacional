@@ -6,7 +6,7 @@ import { BarraAbas } from '@/components/ui/barra-abas'
 import { BarraVoz } from '@/components/ui/barra-voz'
 import { Balao, Digitando, ListaMensagens, Mensagem, TextoDigitando } from '@/components/ui/mensagem'
 import { TextShimmer } from '@/components/ui/text-shimmer'
-import { OPCOES_ESCOLARIDADE } from '@/conversa/entender'
+import { ROTULO_ESCOLARIDADE } from '@/conversa/entender'
 import type { Dados } from '@/conversa/motor'
 import { GUIAS, type GuiaId } from '@/conversa/roteiro'
 import { useConversa, type Mensagem as Msg } from '@/conversa/useConversa'
@@ -159,7 +159,7 @@ export function Conversa({ guia, modo: modoInicial, origem, aoSair, aoRecomecar,
         {c.espera?.opcoes && (
           <motion.div
             key={c.espera.campo + c.espera.opcoes.map((o) => o.valor).join()}
-            className="flex shrink-0 flex-wrap gap-2 px-4 pb-3"
+            className="flex shrink-0 flex-wrap gap-1.5 px-4 pb-3"
             exit={{ opacity: 0, y: 6, transition: { duration: 0.15 } }}
           >
             {c.espera.opcoes.map((o, i) => (
@@ -171,7 +171,7 @@ export function Conversa({ guia, modo: modoInicial, origem, aoSair, aoRecomecar,
                 transition={{ type: 'spring', bounce: 0.3, duration: 0.45, delay: i * 0.05 }}
                 onClick={() => c.escolherOpcao(o.valor, o.rotulo)}
                 className={cn(
-                  'h-11 rounded-full px-4 text-[15px] font-medium ring-1 transition-transform active:scale-[0.96]',
+                  'h-10 rounded-full px-3.5 text-[14.5px] font-medium ring-1 transition-transform active:scale-[0.96]',
                   o.valor === 'sim' ? 'bg-marca text-white ring-transparent' : 'bg-superficie text-tinta ring-linha',
                 )}
               >
@@ -355,7 +355,7 @@ function CartaoResumo({ d }: { d: Dados }) {
   const linhas: [string, string | undefined][] = [
     ['Nome', d.nomeCompleto],
     ['Nascimento', formatarData(d.nascimento)],
-    ['Estudos', OPCOES_ESCOLARIDADE.find((o) => o.valor === d.escolaridade)?.rotulo],
+    ['Estudos', d.escolaridade ? ROTULO_ESCOLARIDADE[d.escolaridade] : undefined],
     ['Cidade', d.cidade],
     ['WhatsApp', d.telefone],
     ['E-mail', d.email],

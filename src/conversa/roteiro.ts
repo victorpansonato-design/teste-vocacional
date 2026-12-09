@@ -73,7 +73,8 @@ export const ROTEIRO = {
     'Deixa eu ver se entendi: {nome_completo}. Isso?',
   ],
   'nome.corrigir': [
-    'Opa, foi mal. Vamos de novo.',
+    // "Opa" a Nina pronunciava "Pop" (auditoria por transcrição)
+    'Ih, foi mal. Vamos de novo.',
     'Beleza, sem problema.',
   ],
   'nome.invalido': [
@@ -183,7 +184,8 @@ export const ROTEIRO = {
   ],
   'telefone.reacao': [
     'Anotado.',
-    'Fechou.',
+    // "Fechou." sozinho saía "Deixou?"/"É show?" na voz (auditoria por transcrição): com contexto sai certo
+    'Fechou, tá anotado.',
   ],
 
   // ───────────────────────────── E-MAIL ─────────────────────────────
@@ -219,7 +221,7 @@ export const ROTEIRO = {
   ],
   'consentimento.recusa_final': [
     'Tudo bem, respeito sua escolha. Se mudar de ideia, é só tocar em autorizar.',
-    'Sem problema. Se mudar de ideia, toca em autorizar que a gente segue.',
+    'Sem problema. Se mudar de ideia, é só tocar em autorizar que a gente segue.',
   ],
   'consentimento.termos': [
     'Claro. Abri os termos aqui pra você. Quando terminar, é só me dizer.',
@@ -301,7 +303,7 @@ export const ROTEIRO = {
   ],
   'global.nao_quero_informar': [
     'Entendo. Sem isso eu não consigo te enviar o resultado, mas fica tudo protegido.',
-    'Tranquilo ter receio. É só pra te mandar o resultado, e tudo fica protegido pela LGPD.',
+    'É normal ficar com o pé atrás. É só pra te mandar o resultado, e tudo fica protegido pela LGPD.',
   ],
   'global.zoeira': [
     'Haha, adorei.',
@@ -340,7 +342,7 @@ export const ROTEIRO = {
     'Fechou, seguimos por escrito.',
   ],
   'global.modo_voz': [
-    'Opa, agora tô te ouvindo.',
+    'Pronto, agora tô te ouvindo.',
     'Beleza, pode falar.',
   ],
   'global.repetir': [

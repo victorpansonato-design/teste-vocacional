@@ -24,6 +24,7 @@ const ROTEIRO = {
 	"abertura.como_funciona.texto": ["É só ir respondendo por aqui. Bem tranquilo.", "Vai respondendo por aqui mesmo, no seu tempo."],
 	"abertura.antes_do_jogo": ["Antes da parte divertida, preciso te conhecer um pouquinho.", "Mas antes do jogo, deixa eu te conhecer melhor."],
 	"nome.pergunta": ["Qual é o seu nome completo?", "Pra começar, me fala seu nome completo?"],
+	"nome.de_novo": ["Qual é o seu nome completo?", "Me fala de novo seu nome completo?"],
 	"nome.so_primeiro": ["Prazer, {nome}! E o sobrenome?", "Boa, {nome}! Me fala o sobrenome também?"],
 	"nome.reacao": [
 		"Prazer, {nome}!",
@@ -31,7 +32,7 @@ const ROTEIRO = {
 		"{nome}, anotado. Nome forte, hein."
 	],
 	"nome.confirmar": ["Só pra garantir: é {nome_completo}, certo?", "Deixa eu ver se entendi: {nome_completo}. Isso?"],
-	"nome.corrigir": ["Opa, foi mal. Vamos de novo.", "Beleza, sem problema."],
+	"nome.corrigir": ["Ih, foi mal. Vamos de novo.", "Beleza, sem problema."],
 	"nome.invalido": ["Hum, acho que não peguei seu nome direito. Pode repetir?", "Não entendi bem. Qual é o seu nome mesmo?"],
 	"nascimento.pergunta": ["Quando você nasceu? Dia, mês e ano.", "E sua data de nascimento? Dia, mês e ano."],
 	"nascimento.invalido": ["Essa data não fechou pra mim. Pode repetir? Tipo: doze de março de dois mil e oito.", "Hum, não consegui entender a data. Tenta assim: dia, mês e ano."],
@@ -56,7 +57,7 @@ const ROTEIRO = {
 	"telefone.pergunta": ["Me passa o seu zap, com DDD?", "Qual é o seu zap? Com DDD, tá?"],
 	"telefone.porque": ["É só pra te mandar o resultado. Sem spam, prometo.", "Uso só pra te enviar o resultado. Nada de spam."],
 	"telefone.invalido": ["Acho que faltou algum número aí. Confere pra mim? Com DDD.", "Esse número não fechou. Pode mandar de novo, com DDD?"],
-	"telefone.reacao": ["Anotado.", "Fechou."],
+	"telefone.reacao": ["Anotado.", "Fechou, tá anotado."],
 	"email.pergunta": ["Agora, seu melhor e-mail. Esse é melhor digitar, que e-mail falado sempre sai torto.", "Qual é o seu e-mail? Esse eu recomendo digitar, fica mais certinho."],
 	"email.invalido": ["Esse e-mail parece incompleto. Dá uma conferida?", "Hum, acho que tem algo faltando nesse e-mail."],
 	"email.sugestao": ["Você quis dizer {email}?", "Acho que é {email}, né?"],
@@ -67,7 +68,7 @@ const ROTEIRO = {
 		theo: ["Valeu pela confiança.", "Obrigado pela confiança."]
 	},
 	"consentimento.nao": ["Tranquilo. Só que sem essa autorização eu não consigo te enviar o resultado. Posso contar com ela?", "Sem problema. Mas sem ela eu não consigo te mandar o resultado. Autoriza?"],
-	"consentimento.recusa_final": ["Tudo bem, respeito sua escolha. Se mudar de ideia, é só tocar em autorizar.", "Sem problema. Se mudar de ideia, toca em autorizar que a gente segue."],
+	"consentimento.recusa_final": ["Tudo bem, respeito sua escolha. Se mudar de ideia, é só tocar em autorizar.", "Sem problema. Se mudar de ideia, é só tocar em autorizar que a gente segue."],
 	"consentimento.termos": ["Claro. Abri os termos aqui pra você. Quando terminar, é só me dizer.", "Tá aqui embaixo, bem resumido. Quando quiser, me fala se autoriza."],
 	"resumo.pergunta": ["Confere se tá tudo certo aqui?", "Dá uma olhada rápida se tá tudo certinho."],
 	"resumo.corrigir": ["Beleza. O que você quer corrigir?", "Sem stress. O que tá errado?"],
@@ -98,7 +99,7 @@ const ROTEIRO = {
 	"global.cursos": ["Boa pergunta. Os cursos que mais combinam com você aparecem no resultado.", "Isso é justamente o que o teste vai te mostrar. Segura a curiosidade."],
 	"global.quanto_tempo": ["Passa voando, prometo. E a melhor parte ainda vem: o jogo.", "Relaxa, é bem tranquilo. E logo, logo vem o jogo."],
 	"global.por_que_dados": ["É pra te mandar o resultado e montar seu perfil. Seus dados ficam protegidos, conforme a LGPD.", "Preciso disso pra te enviar o resultado. Fica tudo protegido, segundo a LGPD."],
-	"global.nao_quero_informar": ["Entendo. Sem isso eu não consigo te enviar o resultado, mas fica tudo protegido.", "Tranquilo ter receio. É só pra te mandar o resultado, e tudo fica protegido pela LGPD."],
+	"global.nao_quero_informar": ["Entendo. Sem isso eu não consigo te enviar o resultado, mas fica tudo protegido.", "É normal ficar com o pé atrás. É só pra te mandar o resultado, e tudo fica protegido pela LGPD."],
 	"global.zoeira": ["Haha, adorei.", "Haha, boa."],
 	"global.ofensa": ["Vou fingir que não ouvi.", "Ei, vamos manter a vibe boa."],
 	"global.elogio": {
@@ -111,7 +112,7 @@ const ROTEIRO = {
 	"global.retorno": ["Voltou! Bora continuar de onde parou.", "Que bom te ver de novo. Seguindo de onde paramos."],
 	"global.microfone_negado": ["Parece que eu não consigo te ouvir. Sem stress, dá pra seguir digitando.", "Não tô conseguindo acessar o microfone. Vamos por texto, então."],
 	"global.modo_texto": ["Beleza, vamos por texto.", "Fechou, seguimos por escrito."],
-	"global.modo_voz": ["Opa, agora tô te ouvindo.", "Beleza, pode falar."],
+	"global.modo_voz": ["Pronto, agora tô te ouvindo.", "Beleza, pode falar."],
 	"global.repetir": ["Claro.", "Sem problema."],
 	"global.voz_falhou": ["Tô com dificuldade pra te ouvir agora. Bora seguir digitando?", "A minha audição oscilou aqui. Vamos seguir por texto, beleza?"]
 };

@@ -58,7 +58,7 @@ export function OndasMicrofone({ nivel, congelado = false, className }: Props) {
       suave += (bruto - suave) * (bruto > suave ? 0.55 : 0.18)
       atual = Math.max(atual, suave)
       entrada = Math.min(1, entrada + 0.045)
-      apagar = congeladoRef.current ? Math.max(0.35, apagar - 0.03) : Math.min(1, apagar + 0.08)
+      apagar = congeladoRef.current ? Math.max(0.28, apagar - 0.04) : Math.min(1, apagar + 0.08)
 
       const passou = agora - desde
       if (!congeladoRef.current && passou >= PASSO_MS) {

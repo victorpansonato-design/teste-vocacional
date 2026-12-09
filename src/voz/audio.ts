@@ -259,17 +259,6 @@ class MotorAudio {
   /** Nível "sintético" do microfone (Android: o reconhecimento do sistema ocupa o mic; ver ouvir.ts). */
   micSintetico: number | null = null
 
-  /** RMS → 0..1 numa janela útil de voz (-58..-18 dBFS), com noise gate e curva perceptual. */
-  private nivel(a: AnalyserNode | null) {
-    if (!a) return 0
-    a.getFloatTimeDomainData(this.buffer)
-    let soma = 0
-    for (let i = 0; i < this.buffer.length; i++) soma += this.buffer[i] * this.buffer[i]
-    const db = 20 * Math.log10(Math.sqrt(soma / this.buffer.length) + 1e-9)
-    const x = Math.min(1, Math.max(0, (db + 58) / 40))
-    return x < 0.06 ? 0 : Math.pow(x, 0.8)
-  }
-
   /**
    * Volume 0..1 da voz do guia, no ritmo das sílabas (ou o simulado quando não há arquivo de áudio).
    * Medido na faixa das vogais e relativo ao pico recente (faixa de 22 dB): entre uma sílaba e outra
@@ -308,10 +297,21 @@ class MotorAudio {
     return this.historico[0]?.v ?? 0
   }
 
-  /** Volume 0..1 do microfone (só tem sinal enquanto ele está aberto). */
+  /**
+   * Volume 0..1 do microfone (só tem sinal enquanto ele está aberto). Janela mais larga que a da voz
+   * do guia (-60..-8 dBFS): com o ganho automático do celular, a fala chega forte, e a janela estreita
+   * deixava todas as barras no teto. Assim cada sílaba tem altura diferente.
+   */
   nivelMic() {
     if (this.micSintetico !== null) return this.micSintetico
-    return this.micStream ? this.nivel(this.analisadorMic) : 0
+    const a = this.analisadorMic
+    if (!this.micStream || !a) return 0
+    a.getFloatTimeDomainData(this.buffer)
+    let soma = 0
+    for (let i = 0; i < this.buffer.length; i++) soma += this.buffer[i] * this.buffer[i]
+    const db = 20 * Math.log10(Math.sqrt(soma / this.buffer.length) + 1e-9)
+    const x = Math.min(1, Math.max(0, (db + 60) / 52))
+    return x < 0.08 ? 0 : x * x * (3 - 2 * x)
   }
 
   /** Nível "falso" usado no modo texto / sem áudio: a legenda pulsa o orbe letra a letra. */
