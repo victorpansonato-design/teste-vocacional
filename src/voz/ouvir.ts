@@ -10,7 +10,7 @@
  *
  * Pesquisa completa: docs/pesquisa/microfone.md
  */
-import { audio } from './audio'
+import { audio, audioSuportado } from './audio'
 
 export type ResultadoEscuta =
   | { tipo: 'fala'; texto: string }
@@ -66,8 +66,8 @@ const ehAndroid = /Android/i.test(ua)
 const marcas = (typeof navigator !== 'undefined' ? (navigator as Navigator & { userAgentData?: { brands: { brand: string }[] } }).userAgentData?.brands : undefined) ?? []
 const ehChromeOuEdge = marcas.some((m) => /^(Google Chrome|Microsoft Edge)$/.test(m.brand))
 
-/** Dá para ouvir neste aparelho? (microfone + página segura). Sem isso, a conversa é por texto. */
-export const vozSuportada = typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia && typeof window !== 'undefined' && window.isSecureContext
+/** A gravação exige Web Audio, microfone e página segura. */
+export const vozSuportada = audioSuportado && !!navigator.mediaDevices?.getUserMedia && window.isSecureContext
 
 const forcado = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('stt') : null
 // Padrão em TODOS os aparelhos: gravação + transcrição no servidor (ElevenLabs Scribe / HeyGen), que entende
@@ -293,6 +293,7 @@ function escutarServidor(opts: OpcoesEscuta): Escuta {
 
   void (async () => {
     const ctx = audio.preparar()
+    if (!ctx) return encerrar({ tipo: 'erro', erro: 'microfone' })
     const stream = await audio.abrirMicrofone()
     if (resolvido) { audio.fecharMicrofone(); return }
     if (!stream || !audio.fonteMicrofone) {

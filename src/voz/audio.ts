@@ -18,6 +18,9 @@ const ANTECIPACAO_MS = 60
 
 type SessaoAudio = { type: string }
 const sessaoAudio = () => (navigator as Navigator & { audioSession?: SessaoAudio }).audioSession
+const ContextoAudio = typeof window === 'undefined' ? undefined :
+  window.AudioContext ?? (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+export const audioSuportado = typeof ContextoAudio === 'function'
 
 class MotorAudio {
   private ctx: AudioContext | null = null
@@ -50,8 +53,8 @@ class MotorAudio {
    */
   preparar() {
     if (!this.ctx) {
-      const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
-      this.ctx = new Ctx({ latencyHint: 'interactive' })
+      if (!ContextoAudio) return null
+      try { this.ctx = new ContextoAudio({ latencyHint: 'interactive' }) } catch { return null }
       this.analisadorGuia = this.ctx.createAnalyser()
       this.analisadorGuia.fftSize = 1024
       this.analisadorGuia.smoothingTimeConstant = 0.2
@@ -87,6 +90,7 @@ class MotorAudio {
    */
   destravar() {
     const ctx = this.preparar()
+    if (!ctx) return null
     try { const s = sessaoAudio(); if (s && !this.micStream) s.type = 'playback' } catch { /* sem suporte */ }
     if (ctx.state !== 'running') void ctx.resume().catch(() => {})
     if (!this.destravado) {
@@ -116,6 +120,7 @@ class MotorAudio {
    */
   private async garantirRodando() {
     const ctx = this.preparar()
+    if (!ctx) return false
     if (ctx.state === 'running') return true
     await Promise.race([ctx.resume().catch(() => {}), new Promise((r) => setTimeout(r, 1200))])
     if ((ctx.state as string) === 'running') return true
@@ -132,6 +137,7 @@ class MotorAudio {
 
   private decodificar(dados: ArrayBuffer) {
     const ctx = this.preparar()
+    if (!ctx) return Promise.resolve(null)
     return new Promise<AudioBuffer | null>((ok) => {
       // forma com callbacks: funciona também em Safari antigo
       try {
@@ -143,6 +149,7 @@ class MotorAudio {
 
   /** Arquivo → AudioBuffer (decodificado uma vez; as últimas 40 falas ficam na memória). */
   carregar(url: string) {
+    if (!audioSuportado) return Promise.resolve(null)
     let p = this.decodificados.get(url)
     if (!p) {
       p = fetch(url).then((r) => (r.ok ? r.arrayBuffer() : null)).then((b) => (b ? this.decodificar(b) : null)).catch(() => null)
@@ -249,6 +256,7 @@ class MotorAudio {
   /** Abre o microfone para ouvir uma resposta e liga ao medidor (ondas e orbe). */
   async abrirMicrofone(): Promise<MediaStream | null> {
     const ctx = this.preparar()
+    if (!ctx) return null
     if (this.micStream) return this.micStream
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
@@ -365,8 +373,7 @@ class MotorAudio {
 
   // ───────────── efeitos da vinheta (tudo sintetizado, sem arquivos) ─────────────
 
-  private ruido(dur: number) {
-    const ctx = this.destravar()
+  private ruido(ctx: AudioContext, dur: number) {
     const buf = ctx.createBuffer(1, Math.max(1, Math.round(ctx.sampleRate * dur)), ctx.sampleRate)
     const d = buf.getChannelData(0)
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1
@@ -378,9 +385,10 @@ class MotorAudio {
   /** Impacto curto de cada palavra do trailer: clique seco + "tum" grave. `forca` 0..1 sobe o peso. */
   impacto(forca = 0.5, tom = 1) {
     const ctx = this.destravar()
+    if (!ctx) return
     const t = ctx.currentTime
     // clique: ruído muito curto, passa-alta
-    const n = this.ruido(0.05)
+    const n = this.ruido(ctx, 0.05)
     const hp = ctx.createBiquadFilter()
     hp.type = 'highpass'
     hp.frequency.value = 1800 * tom
@@ -409,8 +417,9 @@ class MotorAudio {
   /** Tensão crescente por baixo do trailer (ruído filtrado + tom subindo). Corta seco em `pararRiser`. */
   riser(dur: number) {
     const ctx = this.destravar()
+    if (!ctx) return
     const t = ctx.currentTime
-    const n = this.ruido(dur + 0.1)
+    const n = this.ruido(ctx, dur + 0.1)
     const bp = ctx.createBiquadFilter()
     bp.type = 'bandpass'
     bp.Q.value = 2.5
@@ -454,6 +463,7 @@ class MotorAudio {
   /** Impacto grande do letreiro: grave profundo + estalo + cauda. */
   slam(tom = 1) {
     const ctx = this.destravar()
+    if (!ctx) return
     const t = ctx.currentTime
     const o = ctx.createOscillator()
     const go = ctx.createGain()
@@ -466,7 +476,7 @@ class MotorAudio {
     o.connect(go).connect(ctx.destination)
     o.start(t)
     o.stop(t + 0.62)
-    const n = this.ruido(0.4)
+    const n = this.ruido(ctx, 0.4)
     const lp = ctx.createBiquadFilter()
     lp.type = 'lowpass'
     lp.frequency.setValueAtTime(5000, t)
@@ -482,6 +492,7 @@ class MotorAudio {
   /** "Florescer" do orbe nascendo: dois senos suaves subindo, com ataque lento. */
   florescer(atraso = 0) {
     const ctx = this.destravar()
+    if (!ctx) return
     const t = ctx.currentTime + atraso
     ;[
       [392, 784],
@@ -504,6 +515,7 @@ class MotorAudio {
   /** "Whoosh" da vinheta: ruído filtrado varrendo do grave ao agudo + um grave curto de impacto. */
   whoosh() {
     const ctx = this.destravar()
+    if (!ctx) return
     const t = ctx.currentTime
     const dur = 0.7
     const buf = ctx.createBuffer(1, Math.round(ctx.sampleRate * dur), ctx.sampleRate)

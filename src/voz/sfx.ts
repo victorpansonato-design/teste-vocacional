@@ -46,6 +46,7 @@ class Sfx {
   precarregar(nomes: NomeSom[] = Object.keys(SONS) as NomeSom[]) {
     if (this.carregando) return this.carregando
     const ctx = audio.contexto ?? audio.destravar()
+    if (!ctx) return Promise.resolve()
     this.carregando = Promise.all(
       nomes.map(async (nome) => {
         const arquivos = SONS[nome].arquivos
@@ -72,6 +73,7 @@ class Sfx {
     const lista = this.buffers.get(nome)
     if (!lista) return null
     const ctx = audio.destravar()
+    if (!ctx) return null
     const i = this.proxima.get(nome) ?? 0
     this.proxima.set(nome, (i + 1) % lista.length)
 

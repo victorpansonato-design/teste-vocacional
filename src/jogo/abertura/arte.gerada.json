@@ -1,0 +1,76 @@
+{
+ "quadros": {
+  "close": {
+   "w": 941,
+   "h": 1672,
+   "fonte": "docs/pesquisa/referencias-rota/abertura/quadros/00-lia-close.png",
+   "provisorio": false
+  },
+  "chegada": {
+   "w": 1024,
+   "h": 1536,
+   "fonte": "docs/pesquisa/referencias-rota/abertura/quadros/abandonado/01-chegada.png",
+   "provisorio": false
+  },
+  "puxador": {
+   "w": 941,
+   "h": 1672,
+   "fonte": "docs/pesquisa/referencias-rota/abertura/quadros/abandonado/02-puxador.png",
+   "provisorio": false
+  },
+  "escada": {
+   "w": 1024,
+   "h": 1536,
+   "fonte": "docs/pesquisa/referencias-rota/abertura/quadros/abandonado/03-escada.png",
+   "provisorio": false
+  },
+  "oficina": {
+   "w": 1024,
+   "h": 1536,
+   "fonte": "docs/pesquisa/referencias-rota/abertura/quadros/abandonado/04-oficina.png",
+   "provisorio": false
+  },
+  "prototipo": {
+   "w": 1024,
+   "h": 1536,
+   "fonte": "docs/pesquisa/referencias-rota/abertura/quadros/abandonado/05-prototipo-aceso.png",
+   "provisorio": false
+  },
+  "escuta": {
+   "w": 1024,
+   "h": 1536,
+   "fonte": "docs/pesquisa/referencias-rota/abertura/quadros/abandonado/06-escuta.png",
+   "provisorio": false
+  }
+ },
+ "boca": {
+  "base": {
+   "w": 941,
+   "h": 1672
+  },
+  "formas": {
+   "fechada": "/jogo/abertura/lia/boca-fechada.webp",
+   "a": "/jogo/abertura/lia/boca-a.webp",
+   "e": "/jogo/abertura/lia/boca-e.webp",
+   "o": "/jogo/abertura/lia/boca-o.webp",
+   "f": "/jogo/abertura/lia/boca-f.webp",
+   "meia": "/jogo/abertura/lia/boca-meia.webp"
+  },
+  "piscar": {
+   "meio": "/jogo/abertura/lia/olhos-meio.webp",
+   "fechado": "/jogo/abertura/lia/olhos-fechado.webp"
+  },
+  "boca": {
+   "x": 236,
+   "y": 595,
+   "w": 590,
+   "h": 470
+  },
+  "olhos": {
+   "x": 151,
+   "y": 382,
+   "w": 667,
+   "h": 319
+  }
+ }
+}

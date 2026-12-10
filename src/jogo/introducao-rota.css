@@ -1,0 +1,141 @@
+/*
+ * Introdução do jogo — fiel ao início: fundo grafite, orbe grande no centro com o nome do guia
+ * embaixo, balão da conversa em escala com o orbe e o botão cinza com seta no bloco branco.
+ * Cores e fontes vêm do tema (index.css).
+ */
+.intro-rota {
+  --ir-borda: max(20px, env(safe-area-inset-left), env(safe-area-inset-right));
+  --ir-orbe: 300px; /* tamanho real do orbe, definido pelo componente */
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 480px;
+  height: 100%;
+  margin-inline: auto;
+  overflow: hidden;
+  background: var(--color-fundo, #202020);
+  color: var(--color-tinta, #f5f5f5);
+}
+
+/* voltar discreto, só para navegação */
+.ir-cabecalho {
+  flex: none;
+  display: flex;
+  align-items: center;
+  height: calc(44px + env(safe-area-inset-top) + 8px);
+  padding: calc(env(safe-area-inset-top) + 8px) var(--ir-borda) 0 calc(var(--ir-borda) - 12px);
+}
+.ir-voltar {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: var(--color-tinta-2, #a3a3a3);
+  transition: color 0.18s, background-color 0.18s, transform 0.18s;
+}
+.ir-voltar:active { transform: scale(0.94); color: var(--color-tinta, #f5f5f5); background: var(--color-superficie, #2a2a2a); }
+.intro-rota button:focus-visible { outline: 2px solid rgb(255 255 255 / 0.4); outline-offset: 3px; }
+.intro-rota h1:focus { outline: none; }
+
+/* palco do orbe: ocupa o que sobra entre o topo e o balão; orbe e nome centralizados juntos */
+.ir-palco {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+/* nome do guia sob o orbe, igual às boas-vindas */
+.ir-nome {
+  margin-top: 14px;
+  font-size: 22px;
+  line-height: 30px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--color-tinta, #f5f5f5);
+  animation: ir-nome-entrar 0.5s var(--ease-suave, cubic-bezier(.22,1,.36,1)) 0.32s both;
+}
+.ir-orbe {
+  border-radius: 50%;
+  animation: ir-orbe-entrar 0.7s var(--ease-mola, cubic-bezier(.34,1.56,.64,1)) 0.06s both;
+}
+.ir-orbe[data-chegando='true'] { animation: none; }
+
+/* balão: o mesmo da conversa (Balao + TextoDigitando), ampliado na proporção do orbe —
+   fonte, recuo e cantos crescem juntos (~6% do orbe: 16 px num orbe de 255, ~19 px num de 315) */
+.ir-fala {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  padding: 12px var(--ir-borda) 0;
+}
+.ir-fala .ir-balao {
+  --ir-fonte: clamp(16px, calc(var(--ir-orbe) * 0.06), 20px);
+  max-width: 100%;
+  padding: 0.72em 1em 0.78em;
+  border-radius: calc(var(--ir-fonte) * 1.35);
+  border-bottom-left-radius: calc(var(--ir-fonte) * 0.4);
+  font-size: var(--ir-fonte);
+  line-height: 1.4;
+}
+
+/* botão do rodapé: retangular cinza levemente claro, letra branca, seta no bloco branco;
+   o espaço fica reservado e ele só surge quando a fala terminou */
+.ir-rodape {
+  flex: none;
+  padding: 20px var(--ir-borda) calc(env(safe-area-inset-bottom) + 20px);
+}
+.ir-acao {
+  --ir-cinza: #484848;
+  --ir-branco: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 6px 6px 6px 20px;
+  border-radius: 4px;
+  background: var(--ir-cinza);
+  color: var(--ir-branco);
+  font-size: 16px;
+  font-weight: 780;
+  letter-spacing: -0.01em;
+  box-shadow: 0 3px 0 var(--ir-branco);
+  transition: opacity 0.45s var(--ease-suave, cubic-bezier(.22,1,.36,1)), transform 0.45s var(--ease-suave, cubic-bezier(.22,1,.36,1)), box-shadow 0.16s;
+}
+.ir-acao:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ir-branco); }
+.ir-acao-seta {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  background: var(--ir-branco);
+  color: var(--color-fundo, #202020);
+  clip-path: polygon(14% 0, 100% 0, 86% 100%, 0 100%);
+}
+.ir-acao[data-visivel='false'] {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(10px);
+  transition: none;
+}
+
+@keyframes ir-orbe-entrar { from { opacity: 0; transform: scale(0.86); } to { opacity: 1; transform: none; } }
+@keyframes ir-nome-entrar { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* telas baixas (iPhone SE): menos respiro em volta do balão e do botão */
+@media (max-height: 620px) {
+  .ir-cabecalho { height: calc(44px + env(safe-area-inset-top) + 4px); padding-top: calc(env(safe-area-inset-top) + 4px); }
+  .ir-fala { padding-top: 8px; }
+  .ir-rodape { padding-top: 14px; padding-bottom: calc(env(safe-area-inset-bottom) + 14px); }
+  .ir-acao { min-height: 52px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ir-orbe, .ir-nome { animation: none; }
+  .ir-acao { transition: none; }
+}

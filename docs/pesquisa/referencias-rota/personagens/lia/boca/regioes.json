@@ -1,0 +1,163 @@
+{
+  "boca": {
+    "cx": 531,
+    "cy": 830,
+    "rx": 236,
+    "ry": 188
+  },
+  "olhos": {
+    "cx": 485,
+    "cy": 542,
+    "rx": 283,
+    "ry": 135
+  },
+  "resolucao": [
+    941,
+    1672
+  ],
+  "verificacao": {
+    "unidade": "Diferenca absoluta media por canal RGB de 8 bits (0 a 255)",
+    "deslocamento": "Deslocamento aplicado a geracao, em pixels, com x positivo para direita e y positivo para baixo",
+    "busca_px": [
+      -12,
+      12
+    ],
+    "janela_do_rosto": {
+      "x_min": 230,
+      "y_min": 255,
+      "x_max_exclusivo": 830,
+      "y_max_exclusivo": 1010
+    },
+    "metodo": "Pillow e NumPy. Normaliza a geracao para a resolucao da base, avalia as 625 translacoes inteiras na janela do rosto fora da elipse, aplica a melhor e funde a regiao editada por uma mascara esfumada sobre a base. As metricas fora da regiao abrangem a imagem inteira. A metrica realinhada e anterior a fusao.",
+    "arquivos": {
+      "boca-fechada.png": {
+        "regiao": "boca",
+        "tentativa_selecionada": 1,
+        "resolucao_gerada": [
+          941,
+          1671
+        ],
+        "dx": 0,
+        "dy": 1,
+        "diferenca_media_fora_regiao": 0.0,
+        "diferenca_media_geracao_fora_regiao": 5.453683,
+        "diferenca_media_realinhada_fora_regiao": 5.858711,
+        "diferenca_media_rosto_fora_regiao_antes": 5.483731,
+        "diferenca_media_rosto_fora_regiao_depois": 5.431753,
+        "diferenca_media_dentro_regiao": 2.270158
+      },
+      "boca-a.png": {
+        "regiao": "boca",
+        "tentativa_selecionada": 2,
+        "resolucao_gerada": [
+          941,
+          1671
+        ],
+        "dx": -1,
+        "dy": -4,
+        "diferenca_media_fora_regiao": 0.0,
+        "diferenca_media_geracao_fora_regiao": 6.403359,
+        "diferenca_media_realinhada_fora_regiao": 8.138617,
+        "diferenca_media_rosto_fora_regiao_antes": 8.555298,
+        "diferenca_media_rosto_fora_regiao_depois": 6.626359,
+        "diferenca_media_dentro_regiao": 8.973265
+      },
+      "boca-e.png": {
+        "regiao": "boca",
+        "tentativa_selecionada": 1,
+        "resolucao_gerada": [
+          941,
+          1672
+        ],
+        "dx": 0,
+        "dy": 1,
+        "diferenca_media_fora_regiao": 0.0,
+        "diferenca_media_geracao_fora_regiao": 5.323439,
+        "diferenca_media_realinhada_fora_regiao": 5.598228,
+        "diferenca_media_rosto_fora_regiao_antes": 5.723607,
+        "diferenca_media_rosto_fora_regiao_depois": 5.48337,
+        "diferenca_media_dentro_regiao": 2.987648
+      },
+      "boca-o.png": {
+        "regiao": "boca",
+        "tentativa_selecionada": 2,
+        "resolucao_gerada": [
+          941,
+          1672
+        ],
+        "dx": 0,
+        "dy": 0,
+        "diferenca_media_fora_regiao": 0.0,
+        "diferenca_media_geracao_fora_regiao": 5.006633,
+        "diferenca_media_realinhada_fora_regiao": 5.006633,
+        "diferenca_media_rosto_fora_regiao_antes": 5.091623,
+        "diferenca_media_rosto_fora_regiao_depois": 5.091623,
+        "diferenca_media_dentro_regiao": 3.410985
+      },
+      "boca-f.png": {
+        "regiao": "boca",
+        "tentativa_selecionada": 2,
+        "resolucao_gerada": [
+          941,
+          1671
+        ],
+        "dx": 0,
+        "dy": 0,
+        "diferenca_media_fora_regiao": 0.0,
+        "diferenca_media_geracao_fora_regiao": 5.44107,
+        "diferenca_media_realinhada_fora_regiao": 5.44107,
+        "diferenca_media_rosto_fora_regiao_antes": 5.593553,
+        "diferenca_media_rosto_fora_regiao_depois": 5.593553,
+        "diferenca_media_dentro_regiao": 3.137737
+      },
+      "boca-meia.png": {
+        "regiao": "boca",
+        "tentativa_selecionada": 1,
+        "resolucao_gerada": [
+          941,
+          1671
+        ],
+        "dx": 0,
+        "dy": 0,
+        "diferenca_media_fora_regiao": 0.0,
+        "diferenca_media_geracao_fora_regiao": 5.597882,
+        "diferenca_media_realinhada_fora_regiao": 5.597882,
+        "diferenca_media_rosto_fora_regiao_antes": 5.750395,
+        "diferenca_media_rosto_fora_regiao_depois": 5.750395,
+        "diferenca_media_dentro_regiao": 2.183505
+      },
+      "olhos-fechados.png": {
+        "regiao": "olhos",
+        "tentativa_selecionada": 1,
+        "resolucao_gerada": [
+          941,
+          1672
+        ],
+        "dx": 0,
+        "dy": 1,
+        "diferenca_media_fora_regiao": 0.0,
+        "diferenca_media_geracao_fora_regiao": 5.632933,
+        "diferenca_media_realinhada_fora_regiao": 5.806578,
+        "diferenca_media_rosto_fora_regiao_antes": 5.552113,
+        "diferenca_media_rosto_fora_regiao_depois": 5.244779,
+        "diferenca_media_dentro_regiao": 8.953116
+      },
+      "olhos-meio.png": {
+        "regiao": "olhos",
+        "tentativa_selecionada": 1,
+        "resolucao_gerada": [
+          941,
+          1671
+        ],
+        "dx": 0,
+        "dy": 1,
+        "diferenca_media_fora_regiao": 0.0,
+        "diferenca_media_geracao_fora_regiao": 5.041468,
+        "diferenca_media_realinhada_fora_regiao": 5.330118,
+        "diferenca_media_rosto_fora_regiao_antes": 5.140974,
+        "diferenca_media_rosto_fora_regiao_depois": 5.043691,
+        "diferenca_media_dentro_regiao": 8.160978
+      }
+    }
+  }
+}

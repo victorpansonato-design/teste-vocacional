@@ -1,7 +1,7 @@
 # Teste Vocacional — UniAnchieta
 
 Teste vocacional conversado, mobile first, para o Grupo Anchieta. Um guia (Theo ou Nina) conduz a conversa por
-**voz ou texto**, coleta os dados de contato e leva para o jogo (próxima etapa).
+**voz ou texto**, coleta os dados de contato e leva à abertura do teste vocacional e à escolha de personagem.
 
 ## Como rodar
 
@@ -11,9 +11,11 @@ npm install
 echo HEYGEN_API_KEY=... > .env.local        # vozes do Theo e da Nina (+ transcrição de reserva)
 echo ELEVENLABS_API_KEY=... >> .env.local   # transcrição mais precisa (opcional, recomendada)
 npm run dev        # http://localhost:5180
-npm test           # 278 testes
+npm test
 npm run build      # build de produção (gera também api/*.js para a Vercel)
 ```
+
+Use [a prévia local da Rota](http://localhost:5180/?rota) para testar o jogo direto, sem passar pelo cadastro.
 
 Parâmetros úteis na URL: `?vinheta` (rever a vinheta), `?stt=servidor` / `?stt=navegador` (forçar o motor de
 reconhecimento), `?medir` (ferramentas de medição de quadros).
@@ -23,6 +25,7 @@ reconhecimento), `?medir` (ferramentas de medição de quadros).
 | Pasta | O quê |
 |---|---|
 | `src/telas` | Vinheta, Boas-vindas (carrossel de guias) e Conversa |
+| `src/jogo` | Abertura, seleção de personagem e áudio do teste vocacional |
 | `src/conversa` | `roteiro.ts` (todas as falas), `motor.ts` (quem conduz a conversa), `entender.ts` (interpreta respostas), `fala.ts` (grafia falada) |
 | `src/voz` | `audio.ts` (toca a voz, mede volume), `ouvir.ts` (microfone em qualquer aparelho) |
 | `src/components` | Orbe WebGL, ondas do microfone, balões, barra de voz |

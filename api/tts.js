@@ -178,6 +178,12 @@ var vozes_default = {
 		"nome_heygen": "MASCULINO MP3 OFC",
 		"seed": 2026,
 		"speed": 1
+	},
+	lia: {
+		"voice_id": "XSfoMn2r6ypKgHOvu4Gs",
+		"nome_heygen": "Warm Brazilian Sophie",
+		"seed": 2026,
+		"speed": 1
 	}
 };
 // scripts/pronuncias.json

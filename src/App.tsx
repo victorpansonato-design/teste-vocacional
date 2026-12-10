@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { Gamepad2, Smartphone } from 'lucide-react'
+import { Smartphone } from 'lucide-react'
 import { useViewport } from '@/lib/viewport'
 import type { Dados } from '@/conversa/motor'
 import type { GuiaId } from '@/conversa/roteiro'
@@ -13,6 +13,12 @@ import { vozSuportada } from '@/voz/ouvir'
 type Tela = 'vinheta' | 'inicio' | 'conversa' | 'jogo'
 const CHAVE = 'tv-anchieta:conversa'
 const CHAVE_VINHETA = 'tv-anchieta:vinheta-vista'
+const carregarAberturaRota = () => import('@/jogo/AberturaRota')
+const AberturaRota = lazy(carregarAberturaRota)
+
+function previaRota() {
+  return new URLSearchParams(location.search).has('rota')
+}
 
 /** Vinheta só na primeira visita. Para rever: adicione ?vinheta na URL. */
 function deveMostrarVinheta() {
@@ -35,10 +41,10 @@ function progressoSalvo(): { guia: GuiaId } | null {
  * a tela nova recebe o retângulo do orbe antigo (`origem`) e o faz deslizar até o lugar novo.
  */
 export default function App() {
-  const [tela, setTela] = useState<Tela>(() => (deveMostrarVinheta() ? 'vinheta' : 'inicio'))
+  const [tela, setTela] = useState<Tela>(() => (previaRota() ? 'jogo' : deveMostrarVinheta() ? 'vinheta' : 'inicio'))
   const [origem, setOrigem] = useState<DOMRect | null>(null)
   const [nascer, setNascer] = useState(false)
-  const [guia, setGuia] = useState<GuiaId>(() => progressoSalvo()?.guia ?? 'theo')
+  const [guia, setGuia] = useState<GuiaId>(() => (previaRota() ? 'nina' : progressoSalvo()?.guia ?? 'theo'))
   const [modo, setModo] = useState<'voz' | 'texto'>('voz')
   const [salvo, setSalvo] = useState(() => !!progressoSalvo())
   const [sessao, setSessao] = useState(0)
@@ -83,6 +89,7 @@ export default function App() {
       if (history.state?.tvConversa) history.replaceState(null, '')
       return
     }
+    void carregarAberturaRota().catch(() => {})
     if (!history.state?.tvConversa) history.pushState({ tvConversa: true }, '')
     const voltar = () => {
       history.pushState({ tvConversa: true }, '')
@@ -121,23 +128,20 @@ export default function App() {
               origem={origem}
               aoSair={(rect) => { audio.fecharMicrofone(); setSalvo(!!progressoSalvo()); ir('inicio', rect) }}
               aoRecomecar={recomecar}
-              aoConcluir={(_d: Dados) => { audio.fecharMicrofone(); ir('jogo') }}
+              aoConcluir={(_d: Dados, orbe) => { audio.fecharMicrofone(); setSalvo(!!progressoSalvo()); ir('jogo', orbe) }}
             />
           )}
           {tela === 'jogo' && (
-            <motion.main
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.6, delay: 0.2 }}
-              className="mx-auto flex h-full max-w-[480px] flex-col items-center justify-center gap-3 px-8 text-center"
-            >
-              <Gamepad2 className="size-10 text-tinta-2" strokeWidth={1.5} />
-              <h1 className="text-[26px] font-bold tracking-[-0.02em]">O jogo vem aí</h1>
-              <p className="text-[15px] leading-relaxed text-tinta-2">Essa é a próxima etapa que vamos construir.</p>
-              <button type="button" onClick={() => ir('inicio')} className="mt-4 h-12 rounded-full bg-superficie px-6 text-[15px] font-semibold ring-1 ring-linha">
-                Voltar ao início
-              </button>
-            </motion.main>
+            <Suspense fallback={<p role="status" className="grid h-full place-items-center">Abrindo o teste vocacional…</p>}>
+              <AberturaRota guia={guia} origem={origem} aoSair={() => {
+                if (previaRota()) {
+                  const url = new URL(location.href)
+                  url.searchParams.delete('rota')
+                  history.replaceState(history.state, '', url)
+                }
+                ir('inicio')
+              }} />
+            </Suspense>
           )}
         </motion.div>
       </AnimatePresence>

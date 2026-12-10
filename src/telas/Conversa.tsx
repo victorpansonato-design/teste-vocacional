@@ -25,7 +25,7 @@ type Props = {
   origem?: DOMRect | null
   aoSair: (orbe: DOMRect | null) => void
   aoRecomecar: () => void
-  aoConcluir: (d: Dados) => void
+  aoConcluir: (d: Dados, orbe: DOMRect | null) => void
 }
 
 // os elementos da tela aparecem devagar enquanto o orbe faz o voo
@@ -369,7 +369,7 @@ export function Conversa({ guia, modo: modoInicial, origem, aoSair, aoRecomecar,
             { valor: 'jogo', rotulo: 'Jogo', icone: <Gamepad2 />, bloqueada: !c.fim },
             { valor: 'resultado', rotulo: 'Resultado', icone: <Sparkles />, bloqueada: true },
           ]}
-          aoMudar={(v) => v === 'jogo' && aoConcluir(c.dados)}
+          aoMudar={(v) => v === 'jogo' && aoConcluir(c.dados, orbeRef.current?.getBoundingClientRect() ?? null)}
           aoTocarBloqueada={(a) => setAviso(a.valor === 'jogo' ? 'O jogo libera depois da conversa' : 'O resultado sai depois do jogo')}
         />
       </motion.div>
@@ -387,7 +387,7 @@ export function Conversa({ guia, modo: modoInicial, origem, aoSair, aoRecomecar,
               <p className="mt-2 text-[15px] leading-relaxed text-tinta-2">São escolhas rápidas, sem certo ou errado. No final, você recebe seu perfil e os cursos que combinam com você.</p>
               <button
                 type="button"
-                onClick={() => aoConcluir(c.dados)}
+                onClick={() => aoConcluir(c.dados, orbeRef.current?.getBoundingClientRect() ?? null)}
                 className="mt-5 h-14 w-full rounded-full bg-marca text-[17px] font-semibold text-white active:scale-[0.98] active:bg-marca-escuro"
               >
                 Começar o jogo

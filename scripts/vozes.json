@@ -3,12 +3,18 @@
     "voice_id": "2add4ffcf857457a85811091d4825b1c",
     "nome_heygen": "Feminina ofc",
     "seed": 2026,
-    "speed": 1.0
+    "speed": 1
   },
   "theo": {
     "voice_id": "37510f86980945878e5b5e2c254cc5f2",
     "nome_heygen": "MASCULINO MP3 OFC",
     "seed": 2026,
-    "speed": 1.0
+    "speed": 1
+  },
+  "lia": {
+    "voice_id": "XSfoMn2r6ypKgHOvu4Gs",
+    "nome_heygen": "Warm Brazilian Sophie",
+    "seed": 2026,
+    "speed": 1
   }
 }
