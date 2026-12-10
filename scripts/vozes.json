@@ -16,5 +16,17 @@
     "nome_heygen": "Warm Brazilian Sophie",
     "seed": 2026,
     "speed": 1
+  },
+  "caio": {
+    "voice_id": "76871e46d378492da991201842cbe8b2",
+    "nome_heygen": "Lucas - Bright & Energetic",
+    "seed": 2026,
+    "speed": 1
+  },
+  "victor": {
+    "voice_id": "193e4059e3024727ae0973572c440d33",
+    "nome_heygen": "Rafael",
+    "seed": 2026,
+    "speed": 1
   }
 }

@@ -3,6 +3,9 @@ import { useIsPresent, useReducedMotion } from 'motion/react'
 import type { GuiaId } from '@/conversa/roteiro'
 import { audio } from '@/voz/audio'
 import { HqAbertura } from './abertura/HqAbertura'
+import { Final } from './final/Final'
+import { respostasDemo } from './final/resumo'
+import { NOMES, temAbertura } from './abertura/cenas'
 import { carregarArteDaEscolha, EscolhaPersonagem, type PersonagemId } from './EscolhaPersonagem'
 import { IntroducaoRota } from './IntroducaoRota'
 import { criarSomRota } from './som'
@@ -23,10 +26,12 @@ function EmProducao({ nome, aoJogarComLia, aoVoltar }: { nome: string; aoJogarCo
 }
 
 export default function AberturaRota({ guia, origem, aoSair }: { guia: GuiaId; origem: DOMRect | null; aoSair: () => void }) {
-  // prévia direta da HQ: ?rota&hq
-  const direto = typeof location !== 'undefined' && new URLSearchParams(location.search).has('hq')
-  const [fase, setFase] = useState<Fase>(direto ? 'hq' : 'introducao')
-  const [selecionado, setSelecionado] = useState<PersonagemId | null>(direto ? 'lia' : null)
+  // prévia direta da HQ: ?rota&hq (Lia) ou ?rota&hq=caio / ?rota&hq=victor
+  const direto = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('hq') : null
+  const [fase, setFase] = useState<Fase>(direto !== null ? 'hq' : 'introducao')
+  const [selecionado, setSelecionado] = useState<PersonagemId | null>(
+    direto === null ? null : direto in NOMES ? (direto as PersonagemId) : 'lia',
+  )
   const [confirmado, setConfirmado] = useState(false)
   // transição pixelada: cobre a tela, troca a fase por baixo e revela
   const [transicao, setTransicao] = useState<{ para: Fase; revelar: boolean } | null>(null)
@@ -108,13 +113,25 @@ export default function AberturaRota({ guia, origem, aoSair }: { guia: GuiaId; o
     aoSair()
   }
 
+  // prévia do fim, sem jogar: ?rota&final=lia&perfil=saude (perfis em final/resumo.ts)
+  const previaFinal = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null
+  if (previaFinal?.has('final')) {
+    const p = (previaFinal.get('final') || 'lia') as PersonagemId
+    const pers = p in NOMES ? p : 'lia'
+    return (
+      <div className="relative isolate h-full overflow-hidden bg-fundo">
+        <Final key={location.search} respostas={respostasDemo(previaFinal.get('perfil') ?? 'saude')} personagem={pers} nome={NOMES[pers]} aoRever={() => location.reload()} aoSair={aoSair} />
+      </div>
+    )
+  }
+
   return (
     <div className="relative isolate h-full overflow-hidden bg-fundo">
       {fase === 'hq' ? (
-        selecionado === 'lia' || !selecionado ? (
-          <HqAbertura guia={guia} mudoInicial={mudo} aoSair={sairDaHq} />
+        temAbertura(selecionado ?? 'lia') ? (
+          <HqAbertura key={selecionado ?? 'lia'} guia={guia} personagem={selecionado ?? 'lia'} mudoInicial={mudo} aoSair={sairDaHq} />
         ) : (
-          <EmProducao nome={selecionado === 'caio' ? 'Caio' : 'Victor'} aoJogarComLia={() => { setSelecionado('lia') }} aoVoltar={() => { setConfirmado(false); setFase('elenco') }} />
+          <EmProducao nome={NOMES[selecionado ?? 'lia']} aoJogarComLia={() => { setSelecionado('lia') }} aoVoltar={() => { setConfirmado(false); setFase('elenco') }} />
         )
       ) : fase === 'elenco' ? (
         <main className="h-full bg-[#f4f2ed]" inert={transitando}>

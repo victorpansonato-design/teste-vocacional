@@ -1,0 +1,281 @@
+[
+  {
+    "id": "d2-medir",
+    "file": "/jogo/escolhas/d2-medir.webp",
+    "pexels_url": "https://www.pexels.com/photo/man-soldering-a-circuit-board-2136243/",
+    "photographer": "Quang Nguyen Vinh",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Mãos medindo uma placa de circuito com as pontas de prova de um multímetro amarelo."
+  },
+  {
+    "id": "d2-grafico",
+    "file": "/jogo/escolhas/d2-grafico.webp",
+    "pexels_url": "https://www.pexels.com/photo/person-holding-blue-ballpoint-pen-on-white-notebook-669610/",
+    "photographer": "Lukas Blazek",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Mão anotando ao lado de uma folha impressa com gráficos de barras, linhas e pizza."
+  },
+  {
+    "id": "d2-ligar",
+    "file": "/jogo/escolhas/d2-ligar.webp",
+    "pexels_url": "https://www.pexels.com/photo/a-woman-talking-on-phone-8091233/",
+    "photographer": "PNW Production",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Jovem sentada no sofá ao telefone, de olhar baixo, ouvindo com atenção."
+  },
+  {
+    "id": "d3-bonito",
+    "file": "/jogo/escolhas/d3-bonito.webp",
+    "pexels_url": "https://www.pexels.com/photo/a-person-drawing-on-a-tablet-with-a-stylus-8000660/",
+    "photographer": "Pavel Danilyuk",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Designer desenha no tablet o esboço de um fone de ouvido, com o fone real sobre a mesa."
+  },
+  {
+    "id": "d3-resistente",
+    "file": "/jogo/escolhas/d3-resistente.webp",
+    "pexels_url": "https://www.pexels.com/photo/close-up-shot-of-black-mobile-phone-in-the-water-8481951/",
+    "photographer": "Sergey Meshkov",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Celular afundando na água entre bolhas, num teste de resistência à água."
+  },
+  {
+    "id": "d3-tremula",
+    "file": "/jogo/escolhas/d3-tremula.webp",
+    "pexels_url": "https://www.pexels.com/photo/person-holding-a-stress-ball-339620/",
+    "photographer": "Matthias Zomer",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Cuidadora apoia o punho de uma pessoa idosa que aperta uma bolinha de exercício para as mãos."
+  },
+  {
+    "id": "d4-parcerias",
+    "file": "/jogo/escolhas/d4-parcerias.webp",
+    "pexels_url": "https://www.pexels.com/photo/a-woman-with-eyeglasses-discussing-about-business-7518950/",
+    "photographer": "Pavel Danilyuk",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Mulher apresenta uma ideia com notebook a um interlocutor numa mesa de restaurante, vista de cima."
+  },
+  {
+    "id": "d4-orcamento",
+    "file": "/jogo/escolhas/d4-orcamento.webp",
+    "pexels_url": "https://www.pexels.com/photo/a-close-up-shot-of-a-person-using-a-calculator-7680696/",
+    "photographer": "kaboompics",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Mãos usando uma calculadora rosa sobre recibos e notas fiscais para fechar as contas."
+  },
+  {
+    "id": "d4-video",
+    "file": "/jogo/escolhas/d4-video.webp",
+    "pexels_url": "https://www.pexels.com/photo/an-influencer-using-his-smartphone-on-a-tripod-7514834/",
+    "photographer": "Kampus Production",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Jovem filma com um celular preso num suporte de mão com tripé."
+  },
+  {
+    "id": "d5-lei",
+    "file": "/jogo/escolhas/d5-lei.webp",
+    "pexels_url": "https://www.pexels.com/photo/a-woman-reading-documents-while-sitting-at-the-desk-in-the-office-7875863/",
+    "photographer": "kaboompics",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Advogada lê um documento à mesa, com livro jurídico aberto e estátua da Justiça."
+  },
+  {
+    "id": "d5-post",
+    "file": "/jogo/escolhas/d5-post.webp",
+    "pexels_url": "https://www.pexels.com/photo/woman-using-smartphone-and-laptop-4549414/",
+    "photographer": "Plann",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Pessoa segura o celular e mexe no notebook enquanto prepara posts com fotos para redes sociais."
+  },
+  {
+    "id": "d5-permissao",
+    "file": "/jogo/escolhas/d5-permissao.webp",
+    "pexels_url": "https://www.pexels.com/photo/woman-using-a-computer-5473298/",
+    "photographer": "cottonbro studio",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Programadora trabalha à noite diante de várias telas com código."
+  },
+  {
+    "id": "d6-cuidar",
+    "file": "/jogo/escolhas/d6-cuidar.webp",
+    "pexels_url": "https://www.pexels.com/photo/woman-assisting-elderly-man-7551667/",
+    "photographer": "Kampus Production",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Cuidadora se abaixa ao lado de um senhor sentado na poltrona e o ajuda a se apoiar."
+  },
+  {
+    "id": "d6-samu",
+    "file": "/jogo/escolhas/d6-samu.webp",
+    "pexels_url": "https://www.pexels.com/photo/man-talking-on-the-phone-6753227/",
+    "photographer": "Pavel Danilyuk",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Homem pede ajuda ao telefone enquanto uma mulher doente está deitada no sofá."
+  },
+  {
+    "id": "d6-causa",
+    "file": "/jogo/escolhas/d6-causa.webp",
+    "pexels_url": "https://www.pexels.com/photo/pharmacist-in-front-of-shelves-with-medicines-14797855/",
+    "photographer": "World Sikh Organization of Canada",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Farmacêutico confere um frasco de remédio diante das prateleiras de uma farmácia."
+  },
+  {
+    "id": "d7-antenas",
+    "file": "/jogo/escolhas/d7-antenas.webp",
+    "pexels_url": "https://www.pexels.com/photo/workers-repairing-a-cell-tower-19728112/",
+    "photographer": "Barbara Reis",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Técnico de capacete sobe numa torre para instalar equipamentos de antena de telefonia."
+  },
+  {
+    "id": "d7-app",
+    "file": "/jogo/escolhas/d7-app.webp",
+    "pexels_url": "https://www.pexels.com/photo/a-person-holding-black-smartphone-11780441/",
+    "photographer": "Akshar Dave",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Mão segura um celular com um app aberto sobre esboços de telas desenhados no papel."
+  },
+  {
+    "id": "d7-voluntarios",
+    "file": "/jogo/escolhas/d7-voluntarios.webp",
+    "pexels_url": "https://www.pexels.com/photo/volunteers-organizing-community-cleanup-event-36713461/",
+    "photographer": "Vitaly Gariev",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Voluntária anota numa prancheta a escala de tarefas enquanto o grupo trabalha ao fundo."
+  },
+  {
+    "id": "d8-aula",
+    "file": "/jogo/escolhas/d8-aula.webp",
+    "pexels_url": "https://www.pexels.com/photo/a-man-teaching-elderlies-to-use-a-laptop-7983549/",
+    "photographer": "Kampus Production",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Professor jovem orienta com calma duas pessoas idosas que aprendem a usar o notebook."
+  },
+  {
+    "id": "d8-manual",
+    "file": "/jogo/escolhas/d8-manual.webp",
+    "pexels_url": "https://www.pexels.com/photo/creative-female-ethnic-artist-drawing-on-graphics-tablet-7147711/",
+    "photographer": "Michael Burrows",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Ilustradora desenha num tablet com caneta, sentada a uma mesa com caderno de esboços."
+  },
+  {
+    "id": "d8-agentes",
+    "file": "/jogo/escolhas/d8-agentes.webp",
+    "pexels_url": "https://www.pexels.com/photo/medical-training-session-with-healthcare-professionals-35645519/",
+    "photographer": "Sahil Singh",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Instrutora demonstra um procedimento a uma equipe de saúde de uniforme azul."
+  },
+  {
+    "id": "d9-laboratorio",
+    "file": "/jogo/escolhas/d9-laboratorio.webp",
+    "pexels_url": "https://www.pexels.com/photo/scientist-using-a-microscope-in-a-laboratory-8442568/",
+    "photographer": "Pavel Danilyuk",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Cientista de touca e máscara trabalha com um microscópio num laboratório."
+  },
+  {
+    "id": "d9-clinica",
+    "file": "/jogo/escolhas/d9-clinica.webp",
+    "pexels_url": "https://www.pexels.com/photo/man-and-woman-sitting-at-the-table-7108346/",
+    "photographer": "Pavel Danilyuk",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Médica mede a pressão de um paciente num consultório."
+  },
+  {
+    "id": "d9-empresa",
+    "file": "/jogo/escolhas/d9-empresa.webp",
+    "pexels_url": "https://www.pexels.com/photo/a-group-of-people-having-a-discussion-7698712/",
+    "photographer": "Yan Krukau",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Equipe reunida num escritório moderno com notebooks e um quadro branco."
+  },
+  {
+    "id": "d9-estudio",
+    "file": "/jogo/escolhas/d9-estudio.webp",
+    "pexels_url": "https://www.pexels.com/photo/professional-photography-studio-session-in-progress-39190667/",
+    "photographer": "Vitaly Gariev",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Fotógrafo fotografa uma modelo num estúdio com luzes e equipe ao fundo."
+  },
+  {
+    "id": "d9-sala-de-aula",
+    "file": "/jogo/escolhas/d9-sala-de-aula.webp",
+    "pexels_url": "https://www.pexels.com/photo/a-class-having-a-recitation-8199166/",
+    "photographer": "Yan Krukau",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Professor dá aula enquanto estudantes levantam a mão numa sala com quadro-negro."
+  },
+  {
+    "id": "d9-obra",
+    "file": "/jogo/escolhas/d9-obra.webp",
+    "pexels_url": "https://www.pexels.com/photo/a-man-and-woman-wearing-safety-helmets-8961146/",
+    "photographer": "Mikael Blomkvist",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Engenheira e engenheiro de capacete consultam uma planta numa obra."
+  },
+  {
+    "id": "d9-tribunal",
+    "file": "/jogo/escolhas/d9-tribunal.webp",
+    "pexels_url": "https://www.pexels.com/photo/elegant-courtroom-scene-with-female-lawyers-34817109/",
+    "photographer": "khezez خزاز",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Duas advogadas à mesa com papéis e microfone numa sala de tribunal."
+  },
+  {
+    "id": "d9-redacao",
+    "file": "/jogo/escolhas/d9-redacao.webp",
+    "pexels_url": "https://www.pexels.com/photo/a-woman-in-a-studio-7598553/",
+    "photographer": "cottonbro studio",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Mulher fala ao microfone num estúdio de podcast com espuma acústica."
+  },
+  {
+    "id": "d9-tecnologia",
+    "file": "/jogo/escolhas/d9-tecnologia.webp",
+    "pexels_url": "https://www.pexels.com/photo/young-professionals-working-with-computers-7988745/",
+    "photographer": "Mikhail Nilov",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Dois desenvolvedores conversam diante de um monitor com código num escritório."
+  },
+  {
+    "id": "d9-social",
+    "file": "/jogo/escolhas/d9-social.webp",
+    "pexels_url": "https://www.pexels.com/photo/woman-handing-out-bread-20859638/",
+    "photographer": "Eden FC",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Mulher entrega pão a outra numa refeição comunitária movimentada, com panelas e cestos."
+  }
+]

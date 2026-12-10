@@ -1,0 +1,1352 @@
+[
+ {
+  "id": "biblioteconomia",
+  "nome": "Biblioteconomia",
+  "url": "https://anchieta.br/graduacao/biblioteconomia/",
+  "area": "humanas",
+  "codigo": "CSA",
+  "grau": "bacharelado",
+  "modalidades": [
+   "EAD"
+  ],
+  "aprende": [
+   "Organização e Gestão da Informação",
+   "Bibliotecas e Acervos Digitais",
+   "Tecnologias da Informação"
+  ]
+ },
+ {
+  "id": "ciencia-politica",
+  "nome": "Ciência Política",
+  "url": "https://anchieta.br/graduacao/ciencia-politica/",
+  "area": "humanas",
+  "codigo": "IEA",
+  "grau": "bacharelado",
+  "modalidades": [
+   "EAD"
+  ],
+  "aprende": [
+   "Teoria Política",
+   "Políticas Públicas",
+   "Instituições e Sistemas Políticos"
+  ]
+ },
+ {
+  "id": "filosofia",
+  "nome": "Filosofia",
+  "url": "https://anchieta.br/graduacao/filosofia/",
+  "area": "humanas",
+  "codigo": "IAS",
+  "grau": "bacharelado",
+  "modalidades": [
+   "EAD"
+  ],
+  "aprende": [
+   "História da Filosofia",
+   "Filosofia Política",
+   "Lógica e Argumentação"
+  ]
+ },
+ {
+  "id": "relacoes-internacionais",
+  "nome": "Relações Internacionais",
+  "url": "https://anchieta.br/graduacao/relacoes-internacionais/",
+  "area": "humanas",
+  "codigo": "EIS",
+  "grau": "bacharelado",
+  "modalidades": [
+   "EAD"
+  ],
+  "aprende": [
+   "História das Relações Internacionais e Geopolítica",
+   "Teorias das Relações Internacionais",
+   "Organizações Internacionais e Governança Global"
+  ]
+ },
+ {
+  "id": "servico-social",
+  "nome": "Serviço Social",
+  "url": "https://anchieta.br/graduacao/servico-social/",
+  "area": "humanas",
+  "codigo": "SEC",
+  "grau": "bacharelado",
+  "modalidades": [
+   "Semipresencial"
+  ],
+  "aprende": [
+   "Políticas Públicas e Proteção Social",
+   "Direitos Humanos, Cidadania e Legislação Social",
+   "Pesquisa Social e Produção de Conhecimento"
+  ]
+ },
+ {
+  "id": "teologia",
+  "nome": "Teologia",
+  "url": "https://anchieta.br/graduacao/teologia/",
+  "area": "humanas",
+  "codigo": "SAI",
+  "grau": "bacharelado",
+  "modalidades": [
+   "EAD"
+  ],
+  "aprende": [
+   "Teologia Bíblica",
+   "Teologia Sistemática",
+   "História da Igreja"
+  ]
+ },
+ {
+  "id": "creator-e-digital-influencer",
+  "nome": "Creator e Digital Influencer",
+  "url": "https://anchieta.br/graduacao/creator-e-digital-influencer/",
+  "area": "comunicacao",
+  "codigo": "AES",
+  "grau": "tecnólogo",
+  "modalidades": [
+   "Semipresencial",
+   "EAD Live"
+  ],
+  "aprende": [
+   "Produção de Conteúdo Digital",
+   "Marketing de Influência",
+   "Branding Pessoal"
+  ]
+ },
+ {
+  "id": "midias-sociais-digitais",
+  "nome": "Mídias Sociais Digitais",
+  "url": "https://anchieta.br/graduacao/midias-sociais-digitais/",
+  "area": "comunicacao",
+  "codigo": "AEC",
+  "grau": "tecnólogo",
+  "modalidades": [
+   "EAD"
+  ],
+  "aprende": [
+   "Gestão de Plataformas e Ferramentas de Social Media",
+   "Criação de Conteúdo e Engajamento nas Redes",
+   "Publicidade nas Mídias Sociais e Anúncios Pagos"
+  ]
+ },
+ {
+  "id": "producao-multimidia",
+  "nome": "Produção Multimídia",
+  "url": "https://anchieta.br/graduacao/producao-multimidia/",
+  "area": "comunicacao",
+  "codigo": "ARE",
+  "grau": "tecnólogo",
+  "modalidades": [
+   "Presencial",
+   "Semipresencial"
+  ],
+  "aprende": [
+   "Design Gráfico e Identidade Visual",
+   "Produção de Vídeo e Edição Audiovisual",
+   "Áudio, Trilha Sonora e Edição de Som"
+  ]
+ },
+ {
+  "id": "publicidade-e-propaganda",
+  "nome": "Publicidade e Propaganda",
+  "url": "https://anchieta.br/graduacao/publicidade-e-propaganda/",
+  "area": "comunicacao",
+  "codigo": "AEC",
+  "grau": "bacharelado",
+  "modalidades": [
+   "Presencial",
+   "Semipresencial",
+   "EAD"
+  ],
+  "aprende": [
+   "Planejamento de Comunicação e Briefing",
+   "Criação Publicitária: Texto e Ideia",
+   "Direção de Arte e Identidade Visual"
+  ]
+ },
+ {
+  "id": "relacoes-publicas",
+  "nome": "Relações Públicas",
+  "url": "https://anchieta.br/graduacao/relacoes-publicas/",
+  "area": "comunicacao",
+  "codigo": "EAS",
+  "grau": "bacharelado",
+  "modalidades": [
+   "EAD"
+  ],
+  "aprende": [
+   "Comunicação Institucional",
+   "Gestão de Imagem e Reputação",
+   "Eventos Corporativos"
+  ]
+ },
+ {
+  "id": "ai-creative-design",
+  "nome": "AI Creative Design",
+  "url": "https://anchieta.br/graduacao/ai-creative-design/",
+  "area": "comunicacao",
+  "codigo": "AIR",
+  "grau": "tecnólogo",
+  "modalidades": [
+   "EAD"
+  ],
+  "aprende": [
+   "Design Gráfico e Comunicação Visual",
+   "Prompt Design e Engenharia de Prompts",
+   "Criação de Imagens com IA"
+  ]
+ },
+ {
+  "id": "design-grafico",
+  "nome": "Design Gráfico",
+  "url": "https://anchieta.br/graduacao/design-grafico/",
+  "area": "comunicacao",
+  "codigo": "AER",
+  "grau": "tecnólogo",
+  "modalidades": [
+   "Presencial",
+   "Semipresencial",
+   "EAD"
+  ],
+  "aprende": [
+   "Tipografia e Diagramação",
+   "Identidade Visual e Branding",
+   "Ilustração Digital e Vetorial"
+  ]
+ },
+ {
+  "id": "design-de-animacao-em-ia",
+  "nome": "Design de Animação em IA",
+  "url": "https://anchieta.br/graduacao/design-de-animacao-em-ia/",
+  "area": "comunicacao",
+  "codigo": "ARI",
+  "grau": "tecnólogo",
+  "modalidades": [
+   "EAD"
+  ],
+  "aprende": [
+   "Inteligência Artificial para Criação Visual",
+   "Motion Design",
+   "Storytelling e Narrativas Audiovisuais"
+  ]
+ },
+ {
+  "id": "design-de-interiores",
+  "nome": "Design de Interiores",
+  "url": "https://anchieta.br/graduacao/design-de-interiores/",
+  "area": "engenharias",
+  "codigo": "AER",
+  "grau": "tecnólogo",
+  "modalidades": [
+   "Semipresencial",
+   "EAD"
+  ],
+  "aprende": [
+   "Plantas Baixas e Representação do Espaço",
+   "Cores, Materiais e Texturas",
+   "Iluminação Cênica e Funcional"
+  ]
+ },
+ {
+  "id": "direito",
+  "nome": "Direito",
+  "url": "https://anchieta.br/graduacao/direito/",
+  "area": "direito",
+  "codigo": "EIS",
+  "grau": "bacharelado",
+  "modalidades": [
+   "Presencial",
+   "Presencial Intensivo"
+  ],
+  "aprende": [
+   "Teoria Geral do Direito e Introdução ao Estudo do Direito",
+   "Direito Constitucional e Organização do Estado",
+   "Direito Civil – Pessoas, Obrigações e Contratos"
+  ]
+ },
+ {
+  "id": "ciencias-biologicas-licenciatura",
+  "nome": "Ciências Biológicas Licenciatura",
+  "url": "https://anchieta.br/graduacao/ciencias-biologicas-licenciatura/",
+  "area": "educacao",
+  "codigo": "SIA",
+  "grau": "licenciatura",
+  "modalidades": [
+   "Semipresencial"
+  ],
+  "aprende": []
+ },
+ {
+  "id": "educacao-fisica-licenciatura",
+  "nome": "Educação Física Licenciatura",
+  "url": "https://anchieta.br/graduacao/educacao-fisica-licenciatura/",
+  "area": "educacao",
+  "codigo": "SRE",
+  "grau": "licenciatura",
+  "modalidades": [
+   "Semipresencial"
+  ],
+  "aprende": [
+   "Anatomia e Fisiologia Aplicadas ao Exercício",
+   "Metodologia do Treinamento Físico",
+   "Atividade Física, Saúde e Qualidade de Vida"
+  ]
+ },
+ {
+  "id": "letras-portugues",
+  "nome": "Letras Português",
+  "url": "https://anchieta.br/graduacao/letras-portugues/",
+  "area": "educacao",
+  "codigo": "ASI",
+  "grau": "licenciatura",
+  "modalidades": [
+   "Semipresencial"
+  ],
+  "aprende": [
+   "Literatura Brasileira e Portuguesa",
+   "Teorias Literárias e Análise Crítica",
+   "Produção Textual e Redação"
+  ]
+ },
+ {
+  "id": "pedagogia-licenciatura",
+  "nome": "Pedagogia",
+  "url": "https://anchieta.br/graduacao/pedagogia-licenciatura/",
+  "area": "educacao",
+  "codigo": "SAE",
+  "grau": "licenciatura",
+  "modalidades": [
+   "Presencial",
+   "Semipresencial"
+  ],
+  "aprende": [
+   "Desenvolvimento Humano e Psicologia da Educação",
+   "Currículo e Planejamento Educacional",
+   "Didática e Metodologias de Ensino"
+  ]
+ },
+ {
+  "id": "pedagogia-bilingue-licenciatura",
+  "nome": "Pedagogia Bilíngue",
+  "url": "https://anchieta.br/graduacao/pedagogia-bilingue-licenciatura/",
+  "area": "educacao",
+  "codigo": "SAE",
+  "grau": "licenciatura",
+  "modalidades": [
+   "Semipresencial"
+  ],
+  "aprende": [
+   "Língua Inglesa Aplicada à Educação",
+   "Metodologias Bilíngues",
+   "Educação Infantil"
+  ]
+ },
+ {
+  "id": "psicopedagogia",
+  "nome": "Psicopedagogia",
+  "url": "https://anchieta.br/graduacao/psicopedagogia/",
+  "area": "educacao",
+  "codigo": "SIA",
+  "grau": "bacharelado",
+  "modalidades": [
+   "Semipresencial"
+  ],
+  "aprende": [
+   "Desenvolvimento Humano",
+   "Dificuldades e Transtornos de Aprendizagem",
+   "Avaliação Psicopedagógica"
+  ]
+ },
+ {
+  "id": "arquitetura-e-urbanismo",
+  "nome": "Arquitetura e Urbanismo",
+  "url": "https://anchieta.br/graduacao/arquitetura-e-urbanismo/",
+  "area": "engenharias",
+  "codigo": "AIR",
+  "grau": "bacharelado",
+  "modalidades": [
+   "Presencial"
+  ],
+  "aprende": [
+   "Desenho Arquitetônico e Representação Gráfica",
+   "Projeto Arquitetônico de Edificações",
+   "Conforto Ambiental e Sustentabilidade"
+  ]
+ },
+ {
+  "id": "automacao-industrial",
+  "nome": "Automação Industrial",
+  "url": "https://anchieta.br/graduacao/automacao-industrial/",
+  "area": "engenharias",
+  "codigo": "RIC",
+  "grau": "tecnólogo",
+  "modalidades": [
+   "Semipresencial"
+  ],
+  "aprende": [
+   "Eletrônica Aplicada à Automação",
+   "Controladores Lógicos Programáveis (CLP)",
+   "Redes Industriais e Comunicação"
+  ]
+ },
+ {
+  "id": "energias-renovaveis",
+  "nome": "Energias Renováveis",
+  "url": "https://anchieta.br/graduacao/energias-renovaveis/",
+  "area": "engenharias",
+  "codigo": "RIC",
+  "grau": "tecnólogo",
+  "modalidades": [
+   "Semipresencial"
+  ],
+  "aprende": [
+   "Energia Solar Fotovoltaica e Térmica",
+   "Energia Eólica e Turbinas",
+   "Biomassa, Biogás e Biocombustíveis"
+  ]
+ },
+ {
+  "id": "engenharia-biomedica",
+  "nome": "Engenharia Biomédica",
+  "url": "https://anchieta.br/graduacao/engenharia-biomedica/",
+  "area": "engenharias",
+  "codigo": "IRS",
+  "grau": "bacharelado",
+  "modalidades": [
+   "Presencial"
+  ],
+  "aprende": [
+   "Anatomia e Fisiologia Humana",
+   "Bioinstrumentação",
+   "Eletrônica Aplicada à Saúde"
+  ]
+ },
+ {
+  "id": "engenharia-civil",
+  "nome": "Engenharia Civil",
+  "url": "https://anchieta.br/graduacao/engenharia-civil/",
+  "area": "engenharias",
+  "codigo": "RIC",
+  "grau": "bacharelado",
+  "modalidades": [
+   "Presencial",
+   "Semipresencial"
+  ],
+  "aprende": [
+   "Desenho Técnico, Topografia e Geometria das Obras",
+   "Resistência dos Materiais e Estruturas",
+   "Concreto Armado, Aço e Estruturas Especiais"
+  ]
+ },
+ {
+  "id": "engenharia-eletrica",
+  "nome": "Engenharia Elétrica",
+  "url": "https://anchieta.br/graduacao/engenharia-eletrica/",
+  "area": "engenharias",
+  "codigo": "IRC",
+  "grau": "bacharelado",
+  "modalidades": [
+   "Presencial",
+   "Semipresencial"
+  ],
+  "aprende": [
+   "Circuitos Elétricos e Eletrônica Analógica",
+   "Máquinas Elétricas e Acionamentos",
+   "Sistemas de Potência e Distribuição de Energia"
+  ]
+ },
+ {
+  "id": "engenharia-mecanica",
+  "nome": "Engenharia Mecânica",
+  "url": "https://anchieta.br/graduacao/engenharia-mecanica/",
+  "area": "engenharias",
+  "codigo": "RIC",
+  "grau": "bacharelado",
+  "modalidades": [
+   "Presencial",
+   "Semipresencial"
+  ],
+  "aprende": [
+   "Desenho Técnico e Modelagem em CAD",
+   "Resistência dos Materiais e Análise Estrutural",
+   "Termodinâmica, Transferência de Calor e Fluidos"
+  ]
+ },
+ {
+  "id": "engenharia-quimica",
+  "nome": "Engenharia Química",
+  "url": "https://anchieta.br/graduacao/engenharia-quimica/",
+  "area": "engenharias",
+  "codigo": "IRC",
+  "grau": "bacharelado",
+  "modalidades": [
+   "Presencial"
+  ],
+  "aprende": [
+   "Fenômenos de Transporte",
+   "Termodinâmica Química e Equilíbrios",
+   "Reatores Químicos e Cinética de Reações"
+  ]
+ },
+ {
+  "id": "engenharia-de-controle-e-automacao",
+  "nome": "Engenharia de Controle e Automação",
+  "url": "https://anchieta.br/graduacao/engenharia-de-controle-e-automacao/",
+  "area": "engenharias",
+  "codigo": "RIC",
+  "grau": "bacharelado",
+  "modalidades": [
+   "Semipresencial"
+  ],
+  "aprende": [
+   "Eletrônica, Sensores e Atuadores",
+   "Controladores Lógicos Programáveis (CLP) e Lógica Ladder",
+   "Sistemas de Controle Clássico e Moderno"
+  ]
+ },
+ {
+  "id": "engenharia-de-producao",
+  "nome": "Engenharia de Produção",
+  "url": "https://anchieta.br/graduacao/engenharia-de-producao/",
+  "area": "engenharias",
+  "codigo": "ICE",
+  "grau": "bacharelado",
+  "modalidades": [
+   "Presencial",
+   "Semipresencial"
+  ],
+  "aprende": [
+   "Planejamento e Controle da Produção (PCP)",
+   "Gestão da Qualidade e Melhoria Contínua",
+   "Logística, Cadeia de Suprimentos e Estoques"
+  ]
+ },
+ {
+  "id": "gestao-da-producao-industrial",
+  "nome": "Gestão da Produção Industrial",
+  "url": "https://anchieta.br/graduacao/gestao-da-producao-industrial/",
+  "area": "engenharias",
+  "codigo": "ECR",
+  "grau": "tecnólogo",
+  "modalidades": [
+   "EAD"
+  ],
+  "aprende": [
+   "Planejamento e Controle da Produção",
+   "Gestão da Qualidade",
+   "Logística e Cadeia de Suprimentos"
+  ]
+ },
+ {
+  "id": "administracao",
+  "nome": "Administração",
+  "url": "https://anchieta.br/graduacao/administracao/",
+  "area": "negocios",
+  "codigo": "ECS",
+  "grau": "bacharelado",
+  "modalidades": [
+   "Presencial",
+   "Semipresencial",
+   "EAD"
+  ],
+  "aprende": [
+   "Liderança Ágil e Desenvolvimento de Pessoas",
+   "Planejamento Estratégico e Competitividade",
+   "Finanças Empresariais e Orçamento"
+  ]
+ },
+ {
+  "id": "ciencias-contabeis",
+  "nome": "Ciências Contábeis",
+  "url": "https://anchieta.br/graduacao/ciencias-contabeis/",
+  "area": "negocios",
+  "codigo": "CEI",
+  "grau": "bacharelado",
+  "modalidades": [
+   "Presencial",
+   "Semipresencial",
+   "EAD"
+  ],
+  "aprende": [
+   "Business Accounting",
+   "Demonstrações Contábeis e Financeiras",
+   "Contabilidade de Custos"
+  ]
+ },
+ {
+  "id": "ciencias-economicas",
+  "nome": "Ciências Econômicas",
+  "url": "https://anchieta.br/graduacao/ciencias-economicas/",
+  "area": "negocios",
+  "codigo": "ICE",
+  "grau": "bacharelado",
+  "modalidades": [
+   "Presencial",
+   "Semipresencial",
+   "EAD"
+  ],
+  "aprende": [
+   "Microeconomia e Comportamento dos Agentes Econômicos",
+   "Macroeconomia e Política Econômica",
+   "Economia Brasileira e Desenvolvimento Socioeconômico"
+  ]
+ },
+ {
+  "id": "comercio-exterior",
+  "nome": "Comércio Exterior",
+  "url": "https://anchieta.br/graduacao/comercio-exterior/",
+  "area": "negocios",
+  "codigo": "ECI",
+  "grau": "tecnólogo",
+  "modalidades": [
+   "Semipresencial",
+   "EAD"
+  ],
+  "aprende": [
+   "Operações de Importação e Exportação",
+   "Logística Internacional e Transporte",
+   "Contratos, Incoterms e Documentação"
+  ]
+ },
+ {
+  "id": "gestao-comercial",
+  "nome": "Gestão Comercial",
+  "url": "https://anchieta.br/graduacao/gestao-comercial/",
+  "area": "negocios",
+  "codigo": "ESC",
+  "grau": "tecnólogo",
+  "modalidades": [
+   "EAD"
+  ],
+  "aprende": [
+   "Planejamento Comercial e Metas de Vendas",
+   "Gestão de Equipes de Vendas",
+   "Técnicas de Vendas e Negociação"
+  ]
+ },
+ {
+  "id": "gestao-financeira",
+  "nome": "Gestão Financeira",
+  "url": "https://anchieta.br/graduacao/gestao-financeira/",
+  "area": "negocios",
+  "codigo": "CEI",
+  "grau": "tecnólogo",
+  "modalidades": [
+   "EAD"
+  ],
+  "aprende": [
+   "Planejamento Financeiro e Orçamentário",
+   "Análise de Demonstrativos Financeiros",
+   "Indicadores Econômico-Financeiros"
+  ]
+ },
+ {
+  "id": "gestao-publica",
+  "nome": "Gestão Pública",
+  "url": "https://anchieta.br/graduacao/gestao-publica/",
+  "area": "negocios",
+  "codigo": "ESC",
+  "grau": "tecnólogo",
+  "modalidades": [
+   "EAD"
+  ],
+  "aprende": [
+   "Planejamento Estratégico e Orçamentário no Setor Público",
+   "Políticas Públicas e Desenvolvimento Social",
+   "Gestão de Pessoas no Setor Público"
+  ]
+ },
+ {
+  "id": "gestao-de-qualidade",
+  "nome": "Gestão da Qualidade",
+  "url": "https://anchieta.br/graduacao/gestao-de-qualidade/",
+  "area": "negocios",
+  "codigo": "CIE",
+  "grau": "tecnólogo",
+  "modalidades": [
+   "EAD"
+  ],
+  "aprende": [
+   "Ferramentas da Qualidade e Melhoria Contínua",
+   "Gestão de Processos e Padronização",
+   "Indicadores de Desempenho e Metas de Qualidade"
+  ]
+ },
+ {
+  "id": "gestao-de-eventos",
+  "nome": "Gestão de Eventos",
+  "url": "https://anchieta.br/graduacao/gestao-de-eventos/",
+  "area": "negocios",
+  "codigo": "EAS",
+  "grau": "tecnólogo",
+  "modalidades": [
+   "EAD"
+  ],
+  "aprende": [
+   "Planejamento e Organização de Eventos",
+   "Orçamento, Custos e Captação de Recursos",
+   "Produção, Logística e Operação"
+  ]
+ },
+ {
+  "id": "gestao-de-negocios-imobiliarios",
+  "nome": "Gestão de Negócios Imobiliários",
+  "url": "https://anchieta.br/graduacao/gestao-de-negocios-imobiliarios/",
+  "area": "negocios",
+  "codigo": "ECS",
+  "grau": "tecnólogo",
+  "modalidades": [
+   "EAD"
+  ],
+  "aprende": [
+   "Avaliação de Imóveis e Análise de Investimentos",
+   "Gestão de Vendas e Locação de Imóveis",
+   "Marketing Imobiliário e Presença Digital"
+  ]
+ },
+ {
+  "id": "gestao-de-recursos-humanos",
+  "nome": "Gestão de Recursos Humanos",
+  "url": "https://anchieta.br/graduacao/gestao-de-recursos-humanos/",
+  "area": "negocios",
+  "codigo": "ESC",
+  "grau": "tecnólogo",
+  "modalidades": [
+   "Presencial",
+   "Semipresencial",
+   "EAD"
+  ],
+  "aprende": [
+   "Gestão Estratégica em Recursos Humanos",
+   "Recrutamento, Seleção, Onboarding e Offboarding",
+   "Treinamento, Desenvolvimento e Educação Corporativa"
+  ]
+ },
+ {
+  "id": "gestao-de-turismo",
+  "nome": "Gestão de Turismo",
+  "url": "https://anchieta.br/graduacao/gestao-de-turismo/",
+  "area": "negocios",
+  "codigo": "ESA",
+  "grau": "tecnólogo",
+  "modalidades": [
+   "EAD"
+  ],
+  "aprende": [
+   "Planejamento Turístico",
+   "Gestão de Destinos",
+   "Hospitalidade e Atendimento"
+  ]
+ },
+ {
+  "id": "logistica",
+  "nome": "Logística",
+  "url": "https://anchieta.br/graduacao/logistica/",
+  "area": "negocios",
+  "codigo": "CER",
+  "grau": "tecnólogo",
+  "modalidades": [
+   "Presencial",
+   "Semipresencial",
+   "EAD"
+  ],
+  "aprende": [
+   "Gestão de Estoques e Armazenagem",
+   "Transporte e Distribuição",
+   "Logística Internacional"
+  ]
+ },
+ {
+  "id": "marketing",
+  "nome": "Marketing",
+  "url": "https://anchieta.br/graduacao/marketing/",
+  "area": "negocios",
+  "codigo": "EAC",
+  "grau": "tecnólogo",
+  "modalidades": [
+   "EAD"
+  ],
+  "aprende": [
+   "SEO (Otimização para Motores de Busca)",
+   "Marketing de Conteúdo",
+   "Publicidade Online e PPC (Pay-per-Click)"
+  ]
+ },
+ {
+  "id": "processos-gerenciais",
+  "nome": "Processos Gerenciais",
+  "url": "https://anchieta.br/graduacao/processos-gerenciais/",
+  "area": "negocios",
+  "codigo": "ECS",
+  "grau": "tecnólogo",
+  "modalidades": [
+   "EAD"
+  ],
+  "aprende": [
+   "Planejamento Estratégico e Operacional",
+   "Gestão de Processos e Rotinas Organizacionais",
+   "Gestão Financeira e Custos Empresariais"
+  ]
+ },
+ {
+  "id": "social-commerce",
+  "nome": "Social Commerce",
+  "url": "https://anchieta.br/graduacao/social-commerce/",
+  "area": "negocios",
+  "codigo": "EAC",
+  "grau": "tecnólogo",
+  "modalidades": [
+   "EAD Live"
+  ],
+  "aprende": [
+   "Produção de Vídeos Shoppable e Edição",
+   "Comunidades Digitais e Gestão de Afiliados",
+   "Copywriting e Técnicas Avançadas de Live Selling"
+  ]
+ },
+ {
+  "id": "gastronomia",
+  "nome": "Gastronomia",
+  "url": "https://anchieta.br/graduacao/gastronomia/",
+  "area": "negocios",
+  "codigo": "RAE",
+  "grau": "tecnólogo",
+  "modalidades": [
+   "Semipresencial"
+  ],
+  "aprende": [
+   "Técnicas de Corte, Cocção e Preparos Básicos",
+   "Cozinha Internacional e Regional Brasileira",
+   "Panificação e Confeitaria"
+  ]
+ },
+ {
+  "id": "biomedicina",
+  "nome": "Biomedicina",
+  "url": "https://anchieta.br/graduacao/biomedicina/",
+  "area": "saude",
+  "codigo": "IRS",
+  "grau": "bacharelado",
+  "modalidades": [
+   "Presencial",
+   "Presencial Integral",
+   "Semipresencial"
+  ],
+  "aprende": [
+   "Microbiologia e Imunologia",
+   "Análises Clínicas e Diagnóstico Laboratorial",
+   "Hematologia e Banco de Sangue"
+  ]
+ },
+ {
+  "id": "biotecnologia",
+  "nome": "Biotecnologia",
+  "url": "https://anchieta.br/graduacao/biotecnologia/",
+  "area": "saude",
+  "codigo": "IRC",
+  "grau": "tecnólogo",
+  "modalidades": [
+   "Semipresencial"
+  ],
+  "aprende": [
+   "Biologia Molecular e Genética",
+   "Biotecnologia Aplicada à Saúde",
+   "Microbiologia e Imunologia"
+  ]
+ },
+ {
+  "id": "ciencias-biologicas-bacharelado",
+  "nome": "Ciências Biológicas Bacharelado",
+  "url": "https://anchieta.br/graduacao/ciencias-biologicas-bacharelado/",
+  "area": "saude",
+  "codigo": "IRA",
+  "grau": "bacharelado",
+  "modalidades": [
+   "Semipresencial"
+  ],
+  "aprende": [
+   "Biologia Celular e Histologia",
+   "Genética e Evolução",
+   "Fisiologia Animal e Humana"
+  ]
+ },
+ {
+  "id": "educacao-fisica-bacharelado",
+  "nome": "Educação Física Bacharelado",
+  "url": "https://anchieta.br/graduacao/educacao-fisica-bacharelado/",
+  "area": "saude",
+  "codigo": "SRE",
+  "grau": "bacharelado",
+  "modalidades": [
+   "Presencial",
+   "Semipresencial"
+  ],
+  "aprende": [
+   "Anatomia e Fisiologia Aplicadas ao Exercício",
+   "Metodologia do Treinamento Físico",
+   "Atividade Física, Saúde e Qualidade de Vida"
+  ]
+ },
+ {
+  "id": "enfermagem",
+  "nome": "Enfermagem",
+  "url": "https://anchieta.br/graduacao/enfermagem/",
+  "area": "saude",
+  "codigo": "SIR",
+  "grau": "bacharelado",
+  "modalidades": [
+   "Presencial Integral",
+   "Presencial Intensivo"
+  ],
+  "aprende": [
+   "Anatomia, Fisiologia e Semiologia",
+   "Enfermagem em Clínica Médica e Cirúrgica",
+   "Enfermagem em Urgência e Emergência"
+  ]
+ },
+ {
+  "id": "estetica-e-cosmetica",
+  "nome": "Estética e Cosmética",
+  "url": "https://anchieta.br/graduacao/estetica-e-cosmetica/",
+  "area": "saude",
+  "codigo": "SRA",
+  "grau": "tecnólogo",
+  "modalidades": [
+   "Presencial",
+   "Semipresencial"
+  ],
+  "aprende": [
+   "Anatomia, Fisiologia e Envelhecimento Cutâneo",
+   "Tratamentos Faciais e Limpeza de Pele",
+   "Estética Corporal e Modelagem"
+  ]
+ },
+ {
+  "id": "farmacia",
+  "nome": "Farmácia",
+  "url": "https://anchieta.br/graduacao/farmacia/",
+  "area": "saude",
+  "codigo": "ICS",
+  "grau": "bacharelado",
+  "modalidades": [
+   "Presencial",
+   "Semipresencial"
+  ],
+  "aprende": [
+   "Farmacologia e Ação dos Medicamentos",
+   "Farmacotécnica e Manipulação de Formas Farmacêuticas",
+   "Análises Clínicas e Diagnóstico Laboratorial"
+  ]
+ },
+ {
+  "id": "fisioterapia",
+  "nome": "Fisioterapia",
+  "url": "https://anchieta.br/graduacao/fisioterapia/",
+  "area": "saude",
+  "codigo": "SRI",
+  "grau": "bacharelado",
+  "modalidades": [
+   "Presencial",
+   "Presencial Integral",
+   "Semipresencial"
+  ],
+  "aprende": [
+   "Fisiologia do Exercício e Cinesiologia",
+   "Avaliação Fisioterapêutica e Diagnóstico Funcional",
+   "Fisioterapia Traumato-Ortopédica"
+  ]
+ },
+ {
+  "id": "fonoaudiologia",
+  "nome": "Fonoaudiologia",
+  "url": "https://anchieta.br/graduacao/fonoaudiologia/",
+  "area": "saude",
+  "codigo": "SIA",
+  "grau": "bacharelado",
+  "modalidades": [
+   "Presencial",
+   "Semipresencial"
+  ],
+  "aprende": [
+   "Anatomia e Fisiologia da Audição e da Fala",
+   "Linguagem Oral, Escrita e Desenvolvimento Infantil",
+   "Motricidade Orofacial e Deglutição"
+  ]
+ },
+ {
+  "id": "medicina-veterinaria",
+  "nome": "Medicina Veterinária",
+  "url": "https://anchieta.br/graduacao/medicina-veterinaria/",
+  "area": "saude",
+  "codigo": "IRS",
+  "grau": "bacharelado",
+  "modalidades": [
+   "Presencial",
+   "Presencial Integral"
+  ],
+  "aprende": [
+   "Diagnóstico Clínico e Exames Veterinários",
+   "Doenças Infecciosas e Parasitárias em Animais",
+   "Medicina Preventiva e Saúde Pública Veterinária"
+  ]
+ },
+ {
+  "id": "nutricao",
+  "nome": "Nutrição",
+  "url": "https://anchieta.br/graduacao/nutricao/",
+  "area": "saude",
+  "codigo": "ISE",
+  "grau": "bacharelado",
+  "modalidades": [
+   "Presencial",
+   "Semipresencial"
+  ],
+  "aprende": [
+   "Metabolismo e Digestão dos Nutrientes",
+   "Avaliação Nutricional e Planejamento de Dietas",
+   "Nutrição e Saúde Pública"
+  ]
+ },
+ {
+  "id": "odontologia",
+  "nome": "Odontologia",
+  "url": "https://anchieta.br/graduacao/odontologia/",
+  "area": "saude",
+  "codigo": "IRS",
+  "grau": "bacharelado",
+  "modalidades": [
+   "Presencial"
+  ],
+  "aprende": [
+   "Diagnóstico Odontológico e Exames Clínicos",
+   "Prevenção e Promoção de Saúde Bucal",
+   "Restauradora e Estética Odontológica"
+  ]
+ },
+ {
+  "id": "oftalmica",
+  "nome": "Oftálmica",
+  "url": "https://anchieta.br/graduacao/oftalmica/",
+  "area": "saude",
+  "codigo": "RSC",
+  "grau": "tecnólogo",
+  "modalidades": [
+   "Semipresencial"
+  ],
+  "aprende": [
+   "Exames Oftalmológicos e Diagnóstico de Doenças Oculares",
+   "Doenças Comuns da Visão e Tratamentos",
+   "Cirurgia Oftálmica e Tecnologias Avançadas"
+  ]
+ },
+ {
+  "id": "podologia",
+  "nome": "Podologia",
+  "url": "https://anchieta.br/graduacao/podologia/",
+  "area": "saude",
+  "codigo": "SRI",
+  "grau": "tecnólogo",
+  "modalidades": [
+   "Semipresencial"
+  ],
+  "aprende": [
+   "Cuidados Preventivos e Higiene do Pé",
+   "Tratamento de Alterações nas Unhas dos Pés",
+   "Pés Diabéticos e Cuidados Especiais"
+  ]
+ },
+ {
+  "id": "psicologia",
+  "nome": "Psicologia",
+  "url": "https://anchieta.br/graduacao/psicologia/",
+  "area": "humanas",
+  "codigo": "SIA",
+  "grau": "bacharelado",
+  "modalidades": [
+   "Presencial",
+   "Presencial Integral",
+   "Presencial Intensivo"
+  ],
+  "aprende": [
+   "Desenvolvimento Humano em Todas as Fases da Vida",
+   "Personalidade, Comportamento e Teorias Contemporâneas",
+   "Saúde Mental e Psicopatologia"
+  ]
+ },
+ {
+  "id": "terapia-ocupacional",
+  "nome": "Terapia Ocupacional",
+  "url": "https://anchieta.br/graduacao/terapia-ocupacional/",
+  "area": "saude",
+  "codigo": "SRA",
+  "grau": "bacharelado",
+  "modalidades": [
+   "Presencial",
+   "Semipresencial"
+  ],
+  "aprende": [
+   "Desenvolvimento Humano e Desempenho Ocupacional",
+   "Avaliação Terapêutica e Planejamento de Intervenção",
+   "Terapia Ocupacional em Saúde Mental"
+  ]
+ },
+ {
+  "id": "agrocomputacao",
+  "nome": "Agrocomputação",
+  "url": "https://anchieta.br/graduacao/agrocomputacao/",
+  "area": "tecnologia",
+  "codigo": "RIC",
+  "grau": "tecnólogo",
+  "modalidades": [
+   "EAD"
+  ],
+  "aprende": [
+   "Agricultura de Precisão",
+   "Transformação Digital no Agro",
+   "Inteligência de Dados e Analytics"
+  ]
+ },
+ {
+  "id": "analise-e-desenvolvimento-de-sistemas",
+  "nome": "Análise e Desenvolvimento de Sistemas",
+  "url": "https://anchieta.br/graduacao/analise-e-desenvolvimento-de-sistemas/",
+  "area": "tecnologia",
+  "codigo": "ICR",
+  "grau": "tecnólogo",
+  "modalidades": [
+   "Presencial",
+   "Semipresencial",
+   "EAD",
+   "EAD Live"
+  ],
+  "aprende": [
+   "Lógica de Programação e Algoritmos",
+   "Programação Orientada a Objetos",
+   "Desenvolvimento Web Front-end"
+  ]
+ },
+ {
+  "id": "banco-de-dados",
+  "nome": "Banco de Dados",
+  "url": "https://anchieta.br/graduacao/banco-de-dados/",
+  "area": "tecnologia",
+  "codigo": "CIR",
+  "grau": "tecnólogo",
+  "modalidades": [
+   "Semipresencial"
+  ],
+  "aprende": [
+   "Modelagem de Dados e MER",
+   "Linguagem SQL – Consultas e Manipulação",
+   "Projeto e Administração de Banco de Dados"
+  ]
+ },
+ {
+  "id": "big-data-e-inteligencia-analitica-4-0",
+  "nome": "Big Data e Inteligência Analítica 4.0",
+  "url": "https://anchieta.br/graduacao/big-data-e-inteligencia-analitica-4-0/",
+  "area": "tecnologia",
+  "codigo": "ICE",
+  "grau": "tecnólogo",
+  "modalidades": [
+   "EAD"
+  ],
+  "aprende": [
+   "Arquiteturas e Tecnologias de Big Data",
+   "Coleta, Tratamento e Qualidade dos Dados",
+   "Estatística Aplicada e Análise Exploratória"
+  ]
+ },
+ {
+  "id": "ciencia-da-computacao",
+  "nome": "Ciência da Computação",
+  "url": "https://anchieta.br/graduacao/ciencia-da-computacao/",
+  "area": "tecnologia",
+  "codigo": "IRC",
+  "grau": "bacharelado",
+  "modalidades": [
+   "Presencial",
+   "Semipresencial",
+   "EAD"
+  ],
+  "aprende": [
+   "Algoritmos e Estruturas de Dados",
+   "Programação Imperativa e Orientada a Objetos",
+   "Sistemas Operacionais e Arquitetura de Computadores"
+  ]
+ },
+ {
+  "id": "ciencia-de-dados-e-ia",
+  "nome": "Ciência de Dados e IA",
+  "url": "https://anchieta.br/graduacao/ciencia-de-dados-e-ia/",
+  "area": "tecnologia",
+  "codigo": "ICR",
+  "grau": "bacharelado",
+  "modalidades": [
+   "EAD"
+  ],
+  "aprende": [
+   "Inteligência Artificial",
+   "Análise e Visualização de Dados",
+   "Machine Learning"
+  ]
+ },
+ {
+  "id": "desenvolvimento-mobile",
+  "nome": "Desenvolvimento Mobile",
+  "url": "https://anchieta.br/graduacao/desenvolvimento-mobile/",
+  "area": "tecnologia",
+  "codigo": "ICA",
+  "grau": "tecnólogo",
+  "modalidades": [
+   "EAD"
+  ],
+  "aprende": [
+   "Desenvolvimento para Android e iOS",
+   "UX/UI Design para Apps",
+   "Banco de Dados para Aplicativos"
+  ]
+ },
+ {
+  "id": "engenharia-da-computacao",
+  "nome": "Engenharia da Computação",
+  "url": "https://anchieta.br/graduacao/engenharia-da-computacao/",
+  "area": "tecnologia",
+  "codigo": "IRC",
+  "grau": "bacharelado",
+  "modalidades": [
+   "Semipresencial"
+  ],
+  "aprende": [
+   "Programação e Estruturas de Dados",
+   "Arquitetura de Computadores e Sistemas Embarcados",
+   "Sistemas Operacionais e Redes de Computadores"
+  ]
+ },
+ {
+  "id": "engenharia-de-software",
+  "nome": "Engenharia de Software",
+  "url": "https://anchieta.br/graduacao/engenharia-de-software/",
+  "area": "tecnologia",
+  "codigo": "ICR",
+  "grau": "bacharelado",
+  "modalidades": [
+   "Presencial",
+   "Semipresencial",
+   "EAD"
+  ],
+  "aprende": [
+   "Programação Front-end e Interfaces Web",
+   "Desenvolvimento Back-end e APIs",
+   "Banco de Dados e Persistência de Dados"
+  ]
+ },
+ {
+  "id": "engenharia-em-inteligencia-artificial",
+  "nome": "Engenharia em Inteligência Artificial",
+  "url": "https://anchieta.br/graduacao/engenharia-em-inteligencia-artificial/",
+  "area": "tecnologia",
+  "codigo": "IRC",
+  "grau": "bacharelado",
+  "modalidades": [
+   "Presencial"
+  ],
+  "aprende": [
+   "Machine Learning e Deep Learning",
+   "Ciência de Dados e Big Data",
+   "Programação e Desenvolvimento de Sistemas Inteligentes"
+  ]
+ },
+ {
+  "id": "gestao-da-tecnologia-da-informacao",
+  "nome": "Gestão da Tecnologia da Informação",
+  "url": "https://anchieta.br/graduacao/gestao-da-tecnologia-da-informacao/",
+  "area": "tecnologia",
+  "codigo": "ECI",
+  "grau": "tecnólogo",
+  "modalidades": [
+   "EAD"
+  ],
+  "aprende": [
+   "Planejamento Estratégico de TI",
+   "Gestão de Projetos de TI",
+   "Infraestrutura, Redes e Serviços de TI"
+  ]
+ },
+ {
+  "id": "inteligencia-artificial-e-automacao-inteligente",
+  "nome": "Inteligência Artificial e Automação Inteligente",
+  "url": "https://anchieta.br/graduacao/inteligencia-artificial-e-automacao-inteligente/",
+  "area": "tecnologia",
+  "codigo": "IRC",
+  "grau": "tecnólogo",
+  "modalidades": [
+   "Semipresencial",
+   "EAD"
+  ],
+  "aprende": [
+   "Aprendizado de Máquina e Modelos Preditivos",
+   "Redes Neurais Artificiais e Deep Learning",
+   "Automação Inteligente e Robótica"
+  ]
+ },
+ {
+  "id": "internet-das-coisas-iot",
+  "nome": "Internet das Coisas (IoT)",
+  "url": "https://anchieta.br/graduacao/internet-das-coisas-iot/",
+  "area": "tecnologia",
+  "codigo": "RIC",
+  "grau": "tecnólogo",
+  "modalidades": [
+   "EAD"
+  ],
+  "aprende": [
+   "Computação em Nuvem (Cloud Computing)",
+   "Infraestrutura de TI",
+   "Redes e Conectividade"
+  ]
+ },
+ {
+  "id": "jogos-digitais",
+  "nome": "Jogos Digitais",
+  "url": "https://anchieta.br/graduacao/jogos-digitais/",
+  "area": "tecnologia",
+  "codigo": "AIR",
+  "grau": "tecnólogo",
+  "modalidades": [
+   "EAD"
+  ],
+  "aprende": []
+ },
+ {
+  "id": "redes-de-telecomunicacoes",
+  "nome": "Redes de Telecomunicações",
+  "url": "https://anchieta.br/graduacao/redes-de-telecomunicacoes/",
+  "area": "tecnologia",
+  "codigo": "RIC",
+  "grau": "tecnólogo",
+  "modalidades": [
+   "Semipresencial"
+  ],
+  "aprende": [
+   "Redes de Computadores",
+   "Infraestrutura de Telecomunicações",
+   "Protocolos e Conectividade"
+  ]
+ },
+ {
+  "id": "seguranca-da-informacao",
+  "nome": "Segurança da Informação",
+  "url": "https://anchieta.br/graduacao/seguranca-da-informacao/",
+  "area": "tecnologia",
+  "codigo": "ICR",
+  "grau": "tecnólogo",
+  "modalidades": [
+   "EAD"
+  ],
+  "aprende": [
+   "Políticas, Normas e Governança de Segurança",
+   "Gestão de Riscos e Continuidade de Negócios",
+   "Controle de Acesso e Identidade"
+  ]
+ }
+]

@@ -8,7 +8,7 @@
  */
 import { audio } from '@/voz/audio'
 
-export type Efeito = 'porta' | 'passos' | 'bip' | 'rajada' | 'whoosh' | 'toque' | 'escolha' | 'revelar'
+export type Efeito = 'porta' | 'passos' | 'bip' | 'rajada' | 'whoosh' | 'toque' | 'escolha' | 'revelar' | 'luz'
 type Ambiente = 'exterior' | 'interior' | null
 
 const ARQUIVOS = {
@@ -360,6 +360,15 @@ export function criarSomAbertura() {
           tom(nota(81), 0.7, 0.06, 'sine', 0.08)
           tom(nota(86), 0.9, 0.04, 'sine', 0.16)
           break
+        case 'luz': {
+          // a sala acende: o clique do interruptor e um acorde morno que abre
+          const clique = b('clique')
+          if (clique) tocarBuffer(clique, efeitos!, 0.9)
+          tom(nota(62), 1.6, 0.05, 'sine', 0.06)
+          tom(nota(69), 1.8, 0.04, 'sine', 0.12)
+          tom(nota(74), 2, 0.03, 'sine', 0.2)
+          break
+        }
         case 'revelar':
           // impacto grave + brilho: o orbe aparece
           tom(nota(26), 1.6, 0.22, 'sine')

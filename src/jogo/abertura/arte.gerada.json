@@ -1,76 +1,411 @@
 {
- "quadros": {
-  "close": {
-   "w": 941,
-   "h": 1672,
-   "fonte": "docs/pesquisa/referencias-rota/abertura/quadros/00-lia-close.png",
-   "provisorio": false
+ "personagens": {
+  "lia": {
+   "planos": {
+    "close": {
+     "w": 941,
+     "h": 1672
+    },
+    "chegada": {
+     "w": 1024,
+     "h": 1536
+    },
+    "puxador": {
+     "w": 941,
+     "h": 1672
+    },
+    "escada": {
+     "w": 1024,
+     "h": 1536
+    },
+    "oficina": {
+     "w": 1024,
+     "h": 1536
+    }
+   },
+   "piscada": {
+    "base": {
+     "w": 941,
+     "h": 1672
+    },
+    "src": {
+     "meio": "/jogo/abertura/lia/olhos-meio.webp",
+     "fechado": "/jogo/abertura/lia/olhos-fechado.webp"
+    },
+    "regiao": {
+     "x": 151,
+     "y": 382,
+     "w": 667,
+     "h": 319
+    }
+   }
   },
-  "chegada": {
-   "w": 1024,
-   "h": 1536,
-   "fonte": "docs/pesquisa/referencias-rota/abertura/quadros/abandonado/01-chegada.png",
-   "provisorio": false
+  "caio": {
+   "planos": {
+    "close": {
+     "w": 941,
+     "h": 1672
+    },
+    "chegada": {
+     "w": 1024,
+     "h": 1536
+    },
+    "puxador": {
+     "w": 941,
+     "h": 1672
+    },
+    "escada": {
+     "w": 1024,
+     "h": 1536
+    },
+    "oficina": {
+     "w": 1024,
+     "h": 1536
+    }
+   },
+   "piscada": {
+    "base": {
+     "w": 941,
+     "h": 1672
+    },
+    "src": {
+     "meio": "/jogo/abertura/caio/olhos-meio.webp",
+     "fechado": "/jogo/abertura/caio/olhos-fechado.webp"
+    },
+    "regiao": {
+     "x": 210,
+     "y": 439,
+     "w": 565,
+     "h": 241
+    }
+   }
   },
-  "puxador": {
-   "w": 941,
-   "h": 1672,
-   "fonte": "docs/pesquisa/referencias-rota/abertura/quadros/abandonado/02-puxador.png",
-   "provisorio": false
-  },
-  "escada": {
-   "w": 1024,
-   "h": 1536,
-   "fonte": "docs/pesquisa/referencias-rota/abertura/quadros/abandonado/03-escada.png",
-   "provisorio": false
-  },
-  "oficina": {
-   "w": 1024,
-   "h": 1536,
-   "fonte": "docs/pesquisa/referencias-rota/abertura/quadros/abandonado/04-oficina.png",
-   "provisorio": false
-  },
+  "victor": {
+   "planos": {
+    "close": {
+     "w": 941,
+     "h": 1672
+    },
+    "chegada": {
+     "w": 1024,
+     "h": 1536
+    },
+    "puxador": {
+     "w": 941,
+     "h": 1672
+    },
+    "escada": {
+     "w": 1024,
+     "h": 1536
+    },
+    "oficina": {
+     "w": 1024,
+     "h": 1536
+    }
+   },
+   "piscada": {
+    "base": {
+     "w": 941,
+     "h": 1672
+    },
+    "src": {
+     "meio": "/jogo/abertura/victor/olhos-meio.webp",
+     "fechado": "/jogo/abertura/victor/olhos-fechado.webp"
+    },
+    "regiao": {
+     "x": 304,
+     "y": 379,
+     "w": 493,
+     "h": 215
+    }
+   }
+  }
+ },
+ "comuns": {
   "prototipo": {
    "w": 1024,
-   "h": 1536,
-   "fonte": "docs/pesquisa/referencias-rota/abertura/quadros/abandonado/05-prototipo-aceso.png",
-   "provisorio": false
+   "h": 1536
   },
   "escuta": {
    "w": 1024,
-   "h": 1536,
-   "fonte": "docs/pesquisa/referencias-rota/abertura/quadros/abandonado/06-escuta.png",
-   "provisorio": false
+   "h": 1536
   }
  },
- "boca": {
-  "base": {
-   "w": 941,
-   "h": 1672
+ "salas": {
+  "salas": {
+   "laboratorio": {
+    "abandonada": {
+     "w": 1024,
+     "h": 1536
+    },
+    "acesa": {
+     "w": 1024,
+     "h": 1536
+    },
+    "objetos": {
+     "d2-medir": {
+      "x": 0.212891,
+      "y": 0.490234
+     },
+     "d2-grafico": {
+      "x": 0.539062,
+      "y": 0.486979
+     },
+     "d2-ligar": {
+      "x": 0.852539,
+      "y": 0.507161
+     },
+     "sapo": {
+      "x": 0.90918,
+      "y": 0.648438
+     }
+    },
+    "provisoria": false
+   },
+   "atelie": {
+    "abandonada": {
+     "w": 1024,
+     "h": 1536
+    },
+    "acesa": {
+     "w": 1024,
+     "h": 1536
+    },
+    "objetos": {
+     "d3-bonito": {
+      "x": 0.206055,
+      "y": 0.449219
+     },
+     "d3-resistente": {
+      "x": 0.501953,
+      "y": 0.36849
+     },
+     "d3-tremula": {
+      "x": 0.810547,
+      "y": 0.447917
+     },
+     "sapo": {
+      "x": 0.892578,
+      "y": 0.73112
+     }
+    },
+    "provisoria": false
+   },
+   "auditorio": {
+    "abandonada": {
+     "w": 1024,
+     "h": 1536
+    },
+    "acesa": {
+     "w": 1024,
+     "h": 1536
+    },
+    "objetos": {
+     "d4-parcerias": {
+      "x": 0.270508,
+      "y": 0.413411
+     },
+     "d4-orcamento": {
+      "x": 0.488281,
+      "y": 0.421224
+     },
+     "d4-video": {
+      "x": 0.797852,
+      "y": 0.365885
+     },
+     "sapo": {
+      "x": 0.132812,
+      "y": 0.809245
+     }
+    },
+    "provisoria": false
+   },
+   "biblioteca": {
+    "abandonada": {
+     "w": 1024,
+     "h": 1536
+    },
+    "acesa": {
+     "w": 1024,
+     "h": 1536
+    },
+    "objetos": {
+     "d5-lei": {
+      "x": 0.1924,
+      "y": 0.5156
+     },
+     "d5-post": {
+      "x": 0.4971,
+      "y": 0.4202
+     },
+     "d5-permissao": {
+      "x": 0.8394,
+      "y": 0.4587
+     },
+     "sapo": {
+      "x": 0.0918,
+      "y": 0.7116
+     }
+    },
+    "provisoria": false
+   },
+   "enfermaria": {
+    "abandonada": {
+     "w": 1024,
+     "h": 1536
+    },
+    "acesa": {
+     "w": 1024,
+     "h": 1536
+    },
+    "objetos": {
+     "d6-cuidar": {
+      "x": 0.2256,
+      "y": 0.5312
+     },
+     "d6-samu": {
+      "x": 0.5034,
+      "y": 0.4622
+     },
+     "d6-causa": {
+      "x": 0.7974,
+      "y": 0.5013
+     },
+     "sapo": {
+      "x": 0.1377,
+      "y": 0.7373
+     }
+    },
+    "provisoria": false
+   },
+   "terraco": {
+    "abandonada": {
+     "w": 1024,
+     "h": 1536
+    },
+    "acesa": {
+     "w": 1024,
+     "h": 1536
+    },
+    "objetos": {
+     "d7-antenas": {
+      "x": 0.209,
+      "y": 0.4212
+     },
+     "d7-app": {
+      "x": 0.5244,
+      "y": 0.4626
+     },
+     "d7-voluntarios": {
+      "x": 0.8442,
+      "y": 0.4333
+     },
+     "sapo": {
+      "x": 0.1294,
+      "y": 0.721
+     }
+    },
+    "provisoria": false
+   },
+   "sala-de-aula": {
+    "abandonada": {
+     "w": 1024,
+     "h": 1536
+    },
+    "acesa": {
+     "w": 1024,
+     "h": 1536
+    },
+    "objetos": {
+     "d8-aula": {
+      "x": 0.1558,
+      "y": 0.3815
+     },
+     "d8-manual": {
+      "x": 0.5278,
+      "y": 0.4629
+     },
+     "d8-agentes": {
+      "x": 0.814,
+      "y": 0.5446
+     },
+     "sapo": {
+      "x": 0.124,
+      "y": 0.7025
+     }
+    },
+    "provisoria": false
+   }
   },
-  "formas": {
-   "fechada": "/jogo/abertura/lia/boca-fechada.webp",
-   "a": "/jogo/abertura/lia/boca-a.webp",
-   "e": "/jogo/abertura/lia/boca-e.webp",
-   "o": "/jogo/abertura/lia/boca-o.webp",
-   "f": "/jogo/abertura/lia/boca-f.webp",
-   "meia": "/jogo/abertura/lia/boca-meia.webp"
+  "mapa": {
+   "w": 1024,
+   "h": 1536,
+   "provisoria": false,
+   "salas": {
+    "oficina": {
+     "x": 0.506836,
+     "y": 0.766927,
+     "w": 0.415039,
+     "h": 0.175781
+    },
+    "laboratorio": {
+     "x": 0.074219,
+     "y": 0.620443,
+     "w": 0.419922,
+     "h": 0.134766
+    },
+    "atelie": {
+     "x": 0.506836,
+     "y": 0.620443,
+     "w": 0.415039,
+     "h": 0.134766
+    },
+    "auditorio": {
+     "x": 0.074219,
+     "y": 0.454427,
+     "w": 0.419922,
+     "h": 0.154948
+    },
+    "biblioteca": {
+     "x": 0.506836,
+     "y": 0.454427,
+     "w": 0.415039,
+     "h": 0.154948
+    },
+    "enfermaria": {
+     "x": 0.074219,
+     "y": 0.288411,
+     "w": 0.419922,
+     "h": 0.15625
+    },
+    "sala-de-aula": {
+     "x": 0.506836,
+     "y": 0.288411,
+     "w": 0.415039,
+     "h": 0.15625
+    },
+    "terraco": {
+     "x": 0.033203,
+     "y": 0.125,
+     "w": 0.917969,
+     "h": 0.163411
+    }
+   }
   },
-  "piscar": {
-   "meio": "/jogo/abertura/lia/olhos-meio.webp",
-   "fechado": "/jogo/abertura/lia/olhos-fechado.webp"
+  "mapa-aceso": {
+   "w": 1024,
+   "h": 1536,
+   "provisoria": false
   },
-  "boca": {
-   "x": 236,
-   "y": 595,
-   "w": 590,
-   "h": 470
+  "terraco-noite": {
+   "w": 1024,
+   "h": 1536,
+   "provisoria": false
   },
-  "olhos": {
-   "x": 151,
-   "y": 382,
-   "w": 667,
-   "h": 319
+  "predio-aceso": {
+   "w": 1024,
+   "h": 1536,
+   "provisoria": false
   }
  }
 }

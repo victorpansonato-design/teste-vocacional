@@ -8,7 +8,7 @@ Prévia direta: `http://localhost:5180/?rota&hq`. O fluxo completo começa em **
 
 | # | Plano | O que acontece | Som |
 |---|---|---|---|
-| 1 | Close da Lia | Sai do preto e a câmera se aproxima devagar. A Lia sussurra: “Esse lugar tá fechado há anos… Então por que a porta tá aberta?” A boca e as piscadas são animadas em código. | Ambiente externo e drone grave |
+| 1 | Close da Lia | Sai do preto e a câmera se aproxima devagar. O personagem sussurra: “Esse lugar tá fechado há anos… Então por que a porta tá aberta?” As piscadas são animadas em código. | Ambiente externo e drone grave |
 | 2 | Chegada | A câmera parte do rosto da Lia no quadro aberto e recua até mostrar o prédio inteiro. | Rajada de vento |
 | 3 | Porta | Toque em **Entrar**. A câmera vai até a porta e entra no close do puxador. | Whoosh |
 | 4 | Puxador | Toque em **Abrir**. A porta range, a câmera acompanha a abertura e atravessa a fresta até a escada. | Rangido com eco e ambiente interno |
@@ -20,8 +20,9 @@ Prévia direta: `http://localhost:5180/?rota&hq`. O fluxo completo começa em **
 | 10 | Reação | A câmera vai até a bancada escolhida e o inserto correspondente. O guia reage. Depois aparece **Continua…**. | |
 
 - **Câmera:** cada quadro é a arte original, inteira. Só a câmera enquadra, aproxima e funde (`camera.ts`), e os pontos de toque ficam presos à arte.
-- **Boca:** as 6 formas e as 2 piscadas ficam em `personagens/lia/boca`. Os recortes são feitos por `scripts/preparar-arte-abertura.py`, e a sincronia vem do instante de cada letra devolvido pela HeyGen (`visemas.ts`).
-- **Vozes:** a voz da Lia é Warm Brazilian Sophie. O guia usa Nina ou Theo, conforme a escolha da pessoa. As falas são geradas por `scripts/gerar-audios-jogo.mjs`.
+- **Personagens:** a mesma cena serve para Lia, Caio e Victor. Os quadros de cada um ficam em `quadros/abandonado` (Lia) e `quadros/<nome>`, e os insertos são comuns. `scripts/preparar-arte-abertura.py` só inclui um personagem quando todos os quadros dele existem. Prévia: `?rota&hq=caio`.
+- **Piscada:** os recortes dos olhos do close vêm de `olhos-meio.png` e `olhos-fechados.png` com `regioes.json`. A animação da boca foi testada e retirada.
+- **Vozes:** Lia usa Warm Brazilian Sophie, Caio usa Lucas - Bright & Energetic e Victor usa Rafael. As três são públicas da HeyGen e estão em `scripts/vozes.json`. O guia usa Nina ou Theo, conforme a escolha da pessoa. As falas são geradas por `scripts/gerar-audios-jogo.mjs`.
 - **Sons:** são gravações da BigSoundBank (CC0), listadas em `public/jogo/som/creditos.json`. A trilha de suspense é sintetizada.
 - **Fotos das escolhas:** vêm da Pexels (licença Pexels), [6754837](https://www.pexels.com/photo/a-person-holding-a-soldering-gun-6754837/) e [6712712](https://www.pexels.com/photo/woman-taking-notes-during-interview-6712712/).
 

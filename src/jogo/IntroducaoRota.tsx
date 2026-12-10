@@ -284,7 +284,7 @@ export function IntroducaoRota({ guia, origem, aoAvancar, aoSair, voltar = false
    */
   const falarTudo = async (minha: number) => {
     const f = await Promise.race([falaRef.current ?? Promise.resolve(null), new Promise<null>((ok) => setTimeout(() => ok(null), ESPERA_AUDIO))])
-    if (sessao.current !== minha || !f || f.legenda !== TEXTO) return false
+    if (sessao.current !== minha || !f?.url || f.legenda !== TEXTO) return false
     const buf = await Promise.race([audio.carregar(f.url), new Promise<null>((ok) => setTimeout(() => ok(null), ESPERA_AUDIO))])
     if (sessao.current !== minha || !buf) return false
     usouAudio.current = true
@@ -343,7 +343,7 @@ export function IntroducaoRota({ guia, origem, aoAvancar, aoSair, voltar = false
     const p = audioSuportado ? localizarTrecho(guia) : Promise.resolve(null)
     trechoRef.current = p
     falaRef.current = audioSuportado ? prepararFala('guia.introducao', guia) : Promise.resolve(null)
-    void falaRef.current.then((f) => { if (f) void (audio.contexto ? audio.carregar(f.url) : audio.preCarregar(f.url)) })
+    void falaRef.current.then((f) => { if (f?.url) void (audio.contexto ? audio.carregar(f.url) : audio.preCarregar(f.url)) })
     // com o áudio já criado (vindo da conversa), deixa o recorte pronto; senão só baixa o arquivo
     void p.then((t) => { if (t) void (audio.contexto ? recortar(t) : audio.preCarregar(t.url)) })
     if (!voltar) void apresentar()

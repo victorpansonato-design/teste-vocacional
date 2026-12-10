@@ -10,7 +10,7 @@
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs'
-import { FALAS_ABERTURA, legenda, vozesDa } from '../src/jogo/abertura/falas.ts'
+import { FALAS, legenda, vozesDa } from '../src/jogo/abertura/falas.ts'
 import { paraFala } from '../src/conversa/fala.ts'
 
 if (existsSync('.env.local')) process.loadEnvFile('.env.local')
@@ -50,10 +50,11 @@ async function tts(texto, voz, variante) {
 }
 
 let geradas = 0
-for (const [chave, fala] of Object.entries(FALAS_ABERTURA)) {
+for (const [chave, fala] of Object.entries(FALAS)) {
   for (const nomeVoz of vozesDa(chave)) {
     const voz = vozes[nomeVoz]
-    if (!voz) throw new Error(`voz ${nomeVoz} não está em scripts/vozes.json`)
+    // personagem ainda sem voz escolhida: fica sem gravação (o jogo mostra a legenda no ritmo da fala)
+    if (!voz) { console.log(`[${nomeVoz}] sem voz em scripts/vozes.json: ${chave} pulada`); continue }
     const pasta = `public/audio/abertura/${nomeVoz}`
     mkdirSync(pasta, { recursive: true })
     const caminho = `${pasta}/manifest.json`

@@ -1,9 +1,10 @@
 /**
- * Abertura da HQ: do "Começar o jogo" até a primeira decisão, com a Lia.
+ * Abertura da HQ: do "Começar o jogo" até a primeira decisão, com o personagem escolhido
+ * (Lia, Caio ou Victor: mesmo roteiro, mesma câmera, arte e voz de cada um).
  *
- *   close (Lia fala) → a câmera recua e revela o prédio → toque na porta → puxador → toque, a porta
- *   range e a câmera atravessa a fresta → escada (Lia fala) → toque, a câmera sobe até a oficina →
- *   Lia fala → inserto do protótipo aceso → o orbe do guia aparece ("fui eu") → desafio e escolha
+ *   close (personagem fala) → a câmera recua e revela o prédio → toque na porta → puxador → toque, a
+ *   porta range e a câmera atravessa a fresta → escada (fala) → toque, a câmera sobe até a oficina →
+ *   fala → inserto do protótipo aceso → o orbe do guia aparece ("fui eu") → desafio e escolha
  *   (fotos reais ou as próprias bancadas) → reação do guia → continua…
  *
  * Princípios:
@@ -11,44 +12,56 @@
  *    fundem; os pontos clicáveis são botões presos à arte (andam junto com a câmera).
  *  - Nada "teleporta": cada troca de plano é um movimento de câmera que entra no próximo quadro
  *    (aproxima até a porta, atravessa a fresta, sobe a escada), como andar no Street View.
- *  - As falas são gravadas (falas.ts). A legenda e a boca da Lia andam pelo instante de cada letra.
+ *  - As falas são gravadas (falas.ts). A legenda anda pelo instante de cada letra; o close pisca.
  *    Sem áudio (aparelho sem Web Audio, mudo), tudo roda pelo mesmo relógio, em silêncio.
  *  - Um único roteiro assíncrono; trocar de sessão (sair, rever) cancela tudo o que estava agendado.
  */
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useReducedMotion } from 'motion/react'
-import { ArrowRight, RotateCcw, Volume2, VolumeX } from 'lucide-react'
+import { ArrowRight, Volume2, VolumeX } from 'lucide-react'
 import { Orbe, type EstadoOrbe } from '@/components/orbe/Orbe'
 import { GUIAS, type GuiaId } from '@/conversa/roteiro'
 import { audio, audioSuportado } from '@/voz/audio'
-import { opcoesAtividade, type Atividade } from '../conteudo'
-import arteGerada from './arte.gerada.json'
-import { BocaLia, type ArteBoca, type ControleBoca } from './BocaLia'
+import type { Atividade } from '../conteudo'
+import { DECISOES, type Decisao } from '../teste/decisoes'
+import type { Respostas } from '../teste/diagnostico'
+import creditosFotos from '../../../public/jogo/escolhas/creditos.json'
+import { Escolhas, type OpcaoCartao } from './Escolhas'
+import { Final } from '../final/Final'
+import { Piscada } from './Piscada'
+import type { PersonagemId } from '../EscolhaPersonagem'
 import { curvas, misturar, transformar, type Camera, type Curva } from './camera'
-import { ARTES, CENA, type Alvo, type PlanoId } from './cenas'
+import { artesDe, CENA, NOMES, objetosDa, piscadaDe, salasNoMapa, type Alvo, type PlanoId, type SalaDaJornada } from './cenas'
 import { type ChaveFalaAbertura } from './falas'
 import { ditosAte, manifesto, prepararFala } from './falasGravadas'
 import { criarSomAbertura } from './somAbertura'
 import './hq-abertura.css'
 
-type Props = { guia: GuiaId; mudoInicial: boolean; aoSair: () => void }
+type Props = { guia: GuiaId; personagem: PersonagemId; mudoInicial: boolean; aoSair: () => void }
 
-const ARTE_BOCA = (arteGerada.boca ?? null) as ArteBoca | null
 
 const ESCOLHAS: { id: Atividade; rotulo: string; foto: string; alt: string; alvo: Alvo; insert: 'prototipo' | 'escuta' }[] = [
   { id: 'prototipo', rotulo: 'Montar e testar', foto: '/jogo/escolhas/montar-testar.webp', alt: 'Mão segurando um ferro de solda sobre uma placa de circuito.', alvo: CENA.oficina.alvoPrototipo, insert: 'prototipo' },
   { id: 'pessoas', rotulo: 'Ouvir quem vai usar', foto: '/jogo/escolhas/ouvir.webp', alt: 'Uma pessoa anota enquanto conversa com outra, sentadas frente a frente.', alvo: CENA.oficina.alvoEscuta, insert: 'escuta' },
 ]
 
+/** Descrição de cada foto (alt), dos créditos das fotos das escolhas. */
+const ALT: Record<string, string> = Object.fromEntries((creditosFotos as { id: string; descricao: string }[]).map((c) => [c.id, c.descricao]))
+const cartoes = (d: Decisao): OpcaoCartao[] => d.opcoes.map((o) => ({ id: o.id, rotulo: o.rotulo, foto: o.foto, alt: ALT[o.id] ?? o.rotulo }))
+const centro = (r?: { x: number; y: number; w: number; h: number }) => (r ? { x: r.x + r.w / 2, y: r.y + r.h / 2 } : { x: 0.5, y: 0.5 })
+
 class Cancelado extends Error {}
 
 // ───────────── componente ─────────────
 
-type FalaNaTela = { quem: 'lia' | 'guia'; texto: string; n: number }
+type FalaNaTela = { quem: 'avatar' | 'guia'; texto: string; n: number }
 
-export function HqAbertura({ guia, mudoInicial, aoSair }: Props) {
+export function HqAbertura({ guia, personagem, mudoInicial, aoSair }: Props) {
   const reduzir = useReducedMotion() ?? false
   const { nome: nomeGuia, cor } = GUIAS[guia]
+  const nome = NOMES[personagem]
+  const [ARTES] = useState(() => artesDe(personagem))
+  const piscada = piscadaDe(personagem)
   const [som] = useState(criarSomAbertura)
   const [mudo, setMudo] = useState(mudoInicial)
   const mudoRef = useRef(mudoInicial)
@@ -58,11 +71,17 @@ export function HqAbertura({ guia, mudoInicial, aoSair }: Props) {
   const [alvos, setAlvos] = useState<Alvo[]>([])
   const [guiaNaTela, setGuiaNaTela] = useState(false)
   const [estadoOrbe, setEstadoOrbe] = useState<EstadoOrbe>('ocioso')
-  const [escolhas, setEscolhas] = useState(false)
-  const [escolhida, setEscolhida] = useState<Atividade | null>(null)
+  // escolha em andamento: cartões com fotos + objetos tocáveis na arte
+  const [escolha, setEscolha] = useState<{ titulo: string; opcoes: OpcaoCartao[]; maximo: number } | null>(null)
+  const [marcadas, setMarcadas] = useState<string[]>([])
+  const [concluida, setConcluida] = useState(false)
+  // salas acesas (progresso e mapa), passagem pelo batente, resultado
+  const [acesas, setAcesas] = useState<string[]>([])
+  const [jornada, setJornada] = useState(false)
+  const [batente, setBatente] = useState(0)
+  const [resultado, setResultado] = useState<Respostas | null>(null)
   const [faixas, setFaixas] = useState(true)
   const [ledAceso, setLedAceso] = useState(false)
-  const [fim, setFim] = useState(false)
   const [rodada, setRodada] = useState(0)
 
   const palco = useRef<HTMLDivElement>(null)
@@ -71,10 +90,10 @@ export function HqAbertura({ guia, mudoInicial, aoSair }: Props) {
   const camadas = useRef(new Map<PlanoId, HTMLDivElement>())
   const cameras = useRef(new Map<PlanoId, Camera>())
   const montados = useRef(new Map<PlanoId, () => void>())
-  const boca = useRef<ControleBoca>({ quadros: [], ms: -1, ativo: false })
   const sessao = useRef(0)
   const aoTocarAlvo = useRef<((a: Alvo) => void) | null>(null)
-  const aoEscolher = useRef<((a: Atividade) => void) | null>(null)
+  const aoTocarOpcao = useRef<((id: string) => void) | null>(null)
+  const aoConfirmar = useRef<(() => void) | null>(null)
 
   // ── câmera ──
   const aplicar = useCallback((id: PlanoId) => {
@@ -174,8 +193,9 @@ export function HqAbertura({ guia, mudoInicial, aoSair }: Props) {
     const sair = (id: PlanoId) => { setPlanos((p) => p.filter((x) => x !== id)); cameras.current.delete(id) }
 
     /** Fala gravada; a legenda anda pelo instante de cada letra. */
-    const falar = async (chave: ChaveFalaAbertura, quem: 'lia' | 'guia') => {
-      const f = await prepararFala(chave, quem === 'lia' ? 'lia' : guia)
+    /** `manter`: a pergunta fica no balão até a escolha (quem se distrai não perde o que responder). */
+    const falar = async (chave: ChaveFalaAbertura, quem: 'avatar' | 'guia', manter = false) => {
+      const f = await prepararFala(chave, quem === 'avatar' ? personagem : guia)
       ctx.checar()
       if (!f) return
       setFala({ quem, texto: f.legenda, n: 0 })
@@ -187,11 +207,11 @@ export function HqAbertura({ guia, mudoInicial, aoSair }: Props) {
         setFala((x) => (x && x.n !== n ? { ...x, n } : x))
       }
       let tocou = false
-      if (audioSuportado && !mudoRef.current && audio.contexto?.state === 'running') {
+      if (f.url && audioSuportado && !mudoRef.current && audio.contexto?.state === 'running') {
         tocou = await audio.tocar(f.url, (_p, ms) => atualizar(ms))
       }
       if (!tocou) {
-        // sem som: mesmo relógio, em silêncio (legenda e boca no ritmo da voz gravada)
+        // sem som: mesmo relógio, em silêncio (legenda no ritmo da voz gravada)
         await tempo(f.duracao, (t) => { audio.simulado = t < 1 ? 0.35 + 0.25 * Math.sin(t * 60) : 0; atualizar(t * f.duracao) }, true)
         audio.simulado = 0
       }
@@ -199,7 +219,8 @@ export function HqAbertura({ guia, mudoInicial, aoSair }: Props) {
       setFala((x) => (x ? { ...x, n: x.texto.length } : x))
       som.abaixar(false)
       if (quem === 'guia') setEstadoOrbe('ocioso')
-      await esperar(quem === 'lia' ? 650 : 450)
+      if (manter) return
+      await esperar(quem === 'avatar' ? 650 : 450)
       setFala(null)
     }
 
@@ -208,25 +229,181 @@ export function HqAbertura({ guia, mudoInicial, aoSair }: Props) {
       aoTocarAlvo.current = (a) => { aoTocarAlvo.current = null; setAlvos([]); som.tocar('toque'); ok(a) }
     })
 
+    /** Baixa a imagem de um plano (e as fotos de uma decisão) antes de precisar dela. */
+    const baixar = (id: PlanoId) => { const i = new Image(); i.src = ARTES[id].src }
+    const baixarFotos = (d?: Decisao) => { for (const o of d?.opcoes ?? []) { const i = new Image(); i.src = o.foto } }
+
+    /** Uma decisão: cartões com fotos e, se houver, os objetos da cena. Devolve os ids escolhidos. */
+    const escolher = (d: Decisao, objetos: Alvo[]) => new Promise<string[]>((ok) => {
+      const maximo = d.escolhas ?? 1
+      let marcadasAgora: string[] = []
+      const concluir = (ids: string[]) => {
+        aoTocarOpcao.current = null
+        aoTocarAlvo.current = null
+        aoConfirmar.current = null
+        setMarcadas(ids)
+        setConcluida(true)
+        setAlvos([])
+        setFala(null)
+        som.tocar('escolha')
+        ok(ids)
+      }
+      setMarcadas([])
+      setConcluida(false)
+      if (maximo > 1) setFala(null) // na grade, a pergunta fica escrita sobre as fotos
+      setEscolha({ titulo: d.titulo ?? d.pergunta, opcoes: cartoes(d), maximo })
+      setAlvos(objetos)
+      aoTocarAlvo.current = (a) => { if (a.opcao) concluir([a.opcao]) }
+      aoTocarOpcao.current = (id) => {
+        if (maximo === 1) { concluir([id]); return }
+        som.tocar('toque')
+        marcadasAgora = marcadasAgora.includes(id) ? marcadasAgora.filter((x) => x !== id) : [...marcadasAgora, id].slice(-maximo)
+        setMarcadas(marcadasAgora)
+      }
+      aoConfirmar.current = () => { if (marcadasAgora.length) concluir(marcadasAgora) }
+    })
+
+    /**
+     * Passagem entre duas salas pelo batente (referência: INK Studio, Occult Office e The Messenger Boy):
+     * a câmera avança, um batente escuro atravessa a tela e, quando cobre tudo, o quadro troca por trás.
+     */
+    const passagem = async (de: PlanoId, para: PlanoId, chegada: Camera, rumo: Camera) => {
+      som.tocar('whoosh')
+      void mover(de, rumo, 950, 'entrada')
+      setBatente((n) => n + 1)
+      await esperar(reduzir ? 0 : 470)
+      await entrar(para, { ...chegada, z: chegada.z * 1.22 }, 1)
+      sair(de)
+      await mover(para, chegada, 1000, 'suave')
+    }
+
+    /** As decisões 2 a 9 e o resultado. */
+    async function percorrerPredio(respostas: Respostas, saida: PlanoId) {
+      const mapa = salasNoMapa()
+      baixar('mapa'); baixar('mapa-aceso')
+      const primeira = DECISOES[1].sala as SalaDaJornada
+      baixar(`sala:${primeira}`); baixar(`acesa:${primeira}`); baixarFotos(DECISOES[1])
+      setJornada(true)
+      setAcesas(['oficina'])
+      // o mapa do prédio: a oficina já acesa; o guia apresenta a Dona Cida
+      await entrar('mapa', { ...centro(mapa.oficina), z: 2.6 })
+      som.tocar('rajada')
+      void opacidade(saida, 0, 800)
+      await opacidade('mapa', 1, 800)
+      sair(saida)
+      sair('oficina')
+      void som.zumbido(false)
+      const apresentacao = falar('guia.predio', 'guia')
+      await mover('mapa', { x: 0.5, y: 0.5, z: 1 }, 3400, 'cinema')
+      await apresentacao
+
+      let atual: PlanoId = 'mapa'
+      for (const d of DECISOES.slice(1, 8)) {
+        const sala = d.sala as SalaDaJornada
+        const abandonada = `sala:${sala}` as const
+        const acesa = `acesa:${sala}` as const
+        const chegada = { x: 0.5, y: 0.5, z: 1 }
+        // a próxima sala já vai baixando enquanto esta acontece
+        const seguinte = DECISOES[DECISOES.indexOf(d) + 1]
+        if (seguinte && seguinte.sala !== 'janela') { baixar(`sala:${seguinte.sala as SalaDaJornada}`); baixar(`acesa:${seguinte.sala as SalaDaJornada}`) }
+        else { baixar('terraco-noite'); baixar('predio-aceso') }
+        baixarFotos(seguinte)
+        void som.ambiente(sala === 'terraco' ? 'exterior' : 'interior', 1.4)
+        setFaixas(true)
+        if (atual === 'mapa') {
+          // mergulho no mapa até a sala
+          som.tocar('whoosh')
+          const ida = mover('mapa', { ...centro(mapa[sala]), z: 3.2 }, 1150, 'entrada')
+          await esperar(reduzir ? 0 : 680)
+          await entrar(abandonada, { ...chegada, z: 1.4 })
+          void opacidade(abandonada, 1, 470)
+          await ida
+          sair('mapa')
+          await mover(abandonada, chegada, 1200, 'suave')
+        } else {
+          await passagem(atual, abandonada, chegada, { ...(cameras.current.get(atual) ?? chegada), x: 0.86, z: 1.7 })
+        }
+        som.intensidade(0.35 + 0.05 * DECISOES.indexOf(d))
+        setFaixas(false)
+        await falar(`d.${d.id}.pergunta`, 'guia', true)
+
+        const objetos = objetosDa(sala, d.opcoes.map((o) => o.id))
+        const [id] = await escolher(d, d.opcoes.map((o) => ({ plano: abandonada, ...objetos[o.id], rotulo: o.rotulo, dica: '', opcao: o.id })))
+        respostas[d.id] = [id]
+        await esperar(550)
+        setEscolha(null)
+        setFaixas(true)
+        // a sala acende: mesma composição, luz e vida; a câmera vai até o objeto escolhido
+        const foco = { ...objetos[id], z: 1.3 }
+        await entrar(acesa, cameras.current.get(abandonada) ?? chegada)
+        som.tocar('luz')
+        void mover(abandonada, foco, 1700, 'cinema')
+        void mover(acesa, foco, 1700, 'cinema')
+        await opacidade(acesa, 1, 950)
+        sair(abandonada)
+        setAcesas((a) => [...a, sala])
+        await falar(`o.${id}.reacao`, 'guia')
+        atual = acesa
+      }
+
+      // o prédio inteiro aceso
+      await entrar('mapa', { x: 0.5, y: 0.5, z: 1.5 })
+      som.tocar('revelar')
+      som.intensidade(0.8)
+      void opacidade(atual, 0, 700)
+      await opacidade('mapa', 1, 700)
+      sair(atual)
+      await mover('mapa', { x: 0.5, y: 0.5, z: 1 }, 2200, 'cinema')
+
+      // a última: no terraço, à noite
+      const janela = DECISOES[8]
+      void som.ambiente('exterior', 1.6)
+      await entrar('terraco-noite', { x: 0.5, y: 0.45, z: 1.25 })
+      void opacidade('mapa', 0, 900)
+      await opacidade('terraco-noite', 1, 900)
+      sair('mapa')
+      void mover('terraco-noite', { x: 0.5, y: 0.5, z: 1.05 }, 9000, 'linear')
+      setFaixas(false)
+      await falar(`d.${janela.id}.pergunta`, 'guia', true)
+      respostas[janela.id] = await escolher(janela, [])
+      await esperar(500)
+      setEscolha(null)
+
+      // fecho: o prédio aceso por fora e o resultado
+      setFaixas(true)
+      await entrar('predio-aceso', { x: 0.5, y: 0.5, z: 1.3 })
+      void opacidade('terraco-noite', 0, 1100)
+      await opacidade('predio-aceso', 1, 1100)
+      sair('terraco-noite')
+      void mover('predio-aceso', { x: 0.5, y: 0.5, z: 1 }, 6000, 'cinema')
+      await falar('guia.final', 'guia')
+      await falar('guia.resultado', 'guia')
+      setFaixas(false)
+      som.intensidade(0.3)
+      await escurecer(0.55, 900)
+      setResultado({ ...respostas })
+    }
+
     async function roteiro() {
       void som.precarregar()
       // deixa as falas e os quadros prontos para não haver espera no meio da cena
-      for (const id of Object.keys(ARTES) as PlanoId[]) { const i = new Image(); i.src = ARTES[id].src }
-      for (const v of ['lia', guia]) void manifesto(v).then((m) => { if (m) for (const it of Object.values(m)) void audio.carregar(`/audio/abertura/${v}/${it.arquivo}`) })
+      // só a abertura agora; as salas do prédio são baixadas uma à frente, durante a jornada
+      for (const id of Object.keys(ARTES) as PlanoId[]) if (!/^(sala:|acesa:|mapa|terraco-noite|predio-aceso)/.test(id)) baixar(id)
+      for (const v of [personagem, guia]) void manifesto(v).then((m) => { if (m) for (const it of Object.values(m)) void audio.carregar(`/audio/abertura/${v}/${it.arquivo}`) })
       setFaixas(true)
       if (negro.current) negro.current.style.opacity = '1'
       som.iniciar()
       void som.ambiente('exterior')
       som.intensidade(0.15)
 
-      // 1. close: a Lia olha para a gente e desconfia
+      // 1. close: o personagem olha para a gente e desconfia
       await entrar('close', CENA.close.inicio, 1)
       await escurecer(0, 1100)
       void mover('close', CENA.close.fim, 11000, 'linear')
       await esperar(500)
-      await falar('lia.close', 'lia')
+      await falar('avatar.close', 'avatar')
 
-      // 2. o plano abre: do rosto da Lia para o prédio abandonado
+      // 2. o plano abre: do rosto do personagem para o prédio abandonado
       await entrar('chegada', CENA.chegada.rosto)
       som.tocar('rajada')
       void mover('close', { ...CENA.close.fim, z: 1.32 }, 900, 'entrada')
@@ -265,8 +442,8 @@ export function HqAbertura({ guia, mudoInicial, aoSair }: Props) {
       sair('puxador')
       await mover('escada', CENA.escada.geral, 1500, 'suave')
 
-      // 5. a escada: a Lia vê a luz lá em cima
-      await falar('lia.escada', 'lia')
+      // 5. a escada: a luz lá em cima
+      await falar('avatar.escada', 'avatar')
       setFaixas(false)
       await tocarAlvo([CENA.escada.porta])
       setFaixas(true)
@@ -284,7 +461,7 @@ export function HqAbertura({ guia, mudoInicial, aoSair }: Props) {
       // 6. a oficina: alguém esteve aqui
       void mover('oficina', CENA.oficina.observa, 5200, 'linear')
       await esperar(300)
-      await falar('lia.oficina', 'lia')
+      await falar('avatar.oficina', 'avatar')
 
       // 7. inserto: o protótipo está ligado
       await entrar('prototipo', CENA.prototipo.inicio)
@@ -307,21 +484,16 @@ export function HqAbertura({ guia, mudoInicial, aoSair }: Props) {
       await esperar(900)
       await falar('guia.surge', 'guia')
       setFaixas(false)
-      await falar('guia.desafio', 'guia')
+      await falar('guia.desafio', 'guia', true)
 
       // 9. a escolha: nas fotos ou nas próprias bancadas
-      setEscolhas(true)
-      const escolha = await new Promise<Atividade>((ok) => {
-        setAlvos([CENA.oficina.alvoPrototipo, CENA.oficina.alvoEscuta])
-        const pronto = (a: Atividade) => { aoEscolher.current = null; aoTocarAlvo.current = null; setAlvos([]); ok(a) }
-        aoEscolher.current = pronto
-        aoTocarAlvo.current = (a) => pronto(a === CENA.oficina.alvoPrototipo ? 'prototipo' : 'pessoas')
-      })
+      const [escolha] = (await escolher(DECISOES[0], [
+        { ...CENA.oficina.alvoPrototipo, opcao: 'prototipo' },
+        { ...CENA.oficina.alvoEscuta, opcao: 'pessoas' },
+      ])) as Atividade[]
       ctx.checar()
-      som.tocar('escolha')
-      setEscolhida(escolha)
       await esperar(650)
-      setEscolhas(false)
+      setEscolha(null)
       setFaixas(true)
       const op = ESCOLHAS.find((e) => e.id === escolha)!
       await mover('oficina', escolha === 'prototipo' ? CENA.oficina.bancadaPrototipo : CENA.oficina.bancadaEscuta, 1100, 'cinema')
@@ -332,11 +504,9 @@ export function HqAbertura({ guia, mudoInicial, aoSair }: Props) {
       await esperar(500)
       await falar(escolha === 'prototipo' ? 'guia.reacao.prototipo' : 'guia.reacao.pessoas', 'guia')
 
-      // 10. continua…
-      await esperar(400)
-      som.intensidade(0.2)
-      await escurecer(0.82, 1200)
-      setFim(true)
+      // 10. o prédio: as próximas decisões e o resultado
+      await esperar(300)
+      await percorrerPredio({ oficina: [escolha] }, op.insert)
     }
 
     roteiro().catch((e) => { if (!(e instanceof Cancelado)) console.error('[hq]', e) })
@@ -365,33 +535,51 @@ export function HqAbertura({ guia, mudoInicial, aoSair }: Props) {
   }
 
   function rever() {
-    setFim(false); setEscolhida(null); setEscolhas(false); setGuiaNaTela(false); setFala(null); setAlvos([]); setLedAceso(false)
+    setResultado(null); setEscolha(null); setMarcadas([]); setConcluida(false); setAcesas([]); setJornada(false)
+    setGuiaNaTela(false); setFala(null); setAlvos([]); setLedAceso(false)
     setPlanos([])
     cameras.current.clear()
     setRodada((r) => r + 1)
   }
 
-  const legendaLia = fala?.quem === 'lia' ? fala : null
+  /**
+   * Ponto de toque dentro da área visível: objetos perto da borda da arte ficam fora da tela no
+   * celular (a arte cobre a tela e as laterais são cortadas); o anel encosta na borda, sem sumir.
+   */
+  function visivel(id: PlanoId, a: Alvo) {
+    const cam = cameras.current.get(id)
+    if (!cam) return a
+    const { caixa, tx, ty, z } = transformar(cam, ARTES[id], tela.current)
+    const m = 40 // px de folga da borda (o anel tem 64 px)
+    const x0 = (m - tx) / (caixa.w * z)
+    const x1 = (tela.current.w - m - tx) / (caixa.w * z)
+    const y0 = (m + 70 - ty) / (caixa.h * z)
+    const y1 = (tela.current.h - m - ty) / (caixa.h * z)
+    return { x: Math.min(x1, Math.max(x0, a.x)), y: Math.min(y1, Math.max(y0, a.y)) }
+  }
+
+  const legendaAvatar = fala?.quem === 'avatar' ? fala : null
   const balaoGuia = fala?.quem === 'guia' ? fala : null
 
   return (
-    <main className="hq" data-faixas={faixas} data-reduzir={reduzir}>
+    <main className="hq" data-faixas={faixas} data-reduzir={reduzir} data-grade={!!escolha && escolha.maximo > 1}>
       <h1 className="sr-only">Teste vocacional: abertura</h1>
       <div className="hq-palco" ref={palco}>
         {planos.map((id) => (
           <div key={id} className="hq-plano" data-plano={id} ref={registrar(id)}>
             <img src={ARTES[id].src} alt="" width={ARTES[id].w} height={ARTES[id].h} draggable={false} decoding="async" />
-            {id === 'close' && ARTE_BOCA && <BocaLia arte={ARTE_BOCA} controle={boca} falar={false} />}
+            {id === 'close' && piscada && <Piscada arte={piscada} />}
+            {id === 'mapa' && <LuzesDoMapa acesas={acesas} src={ARTES['mapa-aceso'].src} />}
             {id === 'prototipo' && CENA.prototipo.led && (
               <span className="hq-led" data-aceso={ledAceso} style={{ left: `${CENA.prototipo.led.x * 100}%`, top: `${CENA.prototipo.led.y * 100}%` }} />
             )}
             {alvos.filter((a) => a.plano === id).map((a) => (
               <button
-                key={a.rotulo}
+                key={a.opcao ?? a.rotulo}
                 type="button"
                 className="hq-alvo"
                 data-lado={a.x > 0.6 ? 'esquerda' : 'direita'}
-                style={{ left: `${a.x * 100}%`, top: `${a.y * 100}%` }}
+                style={(() => { const v = visivel(id, a); return { left: `${v.x * 100}%`, top: `${v.y * 100}%` } })()}
                 aria-label={a.dica || a.rotulo}
                 onClick={() => aoTocarAlvo.current?.(a)}
               >
@@ -432,50 +620,71 @@ export function HqAbertura({ guia, mudoInicial, aoSair }: Props) {
         </div>
       )}
 
-      {/* legenda da Lia: caixa de narração de HQ */}
-      {legendaLia && (
-        <div className="hq-legenda" key={legendaLia.texto}>
-          <span className="hq-legenda-nome">Lia</span>
+      {/* legenda do personagem: caixa de narração de HQ */}
+      {legendaAvatar && (
+        <div className="hq-legenda" key={legendaAvatar.texto}>
+          <span className="hq-legenda-nome">{nome}</span>
           <p>
-            <span>{legendaLia.texto.slice(0, legendaLia.n)}</span>
-            <span className="hq-invisivel" aria-hidden="true">{legendaLia.texto.slice(legendaLia.n)}</span>
+            <span>{legendaAvatar.texto.slice(0, legendaAvatar.n)}</span>
+            <span className="hq-invisivel" aria-hidden="true">{legendaAvatar.texto.slice(legendaAvatar.n)}</span>
           </p>
         </div>
       )}
-      <p className="sr-only" aria-live="polite">{fala && fala.n >= fala.texto.length ? `${fala.quem === 'lia' ? 'Lia' : nomeGuia}: ${fala.texto}` : ''}</p>
+      <p className="sr-only" aria-live="polite">{fala && fala.n >= fala.texto.length ? `${fala.quem === 'avatar' ? nome : nomeGuia}: ${fala.texto}` : ''}</p>
 
       {alvos.length === 1 && alvos[0].dica && <p className="hq-dica" key={alvos[0].dica}>{alvos[0].dica}</p>}
 
-      {escolhas && (
-        <section className="hq-escolhas" aria-label="Por onde você começaria?" data-escolhida={escolhida ?? undefined}>
-          {ESCOLHAS.map((e, i) => (
-            <button
-              key={e.id}
-              type="button"
-              className="hq-escolha"
-              data-id={e.id}
-              data-estado={escolhida ? (escolhida === e.id ? 'sim' : 'nao') : undefined}
-              style={{ '--i': i } as CSSProperties}
-              disabled={!!escolhida}
-              onClick={() => aoEscolher.current?.(e.id)}
-            >
-              <span className="hq-escolha-foto"><img src={e.foto} alt={e.alt} draggable={false} /></span>
-              <span className="hq-escolha-rotulo">{e.rotulo}</span>
-            </button>
-          ))}
-        </section>
+      {/* passagem entre salas: o batente atravessa a tela */}
+      {batente > 0 && <div key={batente} className="hq-batente" aria-hidden="true" />}
+
+      {/* progresso: as salas do prédio que já acenderam */}
+      {jornada && !resultado && !(escolha && escolha.maximo > 1) && (
+        <ol className="hq-progresso" aria-label={`${acesas.length} de ${DECISOES.length - 1} salas acesas`}>
+          {DECISOES.slice(0, 8).map((d) => <li key={d.id} data-acesa={acesas.includes(d.sala)} title={d.nomeSala} />)}
+        </ol>
       )}
 
-      {fim && (
-        <section className="hq-fim" aria-labelledby="hq-fim-titulo">
-          <p className="hq-fim-sobre">{escolhida ? opcoesAtividade[escolhida].titulo : ''}</p>
-          <h2 id="hq-fim-titulo">Continua…</h2>
-          <div className="hq-fim-acoes">
-            <button type="button" className="hq-fim-rever" onClick={rever}><RotateCcw size={18} aria-hidden="true" />Ver de novo</button>
-            <button type="button" className="hq-fim-sair" onClick={aoSair}>Voltar ao início</button>
-          </div>
-        </section>
+      {escolha && (
+        <Escolhas
+          titulo={escolha.titulo}
+          opcoes={escolha.opcoes}
+          maximo={escolha.maximo}
+          escolhidas={marcadas}
+          concluida={concluida}
+          aoTocar={(id) => aoTocarOpcao.current?.(id)}
+          aoConfirmar={() => aoConfirmar.current?.()}
+        />
+      )}
+
+      {resultado && (
+        <Final respostas={resultado} personagem={personagem} nome={nome} aoRever={rever} aoSair={aoSair} aoSom={(e) => som.tocar(e)} />
       )}
     </main>
+  )
+}
+
+/** Salas acesas no mapa do prédio: recortes da versão acesa sobre a apagada, sala por sala. */
+function LuzesDoMapa({ acesas, src }: { acesas: string[]; src: string }) {
+  const salas = salasNoMapa() as Record<string, { x: number; y: number; w: number; h: number } | undefined>
+  return (
+    <>
+      {acesas.map((id) => {
+        const r = salas[id]
+        if (!r) return null
+        return (
+          <span
+            key={id}
+            className="hq-mapa-luz"
+            aria-hidden="true"
+            style={{
+              left: `${r.x * 100}%`, top: `${r.y * 100}%`, width: `${r.w * 100}%`, height: `${r.h * 100}%`,
+              backgroundImage: `url(${src})`,
+              backgroundSize: `${100 / r.w}% ${100 / r.h}%`,
+              backgroundPosition: `${r.w < 1 ? (r.x / (1 - r.w)) * 100 : 0}% ${r.h < 1 ? (r.y / (1 - r.h)) * 100 : 0}%`,
+            }}
+          />
+        )
+      })}
+    </>
   )
 }
