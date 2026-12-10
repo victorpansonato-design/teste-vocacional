@@ -8,6 +8,16 @@
  */
 import { audio } from '@/voz/audio'
 
+/** Músicas do Wrapped (licenças em creditos.json): uma por par de cartões, em loop, com cruzamento. */
+export const MUSICAS = {
+  'wrapped-abertura': '/jogo/som/wrapped-abertura.mp3',
+  'wrapped-revelacao': '/jogo/som/wrapped-revelacao.mp3',
+  'wrapped-final': '/jogo/som/wrapped-final.mp3',
+} as const
+export type Musica = keyof typeof MUSICAS
+/** Volume da música no Wrapped (o mestre ainda multiplica): na frente, como num story. */
+const MUSICA = 0.62
+
 export type Efeito = 'porta' | 'passos' | 'bip' | 'rajada' | 'whoosh' | 'toque' | 'escolha' | 'revelar' | 'luz'
 type Ambiente = 'exterior' | 'interior' | null
 
@@ -45,6 +55,11 @@ export function criarSomAbertura() {
   let drone: { parar: () => void; intensidade: (v: number) => void } | null = null
   let ruidoBranco: AudioBuffer | null = null
   let eco: ConvolverNode | null = null
+  let musicaGanho: GainNode | null = null
+  let musicaAtual: { nome: Musica; fonte: AudioBufferSourceNode; ganho: GainNode } | null = null
+  let musicaPedida: Musica | null = null
+  let musicaNivel = 1
+  const musicas = new Map<Musica, Promise<AudioBuffer | null>>()
 
   function preparar() {
     if (ctx) return ctx
@@ -63,6 +78,8 @@ export function criarSomAbertura() {
     efeitos.connect(mestre)
     ambienteGanho = ctx.createGain()
     ambienteGanho.connect(mestre)
+    musicaGanho = ctx.createGain()
+    musicaGanho.connect(mestre)
     return ctx
   }
 
@@ -386,6 +403,61 @@ export function criarSomAbertura() {
       if (ambienteGanho) ambienteGanho.gain.setTargetAtTime(sim ? 0.5 : 1, ctx.currentTime, 0.25)
     },
 
+    /** Baixa as músicas do Wrapped (chamar um pouco antes do fim). */
+    precarregarMusicas() {
+      if (!preparar()) return
+      for (const m of Object.keys(MUSICAS) as Musica[]) if (!musicas.has(m)) musicas.set(m, audio.carregar(MUSICAS[m]))
+    },
+
+    /**
+     * Troca a música com cruzamento (null para em fade). A primeira música também tira de cena a
+     * trilha de suspense e o ambiente da HQ: o Wrapped é outra energia.
+     */
+    async musica(nome: Musica | null, fadeS = 1.1) {
+      const c = preparar()
+      if (!c || !musicaGanho) return
+      musicaPedida = nome
+      if (musicaAtual?.nome === nome) return
+      const t = c.currentTime
+      if (nome) {
+        trilha?.gain.setTargetAtTime(0, t, 0.6)
+        ambienteGanho?.gain.setTargetAtTime(0, t, 0.6)
+      }
+      const antiga = musicaAtual
+      musicaAtual = null
+      if (antiga) {
+        antiga.ganho.gain.cancelScheduledValues(t)
+        antiga.ganho.gain.setTargetAtTime(0, t, fadeS / 3)
+        setTimeout(() => { try { antiga.fonte.stop() } catch { /* ok */ } antiga.ganho.disconnect() }, fadeS * 1000 + 600)
+      }
+      if (!nome) {
+        // de volta à HQ ("Fazer de novo"): o ambiente volta; a trilha volta no iniciar()
+        ambienteGanho?.gain.setTargetAtTime(1, t, 0.6)
+        musicaNivel = 1
+        musicaGanho.gain.setTargetAtTime(1, t, 0.3)
+        return
+      }
+      if (!musicas.has(nome)) musicas.set(nome, audio.carregar(MUSICAS[nome]))
+      const buf = await musicas.get(nome)!
+      // enquanto baixava, outra música pode ter sido pedida (a pessoa avançou rápido)
+      if (!buf || musicaPedida !== nome || !ctx || !musicaGanho || musicaAtual) return
+      const fonte = ctx.createBufferSource()
+      fonte.buffer = buf
+      fonte.loop = true
+      const ganho = ctx.createGain()
+      ganho.gain.value = 0
+      fonte.connect(ganho).connect(musicaGanho)
+      fonte.start()
+      ganho.gain.setTargetAtTime(MUSICA, ctx.currentTime, fadeS / 3)
+      musicaAtual = { nome, fonte, ganho }
+    },
+
+    /** Nível da música (1 no Wrapped; mais baixo na tela de cursos, para ler). */
+    nivelMusica(v: number) {
+      musicaNivel = v
+      if (ctx && musicaGanho) musicaGanho.gain.setTargetAtTime(musicaNivel, ctx.currentTime, 0.5)
+    },
+
     mutar(sim: boolean) {
       mudo = sim
       if (ctx && mestre) mestre.gain.setTargetAtTime(sim ? 0 : VOLUME, ctx.currentTime, 0.05)
@@ -398,10 +470,12 @@ export function criarSomAbertura() {
       vivos.clear()
       if (zumbido) { try { zumbido.fonte.stop() } catch { /* ok */ } zumbido = null }
       if (ambienteAtual) { try { ambienteAtual.fonte?.stop() } catch { /* ok */ } ambienteAtual = null }
+      if (musicaAtual) { try { musicaAtual.fonte.stop() } catch { /* ok */ } musicaAtual = null }
+      musicaPedida = null
       const m = mestre
       if (ctx && m) { m.gain.setTargetAtTime(0, ctx.currentTime, 0.2); setTimeout(() => m.disconnect(), 1200) }
       ctx = null
-      mestre = trilha = efeitos = ambienteGanho = null
+      mestre = trilha = efeitos = ambienteGanho = musicaGanho = null
     },
   }
 }

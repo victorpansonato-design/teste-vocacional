@@ -4,7 +4,7 @@
  * o penúltimo veste o personagem com a roupa da área que mais combinou. O último é o cartão dos Stories.
  */
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import { ArrowRight, Download, Share2, X } from 'lucide-react'
+import { ArrowRight, Download, Share2, Volume2, VolumeX, X } from 'lucide-react'
 import type { Area } from '../teste/decisoes'
 import { NOMES_TIPOS } from '../teste/diagnostico'
 import type { PersonagemId } from '../EscolhaPersonagem'
@@ -25,15 +25,21 @@ type Props = {
   aviso: string
   aoCursos: () => void
   aoSom?: (efeito: 'toque' | 'revelar' | 'escolha') => void
+  /** Avisa a troca de cartão (a música muda junto). */
+  aoCartao?: (c: CartaoId) => void
+  /** Primeiro toque: na prévia, é ele que destrava o áudio. */
+  aoToque?: () => void
+  mudo?: boolean
+  aoAlternarSom?: () => void
 }
 
-const CARTOES = ['predio', 'marcantes', 'jeito', 'cursos', 'visual', 'compartilhar'] as const
-type CartaoId = (typeof CARTOES)[number]
+export const CARTOES = ['predio', 'marcantes', 'jeito', 'cursos', 'visual', 'compartilhar'] as const
+export type CartaoId = (typeof CARTOES)[number]
 /** Tempo de cada cartão; null espera a pessoa (vestir o personagem, compartilhar). */
 const DURACAO: Record<CartaoId, number | null> = { predio: 6500, marcantes: 8000, jeito: 9000, cursos: 9500, visual: 9000, compartilhar: null }
 
 export function Wrapped(props: Props) {
-  const { aoCursos, aoSom } = props
+  const { aoCursos, aoSom, aoCartao, aoToque, mudo, aoAlternarSom } = props
   const [i, setI] = useState(0)
   const [pausado, setPausado] = useState(false)
   const [vestido, setVestido] = useState(false)
@@ -41,6 +47,8 @@ export function Wrapped(props: Props) {
   const atual = CARTOES[i]
   // o cartão "visual" só corre depois que o personagem é vestido
   const duracao = atual === 'visual' && !vestido ? null : DURACAO[atual]
+
+  useEffect(() => { aoCartao?.(atual) }, [atual, aoCartao])
 
   const avancar = () => { if (i < CARTOES.length - 1) { setI(i + 1); aoSom?.('toque') } }
   const voltar = () => { if (i > 0) setI(i - 1) }
@@ -64,6 +72,7 @@ export function Wrapped(props: Props) {
       aria-roledescription="stories"
       aria-label="Seu resultado em cartões"
       style={fundo ? ({ '--wr-fundo': fundo.cor, '--wr-tinta': fundo.tinta, '--wr-apoio': fundo.apoio } as CSSProperties) : undefined}
+      onPointerDownCapture={() => aoToque?.()}
       onPointerDown={(e) => {
         if ((e.target as HTMLElement).closest('button, a')) return
         toque.current = { t: performance.now(), x: e.clientX }
@@ -94,6 +103,11 @@ export function Wrapped(props: Props) {
             </li>
           ))}
         </ol>
+        {aoAlternarSom && (
+          <button type="button" className="wr-som" aria-label={mudo ? 'Ativar som' : 'Silenciar som'} onClick={aoAlternarSom}>
+            {mudo ? <VolumeX size={19} aria-hidden="true" /> : <Volume2 size={19} aria-hidden="true" />}
+          </button>
+        )}
         <button type="button" className="wr-pular" onClick={aoCursos}>
           {i === CARTOES.length - 1 ? 'Fechar' : 'Pular'} <X size={16} aria-hidden="true" />
         </button>
@@ -231,6 +245,7 @@ function Visual({ resumo, personagem, nome, area, aoTrocarArea, aoSom, vestido, 
       <div className="wr-vitrine">
         <div className="wr-raios" aria-hidden="true" />
         <Outfit key={`${personagem}-${area}`} personagem={personagem} area={area} nome={nome} className="wr-outfit" />
+        {vestido && <span key={`clarao-${area}`} className="wr-clarao" aria-hidden="true" />}
         {!vestido && (
           <button type="button" className="wr-vestir" onClick={aoVestir}>Vestir {nome}</button>
         )}

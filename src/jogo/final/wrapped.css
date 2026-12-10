@@ -47,6 +47,17 @@
 .wr-barrinhas li[data-estado='feito'] { background: var(--wr-tinta); }
 .wr-barrinhas i { position: absolute; inset: 0; background: var(--wr-tinta); transform-origin: 0 50%; animation: wr-encher linear forwards; }
 @keyframes wr-encher { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.wr-som {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  opacity: .85;
+}
 .wr-pular {
   display: inline-flex;
   align-items: center;
@@ -231,15 +242,26 @@
   width: 100%;
   height: 100%;
   object-fit: contain;
-  filter: brightness(0) drop-shadow(0 0 0 transparent);
+  /* a lista de filtros é SEMPRE a mesma (brightness + drop-shadow): o Safari não interpola listas
+     diferentes e congelava a imagem clareada no meio do caminho */
+  filter: brightness(0) drop-shadow(0 0 0 #07162f00);
   opacity: .9;
   transition: filter 500ms cubic-bezier(.2, .78, .24, 1), opacity 300ms;
   animation: wr-respira 3s ease-in-out infinite;
 }
-.wr-visual[data-vestido='true'] .wr-outfit { filter: drop-shadow(8px 10px 0 #07162f55); opacity: 1; animation: wr-vestiu 900ms cubic-bezier(.34, 1.56, .64, 1) both; }
+.wr-visual[data-vestido='true'] .wr-outfit { filter: brightness(1) drop-shadow(8px 10px 0 #07162f55); opacity: 1; animation: wr-vestiu 900ms cubic-bezier(.34, 1.56, .64, 1) both; }
+/* o clarão do "vestir" é uma camada própria por cima: a imagem nunca é clareada */
+.wr-clarao {
+  position: absolute;
+  inset: -10%;
+  background: radial-gradient(circle at 50% 45%, #fff 0, #ffffffcc 22%, transparent 60%);
+  pointer-events: none;
+  animation: wr-clarao 750ms ease-out both;
+}
+@keyframes wr-clarao { from { opacity: 1; scale: .6; } to { opacity: 0; scale: 1.2; } }
 .wr-sem-outfit { position: relative; display: grid; place-items: center; aspect-ratio: 2 / 3; height: 80%; border: 3px solid currentColor; font-size: 120px; font-style: italic; font-weight: 850; }
 @keyframes wr-respira { 50% { scale: 1.015; } }
-@keyframes wr-vestiu { 0% { scale: .92; filter: brightness(3) drop-shadow(0 0 30px #fff); } 100% { scale: 1; } }
+@keyframes wr-vestiu { from { scale: .92; } to { scale: 1; } }
 .wr-vestir {
   position: absolute;
   bottom: 12%;

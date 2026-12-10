@@ -102,5 +102,44 @@
     "license_url": "https://bigsoundbank.com/licence.html",
     "duration_s": 0.149,
     "notes": "Alternative for the LED power-on: 0.1 s 1 kHz triangle-wave beep (sound design, not a recording), low-passed at 3.5 kHz to soften it, short fades; ~-20 LUFS (measured looped), peaks ~-14 dBTP."
+  },
+  {
+    "item": "wrapped-abertura",
+    "file": "wrapped-abertura.mp3",
+    "title": "Dancing",
+    "source": "Free Music Archive",
+    "source_page": "https://freemusicarchive.org/music/holiznacc0/only-in-the-milky-way-part-2/dancing/",
+    "direct_url": "https://files.freemusicarchive.org/storage-freemusicarchive-org/tracks/lgBMnIwv3Lz21FZ7fdLOhkTdMvxE6jlgod5oPYFC.mp3",
+    "author": "HoliznaCC0",
+    "license": "CC0 1.0 Universal",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "duration_s": 38.788,
+    "notes": "Source excerpt 29.061-67.849 s at 99 BPM (16 bars). Loop on the bar grid with a 1.818 s equal-power tail-to-head crossfade into source pre-roll from 27.243 s, with gain compensation for correlated signals. HPF 30 Hz, -16.0 LUFS integrated, -2.0 dBTP, 44.1 kHz stereo MP3 at 128 kbps."
+  },
+  {
+    "item": "wrapped-revelacao",
+    "file": "wrapped-revelacao.mp3",
+    "title": "Retro Synths",
+    "source": "Free Music Archive",
+    "source_page": "https://freemusicarchive.org/music/holiznacc0/power-pop/retro-synths/",
+    "direct_url": "https://files.freemusicarchive.org/storage-freemusicarchive-org/tracks/iWRFaLOfYZ7uoW1ugOUUUlfHkpsZnLzTQJ0CUWqr.mp3",
+    "author": "HoliznaCC0",
+    "license": "CC0 1.0 Universal",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "duration_s": 32.0,
+    "notes": "Source excerpt 71.970-103.970 s at 120 BPM (16 bars). Loop on the bar grid with a 1.500 s equal-power tail-to-head crossfade into source pre-roll from 70.470 s, with gain compensation for correlated signals. HPF 30 Hz, -16.0 LUFS integrated, -3.8 dBTP, 44.1 kHz stereo MP3 at 128 kbps."
+  },
+  {
+    "item": "wrapped-final",
+    "file": "wrapped-final.mp3",
+    "title": "Happy Dance",
+    "source": "Free Music Archive",
+    "source_page": "https://freemusicarchive.org/music/holiznacc0/power-pop/happy-dance-2/",
+    "direct_url": "https://files.freemusicarchive.org/storage-freemusicarchive-org/tracks/RW0ClzjYQLeklBk8rH87iOMymxlbShz12SXfzAQq.mp3",
+    "author": "HoliznaCC0",
+    "license": "CC0 1.0 Universal",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "duration_s": 32.0,
+    "notes": "Source excerpt 31.970-63.970 s at 120 BPM (16 bars). Loop on the bar grid with a 1.500 s equal-power tail-to-head crossfade into source pre-roll from 30.470 s, with gain compensation for correlated signals. HPF 30 Hz, -16.0 LUFS integrated, -3.8 dBTP, 44.1 kHz stereo MP3 at 128 kbps."
   }
 ]

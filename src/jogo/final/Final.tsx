@@ -3,7 +3,8 @@
  * cartão dos Stories, gerado assim que a roupa muda, para o toque em "Compartilhar" abrir a folha do
  * sistema na hora (o iOS só permite dentro do gesto).
  */
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { criarSomAbertura, type Musica, type SomAbertura } from '../abertura/somAbertura'
 import type { Respostas } from '../teste/diagnostico'
 import type { Area } from '../teste/decisoes'
 import type { PersonagemId } from '../EscolhaPersonagem'
@@ -11,7 +12,14 @@ import { baixarCartao, compartilharCartao, desenharCartao } from './cartaoStorie
 import { urlOutfit } from './areas'
 import { resumir } from './resumo'
 import { Resultado } from './Resultado'
-import { Wrapped } from './Wrapped'
+import { Wrapped, type CartaoId } from './Wrapped'
+
+/** A música acompanha a energia dos cartões, como no Wrapped: abertura, revelação e festa. */
+const MUSICA_DO_CARTAO: Record<CartaoId, Musica> = {
+  predio: 'wrapped-abertura', marcantes: 'wrapped-abertura',
+  jeito: 'wrapped-revelacao', cursos: 'wrapped-revelacao',
+  visual: 'wrapped-final', compartilhar: 'wrapped-final',
+}
 
 type Props = {
   respostas: Respostas
@@ -19,7 +27,10 @@ type Props = {
   nome: string
   aoRever: () => void
   aoSair: () => void
-  aoSom?: (efeito: 'toque' | 'revelar' | 'escolha') => void
+  /** O som da HQ (na prévia sem jogar, o Final cria o seu). */
+  som?: SomAbertura
+  mudo?: boolean
+  aoAlternarSom?: () => void
 }
 
 const AVISOS = {
@@ -29,12 +40,27 @@ const AVISOS = {
   falhou: 'Não deu para abrir o compartilhamento. Use "Salvar" e poste pelo Instagram.',
 } as const
 
-export function Final({ respostas, personagem, nome, aoRever, aoSair, aoSom }: Props) {
+export function Final({ respostas, personagem, nome, aoRever, aoSair, som: somDaHq, mudo, aoAlternarSom }: Props) {
+  const [somProprio] = useState(() => (somDaHq ? null : criarSomAbertura()))
+  const som = somDaHq ?? somProprio!
+  const [mudoProprio, setMudoProprio] = useState(false)
+  const silencio = somDaHq ? !!mudo : mudoProprio
+  const cartaoAtual = useRef<CartaoId>('predio')
   const resumo = useMemo(() => resumir(respostas), [respostas])
   const [area, setArea] = useState<Area>(resumo.area)
   const [fase, setFase] = useState<'wrapped' | 'cursos'>('wrapped')
   const [cartao, setCartao] = useState<{ url: string; blob: Blob } | null>(null)
   const [aviso, setAviso] = useState('')
+
+  // música: baixa já, troca por cartão, fica baixinha na tela de cursos e sai quando o Final sai
+  useEffect(() => {
+    som.precarregarMusicas()
+    return () => { som.musica(null); if (somProprio) som.encerrar() }
+  }, [som, somProprio])
+  useEffect(() => { if (somProprio) som.mutar(mudoProprio) }, [som, somProprio, mudoProprio])
+  useEffect(() => { som.nivelMusica(fase === 'cursos' ? 0.35 : 1) }, [som, fase])
+  const aoCartao = useCallback((c: CartaoId) => { cartaoAtual.current = c; void som.musica(MUSICA_DO_CARTAO[c]) }, [som])
+  const aoToque = useCallback(() => { void som.musica(MUSICA_DO_CARTAO[cartaoAtual.current]) }, [som])
 
   // as roupas que dá para experimentar já vêm baixando enquanto os primeiros cartões passam
   useEffect(() => { for (const a of resumo.areas) new Image().src = urlOutfit(personagem, a) }, [resumo, personagem])
@@ -69,7 +95,11 @@ export function Final({ respostas, personagem, nome, aoRever, aoSair, aoSom }: P
       aoBaixar={baixar}
       aviso={aviso}
       aoCursos={() => { setAviso(''); setFase('cursos') }}
-      aoSom={aoSom}
+      aoSom={(e) => som.tocar(e)}
+      aoCartao={aoCartao}
+      aoToque={aoToque}
+      mudo={silencio}
+      aoAlternarSom={somDaHq ? aoAlternarSom : () => setMudoProprio((m) => !m)}
     />
   ) : (
     <Resultado

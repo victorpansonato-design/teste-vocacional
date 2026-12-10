@@ -357,6 +357,7 @@ export function HqAbertura({ guia, personagem, mudoInicial, aoSair }: Props) {
 
       // a última: no terraço, à noite
       const janela = DECISOES[8]
+      som.precarregarMusicas() // o Wrapped vem logo depois: as músicas baixam durante a última escolha
       void som.ambiente('exterior', 1.6)
       await entrar('terraco-noite', { x: 0.5, y: 0.45, z: 1.25 })
       void opacidade('mapa', 0, 900)
@@ -657,7 +658,7 @@ export function HqAbertura({ guia, personagem, mudoInicial, aoSair }: Props) {
       )}
 
       {resultado && (
-        <Final respostas={resultado} personagem={personagem} nome={nome} aoRever={rever} aoSair={aoSair} aoSom={(e) => som.tocar(e)} />
+        <Final respostas={resultado} personagem={personagem} nome={nome} aoRever={rever} aoSair={aoSair} som={som} mudo={mudo} aoAlternarSom={alternarSom} />
       )}
     </main>
   )
