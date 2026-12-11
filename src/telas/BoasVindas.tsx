@@ -6,6 +6,8 @@ import { GUIAS, type GuiaId } from '@/conversa/roteiro'
 import { extrairNome } from '@/conversa/entender'
 import { cn } from '@/lib/utils'
 import { useViewport } from '@/lib/viewport'
+import { audio } from '@/voz/audio'
+import { saudar, TEXTO_SAUDACAO } from './saudacao'
 import logo from '@/assets/logo-grupo-anchieta.png'
 
 const entrar = (i: number) => ({
@@ -37,6 +39,7 @@ export function BoasVindas({ guiaInicial, nomeInicial = '', aoComecar, aoResulta
   const problema = !lido ? 'Escreve seu nome pra gente começar.' : !lido.temSobrenome ? 'Coloca o sobrenome também.' : null
   const comecar = () => {
     if (problema || !lido) { setTentou(true); document.getElementById('bv-nome')?.focus(); return }
+    audio.parar() // a saudação não atravessa para o jogo
     aoComecar(guia, { primeiro: lido.primeiro, completo: lido.completo }, document.querySelector('[data-orbe-principal]')?.getBoundingClientRect() ?? null)
   }
   // tela baixa (iPhone SE, Android pequeno, barra do navegador grande): tudo mais justo para o guia caber
@@ -110,6 +113,19 @@ function EscolhaGuia({ guia, aoEscolher, origem, nascer, esconderPrincipal, ativ
   const palco = useRef<HTMLDivElement>(null)
   const [dim, setDim] = useState<{ w: number; h: number; x: number; y: number } | null>(null)
   const [pulso, setPulso] = useState(0)
+  // o guia se apresenta (voz gravada) ao abrir a tela, ao ser escolhido e ao tocar nele
+  const [vez, setVez] = useState(0)
+  const [falando, setFalando] = useState(false)
+  useEffect(() => {
+    if (!ativo) return
+    let vivo = true
+    const t = window.setTimeout(() => {
+      void saudar(guia, () => vivo).then(() => { if (vivo) setFalando(false) })
+      // o orbe só "fala" se o áudio estiver liberado (sem toque prévio, o navegador não deixa)
+      if (audio.contexto?.state === 'running') setFalando(true)
+    }, vez === 0 ? 900 : 150)
+    return () => { vivo = false; window.clearTimeout(t); audio.parar(); setFalando(false) }
+  }, [guia, vez, ativo])
   // As animações especiais de chegada (voo/nascimento) valem só na entrada da tela;
   // depois disso, trocar de guia usa sempre a mola normal do carrossel.
   const [chegando, setChegando] = useState(!!origem || nascer)
@@ -134,13 +150,14 @@ function EscolhaGuia({ guia, aoEscolher, origem, nascer, esconderPrincipal, ativ
 
   const escolher = (i: number) => {
     if (i < 0 || i >= ids.length) return
+    audio.destravar() // dentro do gesto: a saudação pode tocar
     setChegando(false)
     aoEscolher(ids[i])
     setPulso((p) => p + 1)
   }
 
   // Orbe principal o maior possível: até 68% da largura e o que sobrar de altura (menos o nome).
-  const RODAPE = 52
+  const RODAPE = 100 // nome, saudação (2 linhas) e os pontinhos
   const tamanho = dim ? Math.round(Math.min(dim.w * 0.68, dim.h - RODAPE - 12, 320)) : 0
   const lateral = 0.5 // escala do guia que fica espiando na borda
   const deslocamento = tamanho * (0.5 + lateral / 2) + 22
@@ -200,9 +217,9 @@ function EscolhaGuia({ guia, aoEscolher, origem, nascer, esconderPrincipal, ativ
                   }
                   // ao sair da tela, o principal some na hora: o orbe da próxima tela continua o movimento
                   style={{ width: tamanho, height: tamanho, left: dim.w / 2 - tamanho / 2, top: centroY - tamanho / 2, visibility: principal && esconderPrincipal ? 'hidden' : 'visible' }}
-                  onTap={() => (pos === 0 ? setPulso((p) => p + 1) : escolher(i))}
+                  onTap={() => { if (pos === 0) { audio.destravar(); setPulso((p) => p + 1); setVez((v) => v + 1) } else escolher(i) }}
                 >
-                  <OrbeGuia id={id} tamanho={tamanho} pulso={principal ? pulso : 0} semEntrada={principal && (!!origem || nascer)} continuidade={principal ? 'principal' : undefined} ativo={ativo} />
+                  <OrbeGuia id={id} tamanho={tamanho} falando={principal && falando} pulso={principal ? pulso : 0} semEntrada={principal && (!!origem || nascer)} continuidade={principal ? 'principal' : undefined} ativo={ativo} />
                 </motion.button>
               )
             })}
@@ -221,6 +238,18 @@ function EscolhaGuia({ guia, aoEscolher, origem, nascer, esconderPrincipal, ativ
                 {GUIAS[guia].nome}
               </motion.b>
             </AnimatePresence>
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.p
+                key={guia}
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.25, delay: 0.1 }}
+                className="max-w-[300px] px-6 text-center text-[13.5px] leading-snug text-tinta-2"
+              >
+                {TEXTO_SAUDACAO[guia]}
+              </motion.p>
+            </AnimatePresence>
             <div className="flex gap-1.5" aria-hidden>
               {ids.map((id) => (
                 <span key={id} className={cn('h-1.5 rounded-full transition-all duration-300', id === guia ? 'w-4 bg-tinta' : 'w-1.5 bg-tinta-3')} />
@@ -233,7 +262,7 @@ function EscolhaGuia({ guia, aoEscolher, origem, nascer, esconderPrincipal, ativ
   )
 }
 
-function OrbeGuia({ id, tamanho, pulso, semEntrada, continuidade, ativo }: { id: GuiaId; tamanho: number; pulso: number; semEntrada: boolean; continuidade?: string; ativo: boolean }) {
+function OrbeGuia({ id, tamanho, pulso, falando, semEntrada, continuidade, ativo }: { id: GuiaId; tamanho: number; pulso: number; falando: boolean; semEntrada: boolean; continuidade?: string; ativo: boolean }) {
   const nivel = useRef(0)
   const [estado, setEstado] = useState<'ocioso' | 'falando'>('ocioso')
 
@@ -255,13 +284,13 @@ function OrbeGuia({ id, tamanho, pulso, semEntrada, continuidade, ativo }: { id:
 
   return (
     <Orbe
-      estado={estado}
+      estado={falando ? 'falando' : estado}
       tamanho={tamanho}
       paleta={GUIAS[id].cor}
       semEntrada={semEntrada}
       continuidade={continuidade}
       ativo={ativo}
-      nivelGuia={() => nivel.current}
+      nivelGuia={() => (falando ? audio.nivelGuia() : nivel.current)}
       nivelMic={() => 0}
     />
   )
