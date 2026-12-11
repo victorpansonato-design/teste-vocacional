@@ -4,12 +4,13 @@
  * link oficial) e por onde continuar explorando. Afinidade, não sentença.
  */
 import { useState, type CSSProperties } from 'react'
-import { ArrowUpRight, Check, ChevronDown, Play, RotateCcw, Share2 } from 'lucide-react'
+import { ArrowUpRight, Check, ChevronDown, Play, RotateCcw, Share2, Users } from 'lucide-react'
 import type { Area } from '../teste/decisoes'
 import { NOMES_TIPOS } from '../teste/diagnostico'
 import type { PersonagemId } from '../EscolhaPersonagem'
 import { AREA_VISUAL, urlOutfit, versao } from './areas'
 import type { Resumo } from './resumo'
+import { Historias } from './CarrosselHistorias'
 import './resultado.css'
 
 type Props = {
@@ -22,11 +23,13 @@ type Props = {
   aviso: string
   aoRever: () => void
   aoSair: () => void
+  amigo?: string | null
+  aoAmigo?: () => void
 }
 
 const GRAU: Record<string, string> = { bacharelado: 'Bacharelado', 'tecnólogo': 'Tecnólogo', licenciatura: 'Licenciatura' }
 
-export function Resultado({ resumo, personagem, nome, area, aoRewrapped, aoCompartilhar, aviso, aoRever, aoSair }: Props) {
+export function Resultado({ resumo, personagem, nome, area, aoRewrapped, aoCompartilhar, aviso, aoRever, aoSair, amigo, aoAmigo }: Props) {
   const { perfil, sugestoes, explorar } = resumo
   const vis = AREA_VISUAL[area]
   const titulo = perfil.equilibrado ? 'Muitas portas abertas' : NOMES_TIPOS[perfil.ordem[0]].nome
@@ -46,6 +49,7 @@ export function Resultado({ resumo, personagem, nome, area, aoRewrapped, aoCompa
           <div className="rs-capa-acoes">
             <button type="button" onClick={aoCompartilhar}><Share2 size={17} aria-hidden="true" />Compartilhar</button>
             <button type="button" onClick={aoRewrapped}><Play size={16} aria-hidden="true" />Rever cartões</button>
+            {aoAmigo && <button type="button" className="rs-amigo" onClick={aoAmigo}><Users size={16} aria-hidden="true" />{amigo ? `Você + ${amigo}` : 'Comparar'}</button>}
           </div>
           <p className="rs-aviso" role="status">{aviso}</p>
         </div>
@@ -85,6 +89,7 @@ export function Resultado({ resumo, personagem, nome, area, aoRewrapped, aoCompa
                       <ul>{curso.aprende.map((x) => <li key={x}>{x}</li>)}</ul>
                     </details>
                   )}
+                  {k < 3 && <p className="rs-experimente"><b>Pra experimentar já:</b> {a.experimente}</p>}
                   <a className="rs-ver" href={curso.url} target="_blank" rel="noopener noreferrer">
                     Ver o curso no site <ArrowUpRight size={17} aria-hidden="true" />
                   </a>
@@ -93,6 +98,8 @@ export function Resultado({ resumo, personagem, nome, area, aoRewrapped, aoCompa
             })}
           </ol>
         </section>
+
+        <Historias areas={resumo.areas} />
 
         <section className="rs-bloco" aria-labelledby="rs-tipos">
           <h3 id="rs-tipos">Seus seis jeitos de resolver</h3>
@@ -109,6 +116,19 @@ export function Resultado({ resumo, personagem, nome, area, aoRewrapped, aoCompa
             ))}
           </ol>
         </section>
+
+        {resumo.outroLado && (
+          <section className="rs-bloco" aria-labelledby="rs-outro">
+            <h3 id="rs-outro">Seu outro lado: {NOMES_TIPOS[resumo.outroLado.tipo].nome}</h3>
+            <p className="rs-ajuda">{NOMES_TIPOS[resumo.outroLado.tipo].frase} Ele também apareceu nas suas escolhas, e combina com um caminho diferente:</p>
+            <a className="rs-outro" href={resumo.outroLado.curso.url} target="_blank" rel="noopener noreferrer" style={{ '--cor': AREA_VISUAL[resumo.outroLado.curso.area].cor } as CSSProperties}>
+              <span className="rs-area">{AREA_VISUAL[resumo.outroLado.curso.area].nome}</span>
+              <strong>{resumo.outroLado.curso.nome}</strong>
+              {resumo.outroLado.porque && <span className="rs-outro-porque">{resumo.outroLado.porque}</span>}
+              <span className="rs-outro-ver">Ver o curso <ArrowUpRight size={15} aria-hidden="true" /></span>
+            </a>
+          </section>
+        )}
 
         {explorar.length > 0 && (
           <section className="rs-bloco" aria-labelledby="rs-explorar">

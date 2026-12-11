@@ -7,11 +7,13 @@
 //   node scripts/gerar-audios-jogo.mjs --refazer lia:lia.close   regera com outra semente
 //
 // Saída: public/audio/abertura/<voz>/<chave>.<hash>.mp3 + manifest.json
+// A Dona Cida (voz "cida") grava todas as falas de src/jogo/salas/falasCida.ts; a chave é o próprio texto.
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs'
 import { FALAS, legenda, vozesDa } from '../src/jogo/abertura/falas.ts'
 import { paraFala } from '../src/conversa/fala.ts'
+import { todasAsFalasDaCida } from '../src/jogo/salas/falasCida.ts'
 
 if (existsSync('.env.local')) process.loadEnvFile('.env.local')
 const args = process.argv.slice(2)
@@ -50,8 +52,14 @@ async function tts(texto, voz, variante) {
 }
 
 let geradas = 0
-for (const [chave, fala] of Object.entries(FALAS)) {
-  for (const nomeVoz of vozesDa(chave)) {
+// [chave, voz, texto com marcações, legenda]: as falas do roteiro e as da Dona Cida
+const pedidos = [
+  ...Object.entries(FALAS).flatMap(([chave, fala]) => vozesDa(chave).map((v) => [chave, v, fala.texto, legenda(fala.texto)])),
+  ...todasAsFalasDaCida().map((f) => [f.texto, 'cida', f.tom + f.texto, f.texto]),
+]
+const ARQ = (chave, voz) => (voz === 'cida' ? `cida-${createHash('sha1').update(chave).digest('hex').slice(0, 6)}` : chave)
+{
+  for (const [chave, nomeVoz, texto, textoLegenda] of pedidos) {
     const voz = vozes[nomeVoz]
     // personagem ainda sem voz escolhida: fica sem gravação (o jogo mostra a legenda no ritmo da fala)
     if (!voz) { console.log(`[${nomeVoz}] sem voz em scripts/vozes.json: ${chave} pulada`); continue }
@@ -59,10 +67,10 @@ for (const [chave, fala] of Object.entries(FALAS)) {
     mkdirSync(pasta, { recursive: true })
     const caminho = `${pasta}/manifest.json`
     const manifest = existsSync(caminho) ? JSON.parse(readFileSync(caminho, 'utf8')) : {}
-    const falado = paraFala(fala.texto)
+    const falado = paraFala(texto)
     const variante = (manifest[chave]?.variante ?? 0) + (REFAZER.has(`${nomeVoz}:${chave}`) ? 1 : 0)
     const hash = createHash('sha1').update(JSON.stringify([MODELO, voz, falado, PRONUNCIAS, variante])).digest('hex').slice(0, 8)
-    const arquivo = `${chave}.${hash}.mp3`
+    const arquivo = `${ARQ(chave, nomeVoz)}.${hash}.mp3`
     if (manifest[chave]?.arquivo === arquivo && existsSync(`${pasta}/${arquivo}`)) continue
     if (DRY) { console.log(`[${nomeVoz}] ${chave}: ${falado}`); continue }
 
@@ -76,10 +84,21 @@ for (const [chave, fala] of Object.entries(FALAS)) {
     const letras = (d.original_characters ?? []).map((c, i) => [falado[i] ?? '', Math.round(c.start_time * 1000), Math.round(c.end_time * 1000)])
     const antigo = manifest[chave]?.arquivo
     if (antigo && antigo !== arquivo && existsSync(`${pasta}/${antigo}`)) unlinkSync(`${pasta}/${antigo}`)
-    manifest[chave] = { arquivo, duracao: Math.round(d.duration * 1000), legenda: legenda(fala.texto), letras, ...(variante && { variante }) }
+    manifest[chave] = { arquivo, duracao: Math.round(d.duration * 1000), legenda: textoLegenda, letras, ...(variante && { variante }) }
     writeFileSync(caminho, JSON.stringify(manifest))
     geradas++
     console.log(`${d.duration.toFixed(1)}s, ${letras.length} letras`)
+  }
+}
+// falas da Dona Cida que saíram do jogo: some a gravação antiga
+{
+  const pasta = 'public/audio/abertura/cida'
+  const caminho = `${pasta}/manifest.json`
+  if (!DRY && existsSync(caminho)) {
+    const atuais = new Set(todasAsFalasDaCida().map((f) => f.texto))
+    const manifest = JSON.parse(readFileSync(caminho, 'utf8'))
+    for (const [k, it] of Object.entries(manifest)) if (!atuais.has(k)) { if (existsSync(`${pasta}/${it.arquivo}`)) unlinkSync(`${pasta}/${it.arquivo}`); delete manifest[k] }
+    writeFileSync(caminho, JSON.stringify(manifest))
   }
 }
 console.log(DRY ? 'ok (dry)' : `${geradas} falas geradas`)

@@ -1,0 +1,74 @@
+/* "Compare com um amigo": folha com o QR e a tela da dupla (mesma linguagem de HQ do resultado). */
+.am-fundo {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: end center;
+  padding: 16px max(16px, env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 16px) max(16px, env(safe-area-inset-left));
+  background: rgb(7 22 47 / 0.62);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  animation: am-fundo 260ms ease-out both;
+}
+.am-fundo-dupla { place-items: center; overflow-y: auto; }
+@keyframes am-fundo { from { opacity: 0; } }
+
+.am-folha, .am-dupla {
+  position: relative;
+  width: min(100%, 420px);
+  border: 2.5px solid #07162f;
+  background: #f4f2ed;
+  color: #07162f;
+  box-shadow: 6px 7px 0 #000a;
+  text-align: center;
+  animation: am-sobe 420ms cubic-bezier(.3, 1.3, .5, 1) both;
+}
+@keyframes am-sobe { from { opacity: 0; translate: 0 40px; } }
+.am-folha { padding: 22px 20px 16px; }
+.am-folha h2 { padding: 0 30px; }
+.am-folha h2, .am-dupla h2 { margin: 0 0 6px; font-size: clamp(24px, 7vw, 30px); font-style: italic; font-weight: 850; letter-spacing: -.04em; line-height: 1; }
+.am-folha > p { margin: 0 auto 14px; max-width: 19em; font-size: 15px; font-weight: 600; line-height: 1.35; }
+.am-fechar { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 40px; height: 40px; color: #07162f; }
+.am-qr { width: min(64vw, 240px); margin: 0 auto 14px; padding: 8px; border: 2.5px solid #07162f; background: #fff; }
+.am-qr svg { display: block; width: 100%; height: auto; shape-rendering: crispEdges; }
+.am-mandar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 50px;
+  border: 2.5px solid #07162f;
+  background: #1249da;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 850;
+  box-shadow: 0 4px 0 #07162f;
+}
+.am-mandar:active { translate: 0 2px; box-shadow: 0 2px 0 #07162f; }
+.am-outro { margin-top: 10px; min-height: 40px; font-size: 14px; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; color: #07162f; }
+.am-privado { margin: 10px auto 0; max-width: 24em; font-size: 12px; font-weight: 650; line-height: 1.35; color: #07162fb3; text-wrap: balance; }
+.am-privado svg { display: inline; vertical-align: -2px; margin-right: 3px; }
+
+/* a dupla */
+.am-dupla { padding: 20px 16px 16px; }
+.am-sobre { margin: 0 0 2px; font-size: 12px; font-weight: 850; letter-spacing: .1em; text-transform: uppercase; color: #07162fb3; }
+.am-lados { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: end; gap: 6px; margin: 12px 0 10px; }
+.am-lado { position: relative; margin: 0; padding-top: 8px; border: 2.5px solid #07162f; background: var(--cor); color: var(--tinta); overflow: hidden; animation: am-lado 600ms cubic-bezier(.3, 1.3, .5, 1) both; animation-delay: calc(150ms + var(--k) * 140ms); }
+.am-lado:nth-child(3) { rotate: 2deg; }
+.am-lado:first-child { rotate: -2deg; }
+@keyframes am-lado { from { opacity: 0; translate: 0 24px; } }
+.am-lado img { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; object-position: top; }
+.am-lado figcaption { display: grid; padding: 6px 4px 8px; background: #07162f; color: #fff; line-height: 1.15; }
+.am-lado strong { font-size: 15px; font-style: italic; font-weight: 850; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.am-lado span { font-size: 11.5px; font-weight: 700; color: #ffffffcc; }
+.am-sintonia { display: grid; place-content: center; justify-items: center; align-self: center; width: 84px; height: 84px; border: 2.5px solid #07162f; border-radius: 50%; background: #ffd23f; box-shadow: 3px 4px 0 #07162f; animation: am-pulo 700ms cubic-bezier(.3, 1.6, .5, 1) 500ms both; }
+.am-sintonia b { font-size: 22px; font-style: italic; font-weight: 900; line-height: 1; letter-spacing: -.04em; }
+.am-sintonia span { margin-top: 2px; font-size: 8.5px; font-weight: 850; letter-spacing: .02em; line-height: 1; text-transform: uppercase; }
+@keyframes am-pulo { from { opacity: 0; scale: .3; } }
+.am-frase { margin: 4px 0 10px; font-size: 16px; font-weight: 750; line-height: 1.3; text-wrap: balance; }
+.am-curso { display: grid; gap: 2px; margin: 0 0 14px; padding: 10px; border: 2px dashed #07162f66; }
+.am-curso span { font-size: 12px; font-weight: 750; color: #07162fb3; }
+.am-curso strong { font-size: 18px; font-weight: 850; }
+@media (prefers-reduced-motion: reduce) { .am-folha, .am-dupla, .am-lado, .am-sintonia, .am-fundo { animation: none; } }

@@ -62,6 +62,7 @@
   box-shadow: 0 3px 0 var(--marinho);
 }
 .rs-capa-acoes button:first-child { background: var(--marinho); color: #fff; box-shadow: 0 3px 0 #fff; }
+.rs-capa-acoes .rs-amigo { background: #ffd23f; }
 .rs-aviso { min-height: 1.1em; margin: 6px 0 0; font-size: 12.5px; font-weight: 700; }
 .rs-capa-figura { position: relative; z-index: 1; align-self: stretch; margin: 0; }
 .rs-capa-figura img {
@@ -77,7 +78,7 @@
 @keyframes rs-figura { from { opacity: 0; translate: 30px 0; } }
 
 /* papel com os blocos */
-.rs-papel { display: grid; gap: 30px; padding: 6px max(18px, env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 28px) max(18px, env(safe-area-inset-left)); }
+.rs-papel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 30px; padding: 6px max(18px, env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 28px) max(18px, env(safe-area-inset-left)); }
 .rs-bloco h3 { margin: 0 0 4px; font-size: clamp(24px, 7vw, 30px); font-style: italic; font-weight: 850; line-height: 1; letter-spacing: -.045em; }
 .rs-ajuda { margin: 0 0 14px; color: #07162fa8; font-size: 14px; line-height: 1.4; }
 
@@ -172,3 +173,23 @@
 @media (prefers-reduced-motion: reduce) {
   .rs, .rs * { animation-duration: 1ms !important; animation-delay: 0ms !important; }
 }
+
+/* atividade real para experimentar a área */
+.rs-experimente { margin: 0 0 12px; padding: 9px 11px; border-left: 4px solid var(--cor); background: #ffd23f26; font-size: 14px; line-height: 1.35; }
+.rs-experimente b { font-weight: 800; }
+/* o outro lado: o 2º jeito de resolver e um curso de outro caminho */
+.rs-outro {
+  display: grid;
+  gap: 4px;
+  padding: 14px 16px;
+  border: 2.5px solid var(--marinho);
+  border-top: 10px solid var(--cor);
+  background: #fff;
+  box-shadow: 5px 6px 0 #07162f22;
+  color: var(--marinho);
+  text-decoration: none;
+  rotate: -.6deg;
+}
+.rs-outro strong { font-size: clamp(21px, 6vw, 25px); font-style: italic; font-weight: 850; line-height: 1.05; letter-spacing: -.035em; }
+.rs-outro-porque { color: #07162fb3; font-size: 14px; line-height: 1.35; }
+.rs-outro-ver { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; color: var(--cobalto); font-size: 14.5px; font-weight: 800; }

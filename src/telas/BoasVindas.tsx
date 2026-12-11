@@ -1,12 +1,11 @@
 ﻿import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion, useIsPresent } from 'motion/react'
-import { AudioLines, Keyboard } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { Orbe } from '@/components/orbe/Orbe'
-import { ControleSegmentado } from '@/components/ui/controle-segmentado'
 import { GUIAS, type GuiaId } from '@/conversa/roteiro'
+import { extrairNome } from '@/conversa/entender'
 import { cn } from '@/lib/utils'
 import { useViewport } from '@/lib/viewport'
-import { vozSuportada } from '@/voz/ouvir'
 import logo from '@/assets/logo-grupo-anchieta.png'
 
 const entrar = (i: number) => ({
@@ -17,19 +16,29 @@ const entrar = (i: number) => ({
 
 type Props = {
   guiaInicial: GuiaId
-  temProgresso: boolean
-  aoComecar: (guia: GuiaId, modo: 'voz' | 'texto', orbe: DOMRect | null) => void
-  aoRecomecar: () => void
+  /** Nome já salvo neste aparelho (volta preenchido). */
+  nomeInicial?: string
+  aoComecar: (guia: GuiaId, nome: { primeiro: string; completo: string }, orbe: DOMRect | null) => void
+  /** Há resultados de partidas anteriores neste aparelho. */
+  aoResultados?: () => void
   /** Onde estava o orbe na tela anterior: o orbe principal nasce ali e desliza até o lugar dele. */
   origem?: DOMRect | null
   /** Vindo da vinheta: o guia principal nasce como uma bolinha e cresce até o tamanho normal. */
   nascer?: boolean
 }
 
-export function BoasVindas({ guiaInicial, temProgresso, aoComecar, aoRecomecar, origem, nascer }: Props) {
+export function BoasVindas({ guiaInicial, nomeInicial = '', aoComecar, aoResultados, origem, nascer }: Props) {
   const presente = useIsPresent()
   const [guia, setGuia] = useState<GuiaId>(guiaInicial)
-  const [modo, setModo] = useState<'voz' | 'texto'>(vozSuportada ? 'voz' : 'texto')
+  // o nome completo é a única coisa pedida antes do jogo (o contato fica para o fim)
+  const [nome, setNome] = useState(nomeInicial)
+  const [tentou, setTentou] = useState(false)
+  const lido = extrairNome(nome)
+  const problema = !lido ? 'Escreve seu nome pra gente começar.' : !lido.temSobrenome ? 'Coloca o sobrenome também.' : null
+  const comecar = () => {
+    if (problema || !lido) { setTentou(true); document.getElementById('bv-nome')?.focus(); return }
+    aoComecar(guia, { primeiro: lido.primeiro, completo: lido.completo }, document.querySelector('[data-orbe-principal]')?.getBoundingClientRect() ?? null)
+  }
   // tela baixa (iPhone SE, Android pequeno, barra do navegador grande): tudo mais justo para o guia caber
   const compacto = useViewport().altura < 700
 
@@ -55,45 +64,41 @@ export function BoasVindas({ guiaInicial, temProgresso, aoComecar, aoRecomecar, 
 
       <div className="flex flex-col">
 
-        <motion.h2 {...entrar(5)} className={cn('text-[15px] font-semibold', compacto ? 'mb-2' : 'mb-3')}>
-          Como prefere conversar?
-        </motion.h2>
-        <motion.div {...entrar(6)}>
-          <ControleSegmentado
-            aria-label="Modo da conversa"
-            valor={modo}
-            aoMudar={(m) => vozSuportada || m === 'texto' ? setModo(m) : undefined}
-            opcoes={[
-              { valor: 'voz', rotulo: <><AudioLines className="size-[18px]" strokeWidth={2} />Voz</> },
-              { valor: 'texto', rotulo: <><Keyboard className="size-[18px]" strokeWidth={2} />Texto</> },
-            ]}
+        <motion.form {...entrar(5)} noValidate onSubmit={(e) => { e.preventDefault(); comecar() }} className="flex flex-col">
+          <label htmlFor="bv-nome" className={cn('text-[15px] font-semibold', compacto ? 'mb-2' : 'mb-3')}>
+            Qual é o seu nome completo?
+          </label>
+          <input
+            id="bv-nome"
+            value={nome}
+            onChange={(e) => setNome(e.target.value)}
+            placeholder="Nome e sobrenome"
+            autoComplete="name"
+            autoCapitalize="words"
+            enterKeyHint="go"
+            aria-invalid={tentou && !!problema}
+            aria-describedby="bv-nome-dica"
+            className="h-[52px] w-full rounded-2xl border border-white/10 bg-superficie px-4 text-[17px] text-tinta outline-none placeholder:text-tinta-3 focus:border-white/35"
           />
-          <p className={cn('px-1 leading-snug text-tinta-3', compacto ? 'mt-1.5 min-h-[2.6em] text-[12px]' : 'mt-2.5 min-h-[2.6em] text-[13px]')}>
-            {modo === 'voz'
-              ? 'Vamos pedir acesso ao microfone. Dá pra trocar pra texto a qualquer momento.'
-              : !vozSuportada
-                ? 'Seu navegador não libera o microfone, então você responde digitando.'
-                : 'Você responde digitando. O guia continua falando com você, então deixa o som ligado.'}
+          <p id="bv-nome-dica" className={cn('px-1 leading-snug', compacto ? 'mt-1.5 min-h-[1.4em] text-[12px]' : 'mt-2 min-h-[1.4em] text-[13px]', tentou && problema ? 'text-[#ff8a8a]' : 'text-tinta-3')}>
+            {tentou && problema ? problema : 'É o nome que vai na sua carteirinha de jogador.'}
           </p>
-        </motion.div>
 
-        <motion.div {...entrar(7)} className={cn('flex flex-col', compacto ? 'mt-3 gap-2' : 'mt-5 gap-3')}>
-          <button
-            type="button"
-            onClick={() => aoComecar(guia, modo, document.querySelector('[data-orbe-principal]')?.getBoundingClientRect() ?? null)}
-            className="h-[52px] w-full rounded-full bg-marca text-[17px] font-semibold text-white transition-[transform,background-color] duration-150 active:scale-[0.98] active:bg-marca-escuro"
-          >
-            {temProgresso ? 'Continuar de onde parei' : 'Começar'}
-          </button>
-          {temProgresso && (
-            <button type="button" onClick={aoRecomecar} className="h-10 text-[14px] font-medium text-tinta-2 active:text-tinta">
-              Recomeçar do zero
+          <div className={cn('flex flex-col', compacto ? 'mt-2 gap-2' : 'mt-4 gap-3')}>
+            <button
+              type="submit"
+              className="flex h-[52px] w-full items-center justify-center gap-2 rounded-full bg-marca text-[17px] font-semibold text-white transition-[transform,background-color,opacity] duration-150 active:scale-[0.98] active:bg-marca-escuro"
+              style={{ opacity: problema ? 0.7 : 1 }}
+            >
+              Começar <ArrowRight className="size-[19px]" strokeWidth={2.4} aria-hidden />
             </button>
-          )}
-          <p className="px-4 text-center text-[11.5px] leading-snug text-tinta-3">
-            Ao começar, você concorda com os <u>Termos de Uso</u> e a <u>Política de Privacidade</u> do Grupo Anchieta.
-          </p>
-        </motion.div>
+            {aoResultados && (
+              <button type="button" onClick={aoResultados} className="h-10 text-[14px] font-medium text-tinta-2 active:text-tinta">
+                Ver meus resultados
+              </button>
+            )}
+          </div>
+        </motion.form>
       </div>
     </main>
   )

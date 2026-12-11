@@ -24,6 +24,15 @@ describe('resumo do fim', () => {
     for (const c of r.explorar) expect(sugeridos.has(c.id)).toBe(false)
   })
 
+  it.each(Object.keys(PERFIS_DEMO))('o "outro lado" de "%s" é o 2º jeito e fica fora das sugestões', (nome) => {
+    const r = resumir(respostasDemo(nome))
+    if (!r.outroLado) return
+    expect(r.outroLado.tipo).toBe(r.perfil.ordem[1])
+    expect(r.outroLado.curso.codigo[0]).toBe(r.outroLado.tipo)
+    expect(r.sugestoes.some((s) => s.curso.id === r.outroLado!.curso.id)).toBe(false)
+    expect(r.outroLado.porque ?? '').not.toMatch(/imaginou/)
+  })
+
   it('as escolhas marcantes vêm das salas, não da grade final', () => {
     const r = resumir(respostasDemo('tecnologia'))
     const final = new Set(DECISOES.filter((d) => (d.escolhas ?? 1) > 1).flatMap((d) => d.opcoes.map((o) => o.id)))

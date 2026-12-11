@@ -33,11 +33,14 @@ export default function AberturaRota({ guia, origem, aoSair }: { guia: GuiaId; o
   const direto = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('hq') : null
   // partida interrompida neste aparelho: pergunta se continua (a HQ volta pelo mapa do prédio)
   const [partida] = useState<PartidaSalva | null>(() => (direto === null ? lerPartida() : null))
-  const [retomar, setRetomar] = useState<Respostas | null>(null)
-  const [fase, setFase] = useState<Fase>(direto !== null ? 'hq' : partida?.respostas.oficina?.length ? 'continuar' : 'introducao')
-  const [selecionado, setSelecionado] = useState<PersonagemId | null>(
-    direto === null ? null : direto in NOMES ? (direto as PersonagemId) : 'lia',
-  )
+  // prévia da fatia vertical: ?rota&lab=lia (ou caio/victor) começa direto no laboratório
+  const lab = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('lab') : null
+  const [retomar, setRetomar] = useState<Respostas | null>(() => (lab !== null ? { oficina: ['prototipo'] } : null))
+  const [fase, setFase] = useState<Fase>(direto !== null || lab !== null ? 'hq' : partida?.respostas.oficina?.length ? 'continuar' : 'introducao')
+  const [selecionado, setSelecionado] = useState<PersonagemId | null>(() => {
+    const p = direto ?? new URLSearchParams(location.search).get('lab')
+    return p === null ? null : p in NOMES ? (p as PersonagemId) : 'lia'
+  })
   const [confirmado, setConfirmado] = useState(false)
   // transição pixelada: cobre a tela, troca a fase por baixo e revela
   const [transicao, setTransicao] = useState<{ para: Fase; revelar: boolean } | null>(null)
@@ -143,7 +146,7 @@ export default function AberturaRota({ guia, origem, aoSair }: { guia: GuiaId; o
             aoSair={sairDaHq}
             retomar={retomar}
             aoProgresso={(r) => salvarPartida({ personagem: selecionado ?? 'lia', guia, respostas: r })}
-            aoResultado={(r) => { salvarResultado({ personagem: selecionado ?? 'lia', guia, respostas: r }); apagarPartida() }}
+            aoResultado={(r, extras) => { salvarResultado({ personagem: selecionado ?? 'lia', guia, respostas: r, sapos: extras.sapos }); apagarPartida() }}
           />
         ) : (
           <EmProducao nome={NOMES[selecionado ?? 'lia']} aoJogarComLia={() => { setSelecionado('lia') }} aoVoltar={() => { setConfirmado(false); setFase('elenco') }} />

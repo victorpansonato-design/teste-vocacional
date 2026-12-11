@@ -22,7 +22,7 @@ Prévia direta: `http://localhost:5180/?rota&hq`. O fluxo completo começa em **
 - **Câmera:** cada quadro é a arte original, inteira. Só a câmera enquadra, aproxima e funde (`camera.ts`), e os pontos de toque ficam presos à arte.
 - **Personagens:** a mesma cena serve para Lia, Caio e Victor. Os quadros de cada um ficam em `quadros/abandonado` (Lia) e `quadros/<nome>`, e os insertos são comuns. `scripts/preparar-arte-abertura.py` só inclui um personagem quando todos os quadros dele existem. Prévia: `?rota&hq=caio`.
 - **Piscada:** os recortes dos olhos do close vêm de `olhos-meio.png` e `olhos-fechados.png` com `regioes.json`. A animação da boca foi testada e retirada.
-- **Vozes:** Lia usa Warm Brazilian Sophie, Caio usa Lucas - Bright & Energetic e Victor usa Rafael. As três são públicas da HeyGen e estão em `scripts/vozes.json`. O guia usa Nina ou Theo, conforme a escolha da pessoa. As falas são geradas por `scripts/gerar-audios-jogo.mjs`.
+- **Vozes:** Lia usa Warm Brazilian Sophie, Caio usa Lucas - Bright & Energetic e Victor usa Rafael. As três são públicas da HeyGen e estão em `scripts/vozes.json`. O guia usa Nina ou Theo, conforme a escolha da pessoa. A Dona Cida usa Lourdes - Warm & Kind. As falas são geradas por `scripts/gerar-audios-jogo.mjs`.
 - **Sons:** são gravações da BigSoundBank (CC0), listadas em `public/jogo/som/creditos.json`. A trilha de suspense é sintetizada.
 - **Fotos das escolhas:** vêm da Pexels (licença Pexels), [6754837](https://www.pexels.com/photo/a-person-holding-a-soldering-gun-6754837/) e [6712712](https://www.pexels.com/photo/woman-taking-notes-during-interview-6712712/).
 

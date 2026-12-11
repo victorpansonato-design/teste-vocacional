@@ -61,7 +61,7 @@ export const apagarPartida = () => apagar(CHAVE_PARTIDA)
 
 // ───────────── resultados ─────────────
 
-export type ResultadoSalvo = { id: string; em: string; personagem: PersonagemSalvo; guia: GuiaId; respostas: Respostas }
+export type ResultadoSalvo = { id: string; em: string; personagem: PersonagemSalvo; guia: GuiaId; respostas: Respostas; sapos?: number }
 
 export function lerResultados(): ResultadoSalvo[] {
   const r = ler<ResultadoSalvo[]>(CHAVE_RESULTADOS)
@@ -73,3 +73,32 @@ export function salvarResultado(r: Omit<ResultadoSalvo, 'id' | 'em'>) {
   gravar(CHAVE_RESULTADOS, [novo, ...lerResultados()].slice(0, 20))
   return novo
 }
+
+// ───────────── abertura ─────────────
+
+const CHAVE_ABERTURA = 'tv-anchieta:abertura-vista'
+/** Quem já viu a abertura da HQ (ou já terminou uma partida) pode pulá-la na próxima vez. */
+export const aberturaVista = () => ler<boolean>(CHAVE_ABERTURA) === true || lerResultados().length > 0
+export const marcarAberturaVista = () => gravar(CHAVE_ABERTURA, true)
+
+// ───────────── convite de amigo ("jogue e compare comigo") ─────────────
+
+const CHAVE_CONVITE = 'tv-anchieta:convite'
+export type ConviteSalvo = { codigo: string; em: string }
+/** O convite que chegou por link (o código do amigo); fica até a pessoa terminar e ver a dupla. */
+export const lerConvite = () => ler<ConviteSalvo>(CHAVE_CONVITE)
+export const salvarConvite = (codigo: string) => gravar(CHAVE_CONVITE, { codigo, em: new Date().toISOString() })
+export const apagarConvite = () => apagar(CHAVE_CONVITE)
+
+// ───────────── jogador (nome no início; contato no fim, para desbloquear o resultado) ─────────────
+
+const CHAVE_JOGADOR = 'tv-anchieta:jogador'
+/** Os dados de quem joga neste aparelho (quem veio da conversa antiga herda os dados de lá). */
+export const lerJogador = (): Dados => ({ ...lerConversa()?.dados, ...ler<Dados>(CHAVE_JOGADOR) })
+export const salvarJogador = (d: Partial<Dados>) => gravar(CHAVE_JOGADOR, { ...lerJogador(), ...d })
+/** O resultado só abre com o cadastro completo e o aceite (uma vez por aparelho). */
+export const cadastroCompleto = (d: Dados = lerJogador()) =>
+  !!(d.nomeCompleto && d.nascimento && d.escolaridade && d.cidade && d.telefone && d.email && d.consentimento?.aceito)
+
+/** Primeiro nome de quem jogou, para o convite e a dupla. */
+export const primeiroNomeSalvo = () => lerJogador().nome?.split(' ')[0] ?? null

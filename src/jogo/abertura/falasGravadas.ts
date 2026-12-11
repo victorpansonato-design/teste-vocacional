@@ -45,6 +45,17 @@ export async function prepararFala(chave: ChaveFalaAbertura, voz: string): Promi
   return { url: `/audio/abertura/${voz}/${item.arquivo}`, legenda, tempos, duracao: item.duracao }
 }
 
+/**
+ * Fala gravada procurada pelo próprio texto (a Dona Cida: as falas dela saem das funções do jogo,
+ * então o texto é a chave). Sem gravação, a legenda anda no ritmo de leitura, em silêncio.
+ */
+export async function falaPorTexto(voz: string, texto: string): Promise<FalaPronta> {
+  const item = (await manifesto(voz))?.[texto]
+  if (!item) return ritmoDeLeitura(texto)
+  const { legenda, tempos } = montarLegenda(item.letras)
+  return { url: `/audio/abertura/${voz}/${item.arquivo}`, legenda, tempos, duracao: item.duracao }
+}
+
 /** Quantos caracteres da legenda já foram ditos no instante `ms`. */
 export function ditosAte(tempos: number[], ms: number) {
   let n = 0
@@ -54,7 +65,11 @@ export function ditosAte(tempos: number[], ms: number) {
 
 /** Fala sem gravação (voz ainda não escolhida): legenda no ritmo de leitura da conversa. */
 export function semGravacao(chave: ChaveFalaAbertura): FalaPronta {
-  const texto = semMarcacoes(FALAS[chave].texto)
+  return ritmoDeLeitura(semMarcacoes(FALAS[chave].texto))
+}
+
+/** Fala só escrita (sem áudio, custo zero): o texto aparece no ritmo de quem lê em voz alta. */
+export function ritmoDeLeitura(texto: string): FalaPronta {
   const tempos: number[] = []
   let t = 0
   for (const ch of texto) {

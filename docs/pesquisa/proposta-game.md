@@ -67,3 +67,77 @@ Ordem sugerida:
 5. Carteirinha de jogador na conversa.
 
 Custo de voz: nenhuma fala nova obrigatória. As reações da Dona Cida e os textos novos podem ser só balão. Falas novas do guia, se quisermos, entram por último, revisadas e gravadas de uma vez.
+
+## Decisões do dono (11/12/2026) e estado
+
+Aprovado: ficha de atributos, inventário, um verbo por sala, Dona Cida em cena, mapa como seleção de fase (se não alterar o diagnóstico nem a história), colecionáveis, carteirinha de jogador e a fatia vertical primeiro. **Recusado: trocar as fotos por ilustrações** — as fotos reais ficam (leitura imediata).
+
+### Fatia vertical do laboratório (feita)
+Código em `src/jogo/salas/laboratorio.ts`, `src/jogo/abertura/Interacoes.tsx`, `src/jogo/jogador/`.
+- Entrada: o personagem de costas em primeiro plano (câmera por cima do ombro).
+- Alarme: luz vermelha, bipe, tremida e vibração; **segurar** o protótipo desliga.
+- Investigar: 3 pistas com close-up de HQ (livre, não pontua); "Já sei o que fazer".
+- Escolha com as fotos reais (mesmas opções e pesos) → sala acende → **ganho** (+atributo, item, nível; o personagem comemora).
+- **Dona Cida** em quadrinho: cada caminho revela a mesma verdade (ela apertou o botão dormindo) por um ângulo diferente.
+- Em todo o jogo: selo da ficha (retrato + nível), ficha completa (atributos, inventário, sapinhos, proteção da Dona Cida), sapinho de capelo escondido em cada sala, tocar no balão pula a fala, grade final não troca escolha em silêncio.
+- Prévia direta: `?rota&lab=lia` (ou caio/victor).
+
+### Leitura crítica do teste do GPT ("jovem de 18 anos")
+Aproveitado: Dona Cida participando e com consequência; controle do ritmo (pular fala); bug da grade final; botões duplicados no leitor de tela; título da página por fase.
+Para as próximas fases: (1) Dona Cida **antes** da primeira escolha (motivação primeiro); (2) rever opções desequilibradas — "Ser bonito" → algo como "Discreto e confortável" (d3), privacidade (d5) com três tarefas concretas, e a emergência (d6) reformulada para depois do atendimento, porque a urgência escolhe pela pessoa; (3) resultado com uma "segunda trilha" (o lado criativo que apareceu na partida) e uma comparação que ajude a escolher; (4) consequência de uma escolha voltando mais tarde (ex.: a descoberta do laboratório muda a conversa no ateliê).
+Fica com o dono: pedir telefone/e-mail só no fim (decisão de captação de leads).
+Descartado: trocar as fotos por recortes ilustrados (decisão do dono).
+
+### Próximas fases (depois da aprovação do "feel")
+1. Replicar o padrão nas outras salas: um verbo por sala (ateliê: montar o botão; enfermaria; terraço: girar a antena; sala de aula: montar o manual), close-ups e itens (Codex por lotes), e a Dona Cida reagindo.
+2. Abertura nova: a Dona Cida conta o que aconteceu antes da oficina; consequências cruzadas entre salas.
+3. Revisão das opções d3/d5/d6 (com regravação única das falas afetadas, revisadas antes).
+4. Mapa como seleção de fase; final com a Dona Cida usando o botão que você montou; itens montando o visual no Wrapped; sapinhos no Wrapped.
+5. Carteirinha de jogador na conversa.
+
+## Estado em 11/12/2026 (tarde): o jogo inteiro na nova camada
+
+Feito (código em `src/jogo/salas/`, `src/jogo/jogador/`, `src/jogo/abertura/Interacoes.tsx`; arte em `docs/pesquisa/referencias-rota/lote2-arte.md`):
+- **Abertura com a Dona Cida antes da 1ª escolha**: na janela da casa vizinha (mistério da luz lá em cima) e ligando na oficina (caiu e ficou duas horas no chão). A apresentação do prédio foi encurtada e regravada.
+- **Um gesto por sala, e o gesto é a escolha** (mesmas opções, fotos e pesos): laboratório (segurar o alarme + investigar 3 pistas), ateliê (arrastar a peça até o colar da Dona Cida), auditório (deslizar os slides no projetor e apresentar), biblioteca (escolher o plano e carimbar), enfermaria (o quadro da Dona Cida no chão, depois a escolha contra o relógio até o SAMU chegar, sem penalidade), terraço (girar a antena até o sinal travar, com ímã), sala de aula (circular no quadro com o dedo). Toque simples sempre funciona como alternativa.
+- **A Dona Cida reage em todas as salas** (uma fala curta) e lembra o que você fez antes (ateliê lembra o laboratório).
+- **Mapa**: a próxima sala pisca e espera o toque para entrar.
+- **Final**: o teste combinado na casa dela — você aperta o pingente que montou no ateliê (desenhado no lugar certo do quadro), quem recebe o chamado depende do terraço, o personagem chega na porta e ela agradece lembrando o pingente e como aprendeu a usar (sala de aula).
+- **Opções revisadas** (análise do GPT): "Discreto e bonito" (d3), "Explicar pro bairro" (d5), emergência reformulada para "o SAMU já tá a caminho; até eles chegarem…" com "Ficar com ela" / "Preparar a chegada" (foto nova) / "Descobrir a causa" (d6). Pesos iguais; só a pergunta da enfermaria foi regravada.
+- **Wrapped**: cartão novo com os 8 itens juntados, Dona Cida 100% protegida e os sapinhos achados.
+- **Resultado**: "Pra experimentar já" (atividade real por área) e "Seu outro lado" (o 2º jeito de resolver e um curso de outro caminho).
+- **Conversa**: carteirinha de jogador que carimba cada dado (telefone e e-mail mascarados).
+- **Ritmo**: ganho e reação do guia ao mesmo tempo; personagem de costas sem travar a pergunta; tocar no balão pula a fala.
+- **Correção de "feel"**: o anel de segurar e a trava da antena reiniciavam a cada letra digitada no balão (lento em celular); agora não.
+
+Ideias que ficaram para depois: mapa com ordem livre (descartado por ora: quebraria a cadeia de consequências laboratório → ateliê → final); variar o enquadramento das salas.
+
+### Voz da Dona Cida (11/12/2026)
+O dono escolheu a voz **Lourdes - Warm & Kind** (HeyGen, pt-BR) entre 5 amostras (`prototipos/vozes-cida.html`). As 52 falas possíveis dela saem das próprias funções do jogo (`src/jogo/salas/falasCida.ts`) e foram gravadas uma vez (voz `cida` em `scripts/vozes.json`); no jogo, cada balão procura a gravação pelo texto. Fala nova da Dona Cida = rodar `node scripts/gerar-audios-jogo.mjs` (o teste `falasCida.test.ts` falha se alguma ficar sem gravação). As 5 falas da camada de jogo que eram só texto (alarme e pistas do laboratório, antena, relógio da enfermaria, e o "desliguei" do personagem, agora em primeira pessoa) também foram gravadas.
+
+## Estado em 11/12/2026 (noite): fluxo sem conversa, histórias e "compare com um amigo"
+
+Teste do dono com amigos: a conversa com Nina/Theo foi o pior momento (longa e chata de responder); as pessoas querem ir direto ao jogo. Decisões do dono:
+- **Sem conversa.** Tela inicial (escolha do guia + **nome completo**) → "Começar" → introdução do guia → seleção de personagem → HQ. A entrada por voz (microfone) saiu; a narração gravada continua.
+- **Contato no fim, para desbloquear o resultado.** Depois da última escolha, o guia diz uma frase ("Seu resultado tá pronto! Só falta completar sua carteirinha de jogador.") e aparece a carteirinha (`src/jogo/final/Desbloqueio.tsx`): nascimento, estudos, cidade, WhatsApp, e-mail e um check de aceite com o aviso dos termos. Mesmos validadores da conversa antiga (`src/conversa/entender.ts`). Uma vez completa, o aparelho não pede de novo. O resultado só é salvo no histórico depois do desbloqueio.
+- Risco registrado: quem desiste no meio do jogo não vira lead (antes, o contato vinha no início). E os dados continuam só no aparelho: falta o destino dos leads (planilha/CRM).
+
+Feito também nesta rodada (aprovado pelo dono):
+- **Mãozinha fantasma** em cada gesto (`src/jogo/abertura/MaoFantasma.tsx`): demonstra arrastar, deslizar, carimbar, circular, girar e segurar até o primeiro toque.
+- **O personagem fala** ao entrar em cada sala, quando o prédio acende e na porta da Dona Cida (8 falas × 3 vozes; nunca puxam para uma opção).
+- **Mapa com os itens**: cada sala acesa mostra o item escolhido num selo na coluna do meio.
+- **Música do prédio** (Quiet Village 3, HoliznaCC0, CC0 — `docs/pesquisa/musica-predio.md`): entra no mapa, abaixa na fala e no alarme, cresce quando a sala acende.
+- **Abertura mais curta**: um toque na porta (puxador, fresta e escada seguem sozinhos) e **"Pular abertura"** para quem já viu.
+- **Compare com um amigo** (`src/jogo/final/convite.ts`, `comparar.ts`, `Amigo.tsx`): QR na tela final (para o amigo do lado, como no Uni por um dia) ou link; o link leva só o primeiro nome, o personagem e as escolhas. A dupla mostra sintonia (35–100%), o jeito de cada um e um curso que junta os dois.
+- **Histórias em quadrinhos** no resultado (`src/jogo/final/historias.ts`, `CarrosselHistorias.tsx`): seis personagens novos (Luan/Enfermagem, Bianca/Jogos Digitais, Carol/Engenharia Civil, Leonardo/Administração, Júlia/Direito, Cristiano/Publicidade — nomes escolhidos pelo dono), 4 quadros cada (sonho, decisão, prática, futuro). A da área da pessoa vem primeiro. Marcadas como **ilustrativas**: não são depoimentos de ex-alunos; substituir por histórias reais, com autorização, quando houver. Arte: `docs/pesquisa/referencias-rota/historias-arte.md`.
+
+Uni por um dia (contexto do dono): ~4 vezes por semana, 50+ alunos na mesma sala, cada um no próprio celular; os leads vão para quem apresenta. Pendências abertas: destino dos leads (com origem do evento no link), "modo sala" (som e microfone num ambiente barulhento), embaralhar a ordem das opções para ninguém copiar o vizinho.
+
+A conversa antiga (`src/telas/Conversa.tsx`, `src/conversa/useConversa.ts`, transcrição) saiu do fluxo mas os arquivos continuam no projeto, até o dono confirmar a remoção.
+
+### Abertura: porta e escada (11/12/2026, noite)
+Queixa do dono: o rangido da porta e os passos estavam "bugados" e altos, e a aproximação na porta/escada parecia travada.
+- **Som:** o rangido tinha um trecho de metal emendado (cortes audíveis em 2,0 s e 2,5 s) e tocava a −19 LUFS mais o eco; agora é só o rangido da dobradiça (1,9 s, fades, −27 LUFS, eco discreto). Os passos tocavam amplificados 1,9× (+ eco 1,3×) e duravam 3,4 s; agora são 4 passos (2,2 s, ataques suavizados, −29 LUFS) no ritmo da subida.
+- **Movimento:** cada corte ia para a frente e o quadro seguinte começava perto e recuava (tranco). Agora é um movimento só, sempre para a frente: caminhada até a porta → corte para a mão → a câmera vai da mão para a fresta acelerando → escuro → o hall já andando → sobe acelerando até a porta → a oficina chega em movimento. Fusões curtas (~200 ms).
+- **Engasgos:** o eco da escadaria era montado na hora do primeiro som (~60 ms de CPU no meio da câmera) — agora é montado antes, numa folga; e cada letra da legenda re-renderizava a cena inteira — agora só o balão (`src/jogo/abertura/letras.ts`). Medição com CPU 4× mais lenta: pior quadro de 240 ms → 67 ms, nenhum acima de 100 ms (`.cache/rota-verificacao/fluidez.mjs`).
+- Histórias: a da área da pessoa virou uma página de HQ aberta no resultado (sem arrastar); as outras cinco numa grade de retratos.

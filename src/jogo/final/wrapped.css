@@ -322,6 +322,7 @@
 .wr-acoes-linha { display: grid; grid-template-columns: auto 1fr; gap: 8px; }
 .wr-acoes-linha button { padding: 0 12px; background: #fff; color: var(--marinho); white-space: nowrap; font-size: clamp(14px, 4.2vw, 16px) !important; }
 .wr-acoes button:disabled { opacity: .55; }
+.wr-amigo { background: #ffd23f; color: var(--marinho); box-shadow: 0 4px 0 var(--marinho); }
 .wr-aviso { min-height: 1.2em; margin: 0; font-size: 13px; font-weight: 700; text-align: center; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -329,3 +330,14 @@
   .wr-c, .wr-c * { animation-duration: 1ms !important; animation-delay: 0ms !important; }
   .wr-aneis, .wr-raios { animation: none !important; }
 }
+
+/* o inventário: as cartas dos itens caem uma a uma */
+.wr[data-cartao='inventario'] { --wr-fundo: #0b1f4d; --wr-tinta: #fff; }
+.wr-itens { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 16px 0 0; padding: 0; list-style: none; }
+.wr-itens li { aspect-ratio: 1; animation: wr-cai 600ms cubic-bezier(.34, 1.4, .64, 1) calc(400ms + var(--i) * 160ms) both; }
+.wr-itens li:nth-child(odd) { rotate: -3deg; }
+.wr-itens li:nth-child(even) { rotate: 2deg; }
+.wr-itens .jg-item { color: #07162f; }
+.wr-conquistas { display: grid; gap: 8px; margin: auto 0 0; padding: 0; list-style: none; }
+.wr-conquistas li { display: flex; align-items: baseline; gap: 10px; font-size: clamp(17px, 5vw, 21px); font-style: italic; font-weight: 800; animation: wr-sobe 600ms ease calc(1900ms + var(--i) * 300ms) both; }
+.wr-conquistas b { min-width: 2.6em; color: var(--mostarda); font-size: 1.5em; font-weight: 850; }

@@ -99,9 +99,9 @@ export const DECISOES: Decisao[] = [
     pergunta: 'O botão vai ficar no pescoço da Dona Cida. O que não pode faltar nele?',
     opcoes: [
       {
-        id: 'd3-bonito', rotulo: 'Ser bonito', foto: foto('d3-bonito'),
+        id: 'd3-bonito', rotulo: 'Discreto e bonito', foto: foto('d3-bonito'),
         tipos: { A: 1 }, areas: { comunicacao: 1, engenharias: 0.5 },
-        evidencia: 'No ateliê, você quis um botão bonito, que dá vontade de usar.',
+        evidencia: 'No ateliê, você quis um botão discreto e bonito, que a Dona Cida tivesse vontade de usar todo dia.',
         reacao: 'Se é bonito, ela usa. Detalhe que muda tudo.',
       },
       {
@@ -157,9 +157,9 @@ export const DECISOES: Decisao[] = [
         reacao: 'Saber o que pode e o que não pode. Isso protege todo mundo.',
       },
       {
-        id: 'd5-post', rotulo: 'Explicar num post', foto: foto('d5-post'),
+        id: 'd5-post', rotulo: 'Explicar pro bairro', foto: foto('d5-post'),
         tipos: { A: 1, S: 0.5 }, areas: { comunicacao: 1 },
-        evidencia: 'Na biblioteca, você quis explicar para o bairro, num post, o que o botão grava e o que não grava.',
+        evidencia: 'Na biblioteca, você quis explicar para o bairro, de um jeito simples, o que o botão grava e o que não grava.',
         reacao: 'Explicar fácil é difícil. E você topou.',
       },
       {
@@ -174,18 +174,18 @@ export const DECISOES: Decisao[] = [
     id: 'enfermaria',
     sala: 'enfermaria',
     nomeSala: 'Enfermaria',
-    pergunta: 'O botão tocou. A Dona Cida caiu na cozinha, mas está consciente. O que você faz?',
+    pergunta: 'O botão tocou! A Dona Cida caiu na cozinha e o SAMU já tá a caminho. Até eles chegarem, o que você faz?',
     opcoes: [
       {
-        id: 'd6-cuidar', rotulo: 'Cuidar dela', foto: foto('d6-cuidar'),
+        id: 'd6-cuidar', rotulo: 'Ficar com ela', foto: foto('d6-cuidar'),
         tipos: { S: 1, R: 0.5 }, areas: { saude: 1 },
         evidencia: 'Na emergência, você foi ver se a Dona Cida tinha se machucado e cuidou dela até a ajuda chegar.',
         reacao: 'Mão firme e calma na hora difícil. Isso conta muito.',
       },
       {
-        id: 'd6-samu', rotulo: 'Ligar pro SAMU', foto: foto('d6-samu'),
+        id: 'd6-samu', rotulo: 'Preparar a chegada', foto: foto('d6-samu'),
         tipos: { C: 1 }, areas: { saude: 0.5, negocios: 0.5 },
-        evidencia: 'Na emergência, você ligou para o SAMU e passou as informações certinhas.',
+        evidencia: 'Na emergência, você separou documentos e remédios e preparou tudo para o SAMU chegar.',
         reacao: 'Informação certa salva tempo. E tempo salva gente.',
       },
       {

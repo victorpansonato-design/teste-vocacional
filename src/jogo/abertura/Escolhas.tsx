@@ -16,9 +16,11 @@ type Props = {
   concluida: boolean
   aoTocar: (id: string) => void
   aoConfirmar?: () => void
+  /** Aviso curto (ex.: já escolheu o máximo). */
+  aviso?: string
 }
 
-export function Escolhas({ titulo, opcoes, maximo, escolhidas, concluida, aoTocar, aoConfirmar }: Props) {
+export function Escolhas({ titulo, opcoes, maximo, escolhidas, concluida, aoTocar, aoConfirmar, aviso }: Props) {
   const grade = opcoes.length > 3
   return (
     <section
@@ -52,7 +54,7 @@ export function Escolhas({ titulo, opcoes, maximo, escolhidas, concluida, aoToca
       </div>
       {maximo > 1 && (
         <div className="hq-escolhas-rodape">
-          <span className="hq-escolhas-conta" aria-live="polite">{escolhidas.length} de {maximo}</span>
+          <span className="hq-escolhas-conta" aria-live="polite">{aviso ? <b className="hq-escolhas-aviso" key={aviso}>{aviso}</b> : `${escolhidas.length} de ${maximo}`}</span>
           <button type="button" className="hq-escolhas-pronto" disabled={!escolhidas.length || concluida} onClick={aoConfirmar}>
             Pronto <ArrowRight size={18} aria-hidden="true" />
           </button>

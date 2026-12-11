@@ -1,22 +1,38 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { Smartphone } from 'lucide-react'
 import { useViewport } from '@/lib/viewport'
-import type { Dados } from '@/conversa/motor'
 import type { GuiaId } from '@/conversa/roteiro'
 import { BoasVindas } from '@/telas/BoasVindas'
-import { Conversa } from '@/telas/Conversa'
 import { Vinheta } from '@/telas/Vinheta'
 import { audio } from '@/voz/audio'
-import { vozSuportada } from '@/voz/ouvir'
 
-import { apagarConversa, apagarPartida, lerConversa, lerResultados, temConversa } from '@/progresso/salvo'
+import { lerConversa, lerJogador, lerResultados, primeiroNomeSalvo, salvarConvite, salvarJogador } from '@/progresso/salvo'
+import { decodificar, PARAMETRO, type Convite } from '@/jogo/final/convite'
 
-type Tela = 'vinheta' | 'inicio' | 'conversa' | 'jogo' | 'resultados'
+type Tela = 'vinheta' | 'inicio' | 'jogo' | 'resultados'
 const CHAVE_VINHETA = 'tv-anchieta:vinheta-vista'
 const carregarAberturaRota = () => import('@/jogo/AberturaRota')
 const AberturaRota = lazy(carregarAberturaRota)
 const Historico = lazy(() => import('@/jogo/final/Historico').then((m) => ({ default: m.Historico })))
+const Dupla = lazy(() => import('@/jogo/final/Amigo').then((m) => ({ default: m.Dupla })))
+
+/**
+ * Chegou por um convite ("jogue e compare comigo")? Guarda o convite, tira o código da barra de
+ * endereço e devolve quem chamou. Quem já jogou neste aparelho vê a dupla na hora; quem não jogou,
+ * vê ao terminar.
+ */
+function conviteDaUrl(): Convite | null {
+  const q = new URLSearchParams(location.search)
+  const codigo = q.get(PARAMETRO)
+  if (!codigo) return null
+  const url = new URL(location.href)
+  url.searchParams.delete(PARAMETRO)
+  history.replaceState(history.state, '', url)
+  const c = decodificar(codigo)
+  if (c) salvarConvite(codigo)
+  return c
+}
 
 function previaRota() {
   return new URLSearchParams(location.search).has('rota')
@@ -28,8 +44,11 @@ function deveMostrarVinheta() {
   try { return !localStorage.getItem(CHAVE_VINHETA) } catch { return true }
 }
 
-function progressoSalvo(): { guia: GuiaId } | null {
-  return temConversa() ? lerConversa() : null
+/** O guia escolhido da última vez (a conversa antiga também guardava). */
+const GUIA_SALVO = 'tv-anchieta:guia'
+function guiaSalvo(): GuiaId | null {
+  try { const g = localStorage.getItem(GUIA_SALVO); if (g === 'nina' || g === 'theo') return g } catch { /* ok */ }
+  return lerConversa()?.guia ?? null
 }
 
 /**
@@ -41,11 +60,12 @@ export default function App() {
   const [tela, setTela] = useState<Tela>(() => (previaRota() ? 'jogo' : deveMostrarVinheta() ? 'vinheta' : 'inicio'))
   const [origem, setOrigem] = useState<DOMRect | null>(null)
   const [nascer, setNascer] = useState(false)
-  const [guia, setGuia] = useState<GuiaId>(() => (previaRota() ? 'nina' : progressoSalvo()?.guia ?? 'theo'))
-  const [modo, setModo] = useState<'voz' | 'texto'>('voz')
-  const [salvo, setSalvo] = useState(() => !!progressoSalvo())
+  const [guia, setGuia] = useState<GuiaId>(() => (previaRota() ? 'nina' : guiaSalvo() ?? 'theo'))
   const [sessao, setSessao] = useState(0)
   const vp = useViewport()
+  const [convite, setConvite] = useState(conviteDaUrl)
+  // o último resultado deste aparelho (para a dupla aparecer na hora)
+  const [ultimo] = useState(() => lerResultados()[0] ?? null)
 
   const ir = (t: Tela, rect: DOMRect | null = null, nasce = false) => {
     setOrigem(rect)
@@ -53,50 +73,18 @@ export default function App() {
     setTela(t)
   }
 
-  const iniciando = useRef(false)
-  const comecar = async (g: GuiaId, m: 'voz' | 'texto', rect: DOMRect | null) => {
-    // 2º toque (ou dois dedos) enquanto o pedido do microfone está aberto: ignora — senão abririam duas conversas
-    if (iniciando.current) return
-    iniciando.current = true
-    audio.destravar() // dentro do toque: libera o áudio no iOS
-    // pede o microfone agora (no contexto do toque); ele só abre de verdade na vez da pessoa
-    let modoFinal = m
-    try {
-      if (m === 'voz' && vozSuportada && (await audio.pedirPermissaoMicrofone()) !== 'ok') modoFinal = 'texto'
-    } finally {
-      setTimeout(() => { iniciando.current = false }, 800)
-    }
-    if (!vozSuportada) modoFinal = 'texto'
+  // na tela inicial, o jogo já vai baixando (o "Começar" abre sem espera)
+  useEffect(() => { if (tela === 'inicio') void carregarAberturaRota().catch(() => {}) }, [tela])
+
+  // começar: guarda o nome (a única coisa pedida antes do jogo) e vai direto para o jogo
+  const comecar = (g: GuiaId, nome: { primeiro: string; completo: string }, rect: DOMRect | null) => {
+    audio.destravar() // dentro do toque: libera o áudio no iOS (a narração do jogo)
+    salvarJogador({ nome: nome.primeiro, nomeCompleto: nome.completo })
+    try { localStorage.setItem(GUIA_SALVO, g) } catch { /* ok */ }
     setGuia(g)
-    setModo(modoFinal)
-    setSessao((s) => s + 1)
-    ir('conversa', rect)
+    setSessao((x) => x + 1)
+    ir('jogo', rect)
   }
-
-  const recomecar = () => {
-    // recomeçar a conversa também zera a partida em andamento; o histórico de resultados fica
-    apagarConversa()
-    apagarPartida()
-    setSalvo(false)
-    ir('inicio')
-  }
-
-  // Voltar do Android / deslizar da borda no iPhone durante a conversa: em vez de sair do site
-  // (e perder a conversa), pergunta "Sair da conversa?". A entrada extra no histórico é desta tela.
-  useEffect(() => {
-    if (tela !== 'conversa') {
-      if (history.state?.tvConversa) history.replaceState(null, '')
-      return
-    }
-    void carregarAberturaRota().catch(() => {})
-    if (!history.state?.tvConversa) history.pushState({ tvConversa: true }, '')
-    const voltar = () => {
-      history.pushState({ tvConversa: true }, '')
-      window.dispatchEvent(new Event('tv:voltar'))
-    }
-    window.addEventListener('popstate', voltar)
-    return () => window.removeEventListener('popstate', voltar)
-  }, [tela])
 
   // quanto tempo a tela que sai leva para sumir
   const saida = tela === 'inicio' ? 0.65 : 0.5
@@ -118,23 +106,18 @@ export default function App() {
             />
           )}
           {tela === 'inicio' && (
-            <BoasVindas guiaInicial={guia} temProgresso={salvo} aoComecar={comecar} aoRecomecar={recomecar} origem={origem} nascer={nascer} />
-          )}
-          {tela === 'conversa' && (
-            <Conversa
-              guia={guia}
-              modo={modo}
+            <BoasVindas
+              guiaInicial={guia}
+              nomeInicial={lerJogador().nomeCompleto ?? ''}
+              aoComecar={comecar}
+              aoResultados={lerResultados().length > 0 ? () => ir('resultados') : undefined}
               origem={origem}
-              aoSair={(rect) => { audio.fecharMicrofone(); setSalvo(!!progressoSalvo()); ir('inicio', rect) }}
-              aoRecomecar={recomecar}
-              aoConcluir={(_d: Dados, orbe) => { audio.fecharMicrofone(); setSalvo(!!progressoSalvo()); ir('jogo', orbe) }}
-              temResultados={lerResultados().length > 0}
-              aoResultados={() => { audio.fecharMicrofone(); setSalvo(!!progressoSalvo()); ir('resultados') }}
+              nascer={nascer}
             />
           )}
           {tela === 'resultados' && (
             <Suspense fallback={<p role="status" className="grid h-full place-items-center">Abrindo seus resultados…</p>}>
-              <Historico resultados={lerResultados()} aoVoltar={() => ir('conversa')} aoJogar={() => ir('jogo')} />
+              <Historico resultados={lerResultados()} aoVoltar={() => ir('inicio')} aoJogar={() => ir('jogo')} />
             </Suspense>
           )}
           {tela === 'jogo' && (
@@ -150,6 +133,33 @@ export default function App() {
             </Suspense>
           )}
         </motion.div>
+      </AnimatePresence>
+
+      {/* convite de amigo: quem já jogou vê a dupla na hora; quem não jogou, um aviso no início */}
+      {convite && ultimo && (
+        <Suspense fallback={null}>
+          <Dupla
+            eu={{ nome: primeiroNomeSalvo() ?? 'Você', personagem: ultimo.personagem, respostas: ultimo.respostas }}
+            amigo={convite}
+            rotuloFechar="Ver meus resultados"
+            aoFechar={() => { setConvite(null); ir('resultados') }}
+          />
+        </Suspense>
+      )}
+      <AnimatePresence>
+        {convite && !ultimo && tela === 'inicio' && (
+          <motion.button
+            type="button"
+            className="absolute inset-x-4 top-[calc(env(safe-area-inset-top)+14px)] z-30 mx-auto max-w-[400px] border-[2.5px] border-[#07162f] bg-[#ffd23f] px-4 py-3 text-left text-[15px] font-[750] leading-snug text-[#07162f] shadow-[4px_5px_0_#000a]"
+            initial={{ y: -30, opacity: 0, rotate: -2 }}
+            animate={{ y: 0, opacity: 1, rotate: -1 }}
+            exit={{ y: -30, opacity: 0 }}
+            transition={{ type: 'spring', bounce: 0.35, duration: 0.6, delay: 0.6 }}
+            onClick={() => setConvite(null)}
+          >
+            <b className="font-[900] italic">{convite.nome} te chamou!</b> Joga até o fim pra ver a sintonia de vocês dois.
+          </motion.button>
+        )}
       </AnimatePresence>
 
       {/* celular deitado: não cabe orbe + conversa + teclado; pede para girar (a conversa continua por baixo) */}

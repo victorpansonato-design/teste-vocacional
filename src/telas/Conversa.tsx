@@ -14,6 +14,7 @@ import { cn } from '@/lib/utils'
 import { useViewport } from '@/lib/viewport'
 import { audio } from '@/voz/audio'
 import logo from '@/assets/logo-grupo-anchieta.png'
+import { Carteirinha } from './Carteirinha'
 
 const CAMPOS: (keyof Dados)[] = ['nomeCompleto', 'nascimento', 'escolaridade', 'cidade', 'telefone', 'email', 'consentimento']
 const TAMANHO_ORBE = 216
@@ -79,6 +80,22 @@ export function Conversa({ guia, modo: modoInicial, origem, aoSair, aoRecomecar,
   const { suspender } = c
 
   const coletados = CAMPOS.filter((k) => c.dados[k]).length
+
+  // carteirinha de jogador: a cada campo novo ela desce do topo, carimba e se recolhe
+  const [carteirinha, setCarteirinha] = useState<{ aberta: boolean; destaque: keyof Dados | null }>({ aberta: false, destaque: null })
+  const vistos = useRef<Set<string> | null>(null)
+  useEffect(() => {
+    const agora = new Set(CAMPOS.filter((k) => c.dados[k]))
+    // a 1ª leitura (conversa retomada) não dispara a carteirinha
+    if (vistos.current === null) { vistos.current = agora; return }
+    const novo = [...agora].find((k) => !vistos.current!.has(k))
+    vistos.current = agora
+    if (!novo) return
+    setCarteirinha({ aberta: true, destaque: novo })
+    audio.sinal('conectar')
+    const t = window.setTimeout(() => setCarteirinha((x) => ({ ...x, aberta: false })), 2600)
+    return () => window.clearTimeout(t)
+  }, [c.dados])
   const ouvindo = c.estadoOrbe === 'ouvindo' || c.estadoOrbe === 'usuario_falando'
   const teclado = vp.teclado
 
@@ -193,7 +210,12 @@ export function Conversa({ guia, modo: modoInicial, origem, aoSair, aoRecomecar,
       >
       <motion.header {...aparecer()} className="flex h-11 shrink-0 items-center justify-between px-5">
         <img src={logo} alt="Grupo Anchieta" className="h-6 w-auto" />
-        <div className="flex items-center gap-2.5" aria-label={`${coletados} de ${CAMPOS.length} informações`}>
+        <button
+          type="button"
+          className="flex items-center gap-2.5"
+          aria-label={`Carteirinha de jogador: ${coletados} de ${CAMPOS.length} informações`}
+          onClick={() => setCarteirinha((x) => ({ aberta: !x.aberta, destaque: null }))}
+        >
           <span className="text-[12px] font-medium text-tinta-2 tabular-nums">{coletados}/{CAMPOS.length}</span>
           <span className="h-1 w-14 overflow-hidden rounded-full bg-superficie-2">
             <motion.span
@@ -202,7 +224,7 @@ export function Conversa({ guia, modo: modoInicial, origem, aoSair, aoRecomecar,
               transition={{ type: 'spring', bounce: 0.15, duration: 0.8 }}
             />
           </span>
-        </div>
+        </button>
       </motion.header>
       </motion.div>
 
@@ -389,6 +411,8 @@ export function Conversa({ guia, modo: modoInicial, origem, aoSair, aoRecomecar,
           aoTocarBloqueada={(a) => setAviso(a.valor === 'jogo' ? 'O jogo libera depois da conversa' : 'O resultado sai depois do jogo')}
         />
       </motion.div>
+
+      <Carteirinha dados={c.dados} visivel={carteirinha.aberta} destaque={carteirinha.destaque} aoFechar={() => setCarteirinha((x) => ({ ...x, aberta: false }))} />
 
       {/* fim da conversa */}
       <AnimatePresence>

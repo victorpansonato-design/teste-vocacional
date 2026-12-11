@@ -196,6 +196,12 @@ var vozes_default = {
 		"nome_heygen": "Rafael",
 		"seed": 2026,
 		"speed": 1
+	},
+	cida: {
+		"voice_id": "8514c9f3863c454d80cb32d1488d4e63",
+		"nome_heygen": "Lourdes - Warm & Kind",
+		"seed": 2026,
+		"speed": 1
 	}
 };
 // scripts/pronuncias.json

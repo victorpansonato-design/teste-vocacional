@@ -62,7 +62,7 @@ export function artesDe(p: PersonagemId): Record<PlanoId, Arte> {
 export const piscadaDe = (p: PersonagemId) => arte.personagens[p]?.piscada ?? null
 
 /** Ponto de toque preso à arte. `opcao`: a opção da decisão que esse objeto representa. */
-export type Alvo = { plano: PlanoId; x: number; y: number; rotulo: string; dica: string; opcao?: string }
+export type Alvo = { plano: PlanoId; x: number; y: number; rotulo: string; dica: string; opcao?: string; /** pista já investigada */ visto?: boolean }
 
 /** Pontos de toque (no centro do objeto) e enquadramentos de cada momento. */
 export const CENA = {
@@ -75,6 +75,8 @@ export const CENA = {
     geral: { x: 0.52, y: 0.52, z: 1 },
     porta: { plano: 'chegada', x: 0.37, y: 0.56, rotulo: 'Entrar', dica: 'Toque na porta' } satisfies Alvo,
     naPorta: { x: 0.37, y: 0.55, z: 2.3 },
+    /** a caminhada até a porta: aproxima sem colar (o corte para o close acontece no meio do passo) */
+    andando: { x: 0.36, y: 0.56, z: 1.75 },
   },
   puxador: {
     chegada: { x: 0.5, y: 0.5, z: 1.25 },
@@ -82,10 +84,15 @@ export const CENA = {
     alca: { plano: 'puxador', x: 0.41, y: 0.45, rotulo: 'Abrir', dica: 'Puxe a porta' } satisfies Alvo,
     abrindo: { x: 0.33, y: 0.5, z: 1.1 },
     fresta: { x: 0.12, y: 0.58, z: 2.7 },
+    /** o close entra já no quadro "pronto" e só encosta um pouco (sempre para a frente) */
+    encosta: { x: 0.45, y: 0.5, z: 1.07 },
   },
   escada: {
     chegada: { x: 0.52, y: 0.66, z: 1.75 },
     geral: { x: 0.5, y: 0.5, z: 1 },
+    /** saindo do escuro da fresta: já dentro do hall, olhando para a luz lá em cima */
+    entra: { x: 0.5, y: 0.62, z: 1.02 },
+    olha: { x: 0.55, y: 0.46, z: 1.12 },
     porta: { plano: 'escada', x: 0.9, y: 0.34, rotulo: 'Subir', dica: 'Suba até a luz' } satisfies Alvo,
     subindo: { x: 0.88, y: 0.34, z: 2.6 },
   },

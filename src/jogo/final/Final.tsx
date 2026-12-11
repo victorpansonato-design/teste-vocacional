@@ -11,14 +11,18 @@ import type { PersonagemId } from '../EscolhaPersonagem'
 import { baixarCartao, compartilharCartao, desenharCartao } from './cartaoStories'
 import { urlOutfit } from './areas'
 import { resumir } from './resumo'
+import { ficha } from '../jogador/jogador'
 import { Resultado } from './Resultado'
 import { Wrapped, type CartaoId } from './Wrapped'
+import { ConvidarAmigo, Dupla } from './Amigo'
+import { decodificar, type Convite } from './convite'
+import { apagarConvite, lerConvite, primeiroNomeSalvo } from '@/progresso/salvo'
 
 /** A música acompanha a energia dos cartões, como no Wrapped: abertura, revelação e festa. */
 const MUSICA_DO_CARTAO: Record<CartaoId, Musica> = {
   predio: 'wrapped-abertura', marcantes: 'wrapped-abertura',
   jeito: 'wrapped-revelacao', cursos: 'wrapped-revelacao',
-  visual: 'wrapped-final', compartilhar: 'wrapped-final',
+  inventario: 'wrapped-final', visual: 'wrapped-final', compartilhar: 'wrapped-final',
 }
 
 type Props = {
@@ -27,6 +31,8 @@ type Props = {
   nome: string
   aoRever: () => void
   aoSair: () => void
+  /** Sapinhos achados na partida (se houver). */
+  sapos?: number
   /** O som da HQ (na prévia sem jogar, o Final cria o seu). */
   som?: SomAbertura
   mudo?: boolean
@@ -40,7 +46,7 @@ const AVISOS = {
   falhou: 'Não deu para abrir o compartilhamento. Use "Salvar" e poste pelo Instagram.',
 } as const
 
-export function Final({ respostas, personagem, nome, aoRever, aoSair, som: somDaHq, mudo, aoAlternarSom }: Props) {
+export function Final({ respostas, personagem, nome, aoRever, aoSair, som: somDaHq, mudo, aoAlternarSom, sapos }: Props) {
   const [somProprio] = useState(() => (somDaHq ? null : criarSomAbertura()))
   const som = somDaHq ?? somProprio!
   const [mudoProprio, setMudoProprio] = useState(false)
@@ -51,6 +57,22 @@ export function Final({ respostas, personagem, nome, aoRever, aoSair, som: somDa
   const [fase, setFase] = useState<'wrapped' | 'cursos'>('wrapped')
   const [cartao, setCartao] = useState<{ url: string; blob: Blob } | null>(null)
   const [aviso, setAviso] = useState('')
+
+  // "jogue e compare comigo": o meu convite (QR/link) e, se cheguei por convite, a dupla com quem chamou
+  const eu = useMemo<Convite>(() => ({ nome: primeiroNomeSalvo() ?? nome, personagem, respostas }), [nome, personagem, respostas])
+  const [doAmigo, setDoAmigo] = useState(() => { const c = lerConvite(); return c ? decodificar(c.codigo) : null })
+  const [amigoAberto, setAmigoAberto] = useState<'convidar' | 'dupla' | null>(null)
+  const [duplaVista, setDuplaVista] = useState(false)
+  const abrirAmigo = () => setAmigoAberto(doAmigo ? 'dupla' : 'convidar')
+  const amigo = amigoAberto === 'convidar' ? <ConvidarAmigo convite={eu} aoFechar={() => setAmigoAberto(null)} />
+    : amigoAberto === 'dupla' && doAmigo ? (
+      <Dupla
+        eu={eu}
+        amigo={doAmigo}
+        aoFechar={() => setAmigoAberto(null)}
+        aoOutro={() => { apagarConvite(); setDoAmigo(null); setAmigoAberto('convidar') }}
+      />
+    ) : null
 
   // música: baixa já, troca por cartão, fica baixinha na tela de cursos e sai quando o Final sai
   useEffect(() => {
@@ -83,7 +105,9 @@ export function Final({ respostas, personagem, nome, aoRever, aoSair, som: somDa
   }
   const baixar = () => { if (cartao) { baixarCartao(cartao.blob); setAviso(AVISOS.baixado) } }
 
-  return fase === 'wrapped' ? (
+  return (
+    <>
+      {fase === 'wrapped' ? (
     <Wrapped
       resumo={resumo}
       personagem={personagem}
@@ -94,12 +118,16 @@ export function Final({ respostas, personagem, nome, aoRever, aoSair, som: somDa
       aoCompartilhar={compartilhar}
       aoBaixar={baixar}
       aviso={aviso}
-      aoCursos={() => { setAviso(''); setFase('cursos') }}
+      aoCursos={() => { setAviso(''); setFase('cursos'); if (doAmigo && !duplaVista) { setDuplaVista(true); setAmigoAberto('dupla') } }}
       aoSom={(e) => som.tocar(e)}
       aoCartao={aoCartao}
+      itens={ficha(respostas).itens}
+      sapos={sapos}
       aoToque={aoToque}
       mudo={silencio}
       aoAlternarSom={somDaHq ? aoAlternarSom : () => setMudoProprio((m) => !m)}
+      amigo={doAmigo?.nome ?? null}
+      aoAmigo={abrirAmigo}
     />
   ) : (
     <Resultado
@@ -112,6 +140,11 @@ export function Final({ respostas, personagem, nome, aoRever, aoSair, som: somDa
       aviso={aviso}
       aoRever={aoRever}
       aoSair={aoSair}
+      amigo={doAmigo?.nome ?? null}
+      aoAmigo={abrirAmigo}
     />
+      )}
+      {amigo}
+    </>
   )
 }

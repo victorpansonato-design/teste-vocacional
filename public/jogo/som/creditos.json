@@ -35,8 +35,8 @@
     "author": "Joseph SARDIN (BigSoundBank.com)",
     "license": "BigSoundBank Royalty-Free Sound License (CC0 1.0 / WTFPL / public domain dedication); commercial use, modification and redistribution allowed, attribution not required",
     "license_url": "https://bigsoundbank.com/licence.html",
-    "duration_s": 3.6,
-    "notes": "Studio recording of a creaking metal door (82 s of takes). Excerpt 71.85-75.45 s: a pitch-sliding hinge creak followed by metal grinding; 0.6 s fade-out. MP3 320 kbps is the only direct format. ~-19.4 LUFS (peak-limited by <=4 dB), TP ~-2.4 dBTP."
+    "duration_s": 1.91,
+    "notes": "Studio recording of a creaking metal door (82 s of takes). Excerpt 71.85-75.45 s: a pitch-sliding hinge creak followed by metal grinding; 0.6 s fade-out. MP3 320 kbps is the only direct format. ~-19.4 LUFS (peak-limited by <=4 dB), TP ~-2.4 dBTP. | 11/12/2026: recortado para só o rangido da dobradiça (0,04–1,95 s do excerto; o trecho de metal emendado saiu), passa-altas 140 Hz, passa-baixas 6 kHz, fade de entrada 60 ms e de saída 460 ms, -27 LUFS."
   },
   {
     "item": "passos-escada",
@@ -48,8 +48,8 @@
     "author": "Joseph SARDIN (BigSoundBank.com)",
     "license": "BigSoundBank Royalty-Free Sound License (CC0 1.0 / WTFPL / public domain dedication); commercial use, modification and redistribution allowed, attribution not required",
     "license_url": "https://bigsoundbank.com/licence.html",
-    "duration_s": 3.44,
-    "notes": "Shod footsteps on an outdoor stone staircase (no dedicated sneakers-on-concrete-stairs recording exists in compliant libraries). Excerpt 19.95-23.55 s: 6 steps at a climbing pace (~0.6 s apart), leading silence trimmed. Dry (outdoor) - add a short room reverb in the engine if needed. ~-24 LUFS: reaching -18 would need >7 dB of limiting and flatten the transients; TP ~-2.5 dBTP."
+    "duration_s": 2.25,
+    "notes": "Shod footsteps on an outdoor stone staircase (no dedicated sneakers-on-concrete-stairs recording exists in compliant libraries). Excerpt 19.95-23.55 s: 6 steps at a climbing pace (~0.6 s apart), leading silence trimmed. Dry (outdoor) - add a short room reverb in the engine if needed. ~-24 LUFS: reaching -18 would need >7 dB of limiting and flatten the transients; TP ~-2.5 dBTP. | 11/12/2026: 4 passos (0–2,25 s), passa-baixas 4,2 kHz, gate leve entre os passos, compressão dos ataques, fade de saída, -29 LUFS."
   },
   {
     "item": "zumbido",
@@ -141,5 +141,18 @@
     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
     "duration_s": 32.0,
     "notes": "Source excerpt 31.970-63.970 s at 120 BPM (16 bars). Loop on the bar grid with a 1.500 s equal-power tail-to-head crossfade into source pre-roll from 30.470 s, with gain compensation for correlated signals. HPF 30 Hz, -16.0 LUFS integrated, -3.8 dBTP, 44.1 kHz stereo MP3 at 128 kbps."
+  },
+  {
+    "item": "predio-exploracao",
+    "file": "predio-exploracao.mp3",
+    "title": "Quiet Village 3",
+    "source": "Free Music Archive",
+    "source_page": "https://freemusicarchive.org/music/holiznacc0/gamer-soundtrack-quiet-towns/quiet-village-3/",
+    "direct_url": "https://files.freemusicarchive.org/storage-freemusicarchive-org/tracks/tAgsnz2pjuzr6FJEg6TCTbWbSXVk73xcwt4riIt0.mp3",
+    "author": "HoliznaCC0",
+    "license": "CC0 1.0 Universal",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "duration_s": 35.556,
+    "notes": "Source excerpt 71.116-106.671 s at 108 BPM (16 bars). Loop on the bar grid with a 1.667 s equal-power tail-to-head crossfade into source pre-roll from 69.449 s, with gain compensation for correlated signals. HPF 30 Hz, -18.0 LUFS integrated, -4.7 dBTP, 44.1 kHz stereo MP3 at 96 kbps."
   }
 ]

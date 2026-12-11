@@ -4,12 +4,14 @@
  * o penúltimo veste o personagem com a roupa da área que mais combinou. O último é o cartão dos Stories.
  */
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import { ArrowRight, Download, Share2, Volume2, VolumeX, X } from 'lucide-react'
+import { ArrowRight, Download, Share2, Users, Volume2, VolumeX, X } from 'lucide-react'
 import type { Area } from '../teste/decisoes'
 import { NOMES_TIPOS } from '../teste/diagnostico'
 import type { PersonagemId } from '../EscolhaPersonagem'
 import { AREA_VISUAL, urlOutfit, versao } from './areas'
 import type { Resumo } from './resumo'
+import type { Item } from '../jogador/jogador'
+import { CartaItem } from '../jogador/Ficha'
 import './wrapped.css'
 
 type Props = {
@@ -25,18 +27,24 @@ type Props = {
   aviso: string
   aoCursos: () => void
   aoSom?: (efeito: 'toque' | 'revelar' | 'escolha') => void
+  /** Itens juntados nas salas e sapinhos achados (a partida; nos resultados salvos antigos pode faltar). */
+  itens?: Item[]
+  sapos?: number
   /** Avisa a troca de cartão (a música muda junto). */
   aoCartao?: (c: CartaoId) => void
   /** Primeiro toque: na prévia, é ele que destrava o áudio. */
   aoToque?: () => void
   mudo?: boolean
   aoAlternarSom?: () => void
+  /** "Jogue e compare comigo": nome de quem convidou (se veio por convite) e o que abre a dupla/QR. */
+  amigo?: string | null
+  aoAmigo?: () => void
 }
 
-export const CARTOES = ['predio', 'marcantes', 'jeito', 'cursos', 'visual', 'compartilhar'] as const
+export const CARTOES = ['predio', 'marcantes', 'jeito', 'cursos', 'inventario', 'visual', 'compartilhar'] as const
 export type CartaoId = (typeof CARTOES)[number]
 /** Tempo de cada cartão; null espera a pessoa (vestir o personagem, compartilhar). */
-const DURACAO: Record<CartaoId, number | null> = { predio: 6500, marcantes: 8000, jeito: 9000, cursos: 9500, visual: 9000, compartilhar: null }
+const DURACAO: Record<CartaoId, number | null> = { predio: 6500, marcantes: 8000, jeito: 9000, cursos: 9500, inventario: 7500, visual: 9000, compartilhar: null }
 
 export function Wrapped(props: Props) {
   const { aoCursos, aoSom, aoCartao, aoToque, mudo, aoAlternarSom } = props
@@ -118,6 +126,7 @@ export function Wrapped(props: Props) {
         {atual === 'marcantes' && <Marcantes {...props} />}
         {atual === 'jeito' && <Jeito {...props} />}
         {atual === 'cursos' && <Cursos {...props} />}
+        {atual === 'inventario' && <Inventario {...props} />}
         {atual === 'visual' && <Visual {...props} vestido={vestido} aoVestir={() => { setVestido(true); aoSom?.('revelar') }} />}
         {atual === 'compartilhar' && <Compartilhar {...props} />}
       </div>
@@ -223,6 +232,24 @@ function Cursos({ resumo }: Props) {
   )
 }
 
+function Inventario({ itens = [], sapos, nome }: Props) {
+  return (
+    <div className="wr-c wr-inventario">
+      <p className="wr-sobre">No caminho</p>
+      <h2 className="wr-titulo">O que {nome} juntou em cada sala</h2>
+      <ul className="wr-itens">
+        {itens.slice(0, 8).map((it, k) => (
+          <li key={it.id} style={{ '--i': k } as CSSProperties}><CartaItem item={it} /></li>
+        ))}
+      </ul>
+      <ul className="wr-conquistas">
+        <li style={{ '--i': 0 } as CSSProperties}><b>100%</b> Dona Cida protegida</li>
+        {typeof sapos === 'number' && <li style={{ '--i': 1 } as CSSProperties}><b>{sapos}/8</b> {sapos === 8 ? 'sapinhos: achou todos!' : 'sapinhos de capelo achados'}</li>}
+      </ul>
+    </div>
+  )
+}
+
 function Outfit({ personagem, area, nome, className }: { personagem: PersonagemId; area: Area; nome: string; className?: string }) {
   const [falhou, setFalhou] = useState(false)
   useEffect(() => setFalhou(false), [personagem, area])
@@ -241,7 +268,7 @@ function Outfit({ personagem, area, nome, className }: { personagem: PersonagemI
 function Visual({ resumo, personagem, nome, area, aoTrocarArea, aoSom, vestido, aoVestir }: Props & { vestido: boolean; aoVestir: () => void }) {
   return (
     <div className="wr-c wr-visual" data-vestido={vestido}>
-      <p className="wr-sobre">{vestido ? 'Já no lugar certo' : `E se ${nome} já estivesse lá?`}</p>
+      <p className="wr-sobre">{vestido ? 'Montado com o que você juntou' : `E se ${nome} já estivesse lá?`}</p>
       <div className="wr-vitrine">
         <div className="wr-raios" aria-hidden="true" />
         <Outfit key={`${personagem}-${area}`} personagem={personagem} area={area} nome={nome} className="wr-outfit" />
@@ -274,7 +301,7 @@ function Visual({ resumo, personagem, nome, area, aoTrocarArea, aoSom, vestido, 
   )
 }
 
-function Compartilhar({ cartao, aoCompartilhar, aoBaixar, aoCursos, aviso, nome }: Props) {
+function Compartilhar({ cartao, aoCompartilhar, aoBaixar, aoCursos, aviso, nome, amigo, aoAmigo }: Props) {
   return (
     <div className="wr-c wr-compartilhar">
       <figure className="wr-poster">
@@ -288,6 +315,11 @@ function Compartilhar({ cartao, aoCompartilhar, aoBaixar, aoCursos, aviso, nome 
           <button type="button" onClick={aoBaixar} disabled={!cartao}><Download size={18} aria-hidden="true" /> Salvar</button>
           <button type="button" className="wr-ver-cursos" onClick={aoCursos}>Ver meus cursos <ArrowRight size={18} aria-hidden="true" /></button>
         </div>
+        {aoAmigo && (
+          <button type="button" className="wr-amigo" onClick={aoAmigo}>
+            <Users size={18} aria-hidden="true" /> {amigo ? `Ver a dupla com ${amigo}` : 'Comparar com um amigo'}
+          </button>
+        )}
         <p className="wr-aviso" role="status">{aviso}</p>
       </div>
     </div>

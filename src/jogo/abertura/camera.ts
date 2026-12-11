@@ -35,6 +35,7 @@ export const curvas = {
   linear: (t: number) => t,
   suave: (t: number) => 1 - Math.pow(1 - t, 3), // desacelera (chegada)
   entrada: (t: number) => t * t * t, // acelera (partida, "entrar" na porta)
+  acelera: (t: number) => t * t, // acelera desde o começo (a mão puxa a porta e a câmera já anda)
   cinema: (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2),
   respiro: (t: number) => 1 - Math.pow(1 - t, 2),
 }

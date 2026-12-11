@@ -33,7 +33,7 @@ export function Historico({ resultados, aoVoltar, aoJogar }: Props) {
   if (aberto) {
     return (
       <div className="relative isolate h-full overflow-hidden">
-        <Final respostas={aberto.respostas} personagem={aberto.personagem} nome={NOMES[aberto.personagem]} aoRever={aoJogar} aoSair={() => setAberto(null)} />
+        <Final respostas={aberto.respostas} personagem={aberto.personagem} nome={NOMES[aberto.personagem]} sapos={aberto.sapos} aoRever={aoJogar} aoSair={() => setAberto(null)} />
       </div>
     )
   }

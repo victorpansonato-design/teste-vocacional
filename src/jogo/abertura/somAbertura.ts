@@ -18,7 +18,7 @@ export type Musica = keyof typeof MUSICAS
 /** Volume da música no Wrapped (o mestre ainda multiplica): na frente, como num story. */
 const MUSICA = 0.62
 
-export type Efeito = 'porta' | 'passos' | 'bip' | 'rajada' | 'whoosh' | 'toque' | 'escolha' | 'revelar' | 'luz'
+export type Efeito = 'porta' | 'passos' | 'bip' | 'rajada' | 'whoosh' | 'toque' | 'escolha' | 'revelar' | 'luz' | 'desarmar' | 'pista' | 'item' | 'nivel' | 'carga'
 type Ambiente = 'exterior' | 'interior' | null
 
 const ARQUIVOS = {
@@ -30,12 +30,16 @@ const ARQUIVOS = {
   'vento-rajada': '/jogo/som/vento-rajada.mp3',
   bip: '/jogo/som/bip.mp3',
   clique: '/jogo/som/clique-eletronico.mp3',
+  /** Música de exploração do prédio (Quiet Village 3, HoliznaCC0, CC0): loop de 35 s. */
+  exploracao: '/jogo/som/predio-exploracao.mp3',
 } as const
 type Arquivo = keyof typeof ARQUIVOS
 
 const VOLUME = 0.9
 /** Trilha de suspense: fundo discreto, entra devagar (a voz e o ambiente vêm na frente). */
 const TRILHA = 0.1
+/** Música do prédio: por baixo das vozes; abaixa quando alguém fala e cresce quando a sala acende. */
+const EXPLORACAO = 0.3
 /** Ambiente gravado (vento, insetos, sala vazia): só uma camada de fundo. */
 const AMBIENTE = { exterior: 0.34, interior: 0.3 }
 const nota = (m: number) => 440 * 2 ** ((m - 69) / 12)
@@ -55,10 +59,18 @@ export function criarSomAbertura() {
   let drone: { parar: () => void; intensidade: (v: number) => void } | null = null
   let ruidoBranco: AudioBuffer | null = null
   let eco: ConvolverNode | null = null
+  let alarme: number | null = null
   let musicaGanho: GainNode | null = null
   let musicaAtual: { nome: Musica; fonte: AudioBufferSourceNode; ganho: GainNode } | null = null
   let musicaPedida: Musica | null = null
   let musicaNivel = 1
+  /** A trilha de suspense volta a este nível depois de cada fala (0 quando a música do prédio assume). */
+  let trilhaBase = TRILHA
+  let exploracao: { fonte: AudioBufferSourceNode; ganho: GainNode } | null = null
+  let exploracaoPedida = false
+  let falando = false
+  let tensao = false
+  const nivelExploracao = () => EXPLORACAO * (tensao ? 0.35 : falando ? 0.6 : 1)
   const musicas = new Map<Musica, Promise<AudioBuffer | null>>()
 
   function preparar() {
@@ -95,6 +107,10 @@ export function criarSomAbertura() {
   /** Baixa e decodifica tudo (chamar logo ao entrar na HQ). */
   function precarregar() {
     if (!preparar()) return Promise.resolve()
+    // o eco da escadaria custa ~60 ms de processamento: monta numa folga, antes da porta (não no meio da câmera)
+    const folga = (window as Window & { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number }).requestIdleCallback
+    if (folga) folga(() => escadaria(), { timeout: 4000 })
+    else window.setTimeout(() => escadaria(), 1500)
     return Promise.all((Object.keys(ARQUIVOS) as Arquivo[]).map(carregar)).then(() => undefined)
   }
 
@@ -114,9 +130,13 @@ export function criarSomAbertura() {
     const c = ctx
     const dur = 1.6
     const ir = c.createBuffer(2, Math.round(c.sampleRate * dur), c.sampleRate)
+    // envelope (1 - t)^3,2 por multiplicação incremental (sem Math.pow por amostra)
+    const n = Math.round(c.sampleRate * dur)
+    const env = new Float32Array(n)
+    for (let i = 0; i < n; i++) { const r = 1 - i / n; env[i] = r * r * r * Math.pow(r, 0.2) * 0.6 }
     for (let ch = 0; ch < 2; ch++) {
       const d = ir.getChannelData(ch)
-      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3.2) * 0.6
+      for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * env[i]
     }
     eco = c.createConvolver()
     eco.buffer = ir
@@ -259,8 +279,54 @@ export function criarSomAbertura() {
       if (!c) return
       if (c.state !== 'running') void c.resume().catch(() => {})
       if (!drone) drone = criarDrone()
+      trilhaBase = TRILHA
       trilha!.gain.cancelScheduledValues(c.currentTime)
       trilha!.gain.setTargetAtTime(TRILHA, c.currentTime, 2.5)
+    },
+
+    /**
+     * A música do prédio entra no lugar da trilha de suspense (o prédio vai acendendo: o clima vira
+     * descoberta). `false` sai em fade e deixa só o ambiente.
+     */
+    async explorar(sim: boolean, fadeS = 2.4) {
+      const c = preparar()
+      if (!c) return
+      exploracaoPedida = sim
+      const t = c.currentTime
+      if (!sim) {
+        const e = exploracao
+        exploracao = null
+        if (e) {
+          e.ganho.gain.cancelScheduledValues(t)
+          e.ganho.gain.setTargetAtTime(0, t, fadeS / 3)
+          setTimeout(() => { try { e.fonte.stop() } catch { /* ok */ } e.ganho.disconnect() }, fadeS * 1000 + 600)
+        }
+        return
+      }
+      if (exploracao) return
+      trilhaBase = 0
+      trilha?.gain.setTargetAtTime(0, t, fadeS / 3)
+      const buf = await carregar('exploracao')
+      if (!buf || !exploracaoPedida || exploracao || !ctx || !mestre) return
+      const fonte = ctx.createBufferSource()
+      fonte.buffer = buf
+      fonte.loop = true
+      const ganho = ctx.createGain()
+      ganho.gain.value = 0
+      fonte.connect(ganho).connect(mestre)
+      fonte.start()
+      ganho.gain.setTargetAtTime(nivelExploracao(), ctx.currentTime, fadeS / 3)
+      exploracao = { fonte, ganho }
+    },
+
+    /** A sala acendeu: a música cresce por uns segundos e volta. */
+    acender() {
+      if (!ctx || !exploracao) return
+      const g = exploracao.ganho.gain
+      const t = ctx.currentTime
+      g.cancelScheduledValues(t)
+      g.setTargetAtTime(EXPLORACAO * 1.7, t, 0.35)
+      g.setTargetAtTime(nivelExploracao(), t + 3.2, 0.9)
     },
 
     intensidade(v: number) { drone?.intensidade(v) },
@@ -340,14 +406,16 @@ export function criarSomAbertura() {
       switch (efeito) {
         case 'porta': {
           const buf = b('porta-rangido')
-          if (buf) { tocarBuffer(buf, efeitos!, 1); const e = escadaria(); if (e) tocarBuffer(buf, e, 0.5) }
-          else { tom(180, 1.6, 0.05, 'sawtooth'); tom(240, 1.2, 0.03, 'sawtooth', 0.3) }
+          // rangido único (1,9 s), ~10 dB abaixo da voz; o eco só dá o corpo do hall
+          if (buf) { tocarBuffer(buf, efeitos!, 0.85); const e = escadaria(); if (e) tocarBuffer(buf, e, 0.22) }
+          else { tom(180, 1.6, 0.025, 'sawtooth'); tom(240, 1.2, 0.015, 'sawtooth', 0.3) }
           break
         }
         case 'passos': {
           const buf = b('passos-escada')
           // os passos foram gravados ao ar livre: o eco de escadaria põe a Lia dentro do prédio
-          if (buf) { tocarBuffer(buf, efeitos!, 1.9); const e = escadaria(); if (e) tocarBuffer(buf, e, 1.3) }
+          // 4 passos (2,2 s), no ritmo da subida; baixos, com um pouco do eco da escadaria
+          if (buf) { tocarBuffer(buf, efeitos!, 0.8); const e = escadaria(); if (e) tocarBuffer(buf, e, 0.4) }
           else [0, 0.38, 0.74, 1.1].forEach((q) => sopro(0.12, 900, 300, 0.2, q))
           break
         }
@@ -386,6 +454,29 @@ export function criarSomAbertura() {
           tom(nota(74), 2, 0.03, 'sine', 0.2)
           break
         }
+        case 'desarmar':
+          // o alarme cala: um "tum" grave que desce e um suspiro de ar
+          tom(nota(57), 0.35, 0.08, 'square')
+          tom(nota(45), 0.6, 0.1, 'sine', 0.08)
+          sopro(0.8, 2200, 300, 0.08, 0.05)
+          break
+        case 'pista':
+          // descoberta: duas notas que sobem, com brilho
+          tom(nota(79), 0.25, 0.06, 'triangle')
+          tom(nota(86), 0.45, 0.05, 'sine', 0.09)
+          break
+        case 'item':
+          // pegou o item: arpejo maior rápido
+          ;[72, 76, 79, 84].forEach((m, k) => tom(nota(m), 0.35, 0.055, 'triangle', k * 0.06))
+          sopro(0.5, 5000, 2000, 0.05, 0.05)
+          break
+        case 'nivel':
+          ;[67, 71, 74, 79, 83].forEach((m, k) => tom(nota(m), 0.5, 0.05, 'sine', 0.1 + k * 0.07))
+          break
+        case 'carga':
+          // tique do "segurar": um clique curto e agudo
+          tom(nota(88), 0.05, 0.03, 'square')
+          break
         case 'revelar':
           // impacto grave + brilho: o orbe aparece
           tom(nota(26), 1.6, 0.22, 'sine')
@@ -396,10 +487,30 @@ export function criarSomAbertura() {
       }
     },
 
+    /** O protótipo apitando: bipe duplo em loop até `alarmeParar` (desliga sozinho em 30 s, por segurança). */
+    alarmeTocar() {
+      const c = preparar()
+      if (!c || alarme !== null) return
+      const bip = () => { if (c.state === 'running') { tom(nota(93), 0.12, 0.05, 'square'); tom(nota(93), 0.12, 0.05, 'square', 0.18) } }
+      bip()
+      tensao = true
+      if (exploracao) exploracao.ganho.gain.setTargetAtTime(nivelExploracao(), c.currentTime, 0.3)
+      const inicio = Date.now()
+      alarme = window.setInterval(() => { if (Date.now() - inicio > 30000) this.alarmeParar(); else bip() }, 700)
+    },
+    alarmeParar() {
+      if (alarme !== null) window.clearInterval(alarme)
+      alarme = null
+      tensao = false
+      if (ctx && exploracao) exploracao.ganho.gain.setTargetAtTime(nivelExploracao(), ctx.currentTime, 0.8)
+    },
+
     /** Abaixa a trilha enquanto alguém fala (e volta depois). */
     abaixar(sim: boolean) {
       if (!ctx || !trilha) return
-      trilha.gain.setTargetAtTime(sim ? TRILHA * 0.4 : TRILHA, ctx.currentTime, 0.25)
+      falando = sim
+      trilha.gain.setTargetAtTime(sim ? trilhaBase * 0.4 : trilhaBase, ctx.currentTime, 0.25)
+      if (exploracao) exploracao.ganho.gain.setTargetAtTime(nivelExploracao(), ctx.currentTime, sim ? 0.25 : 0.6)
       if (ambienteGanho) ambienteGanho.gain.setTargetAtTime(sim ? 0.5 : 1, ctx.currentTime, 0.25)
     },
 
@@ -422,6 +533,7 @@ export function criarSomAbertura() {
       if (nome) {
         trilha?.gain.setTargetAtTime(0, t, 0.6)
         ambienteGanho?.gain.setTargetAtTime(0, t, 0.6)
+        void this.explorar(false, 1.2)
       }
       const antiga = musicaAtual
       musicaAtual = null
@@ -464,6 +576,8 @@ export function criarSomAbertura() {
     },
 
     encerrar() {
+      if (alarme !== null) window.clearInterval(alarme)
+      alarme = null
       drone?.parar()
       drone = null
       for (const f of vivos) { try { f.stop() } catch { /* ok */ } }
@@ -471,7 +585,9 @@ export function criarSomAbertura() {
       if (zumbido) { try { zumbido.fonte.stop() } catch { /* ok */ } zumbido = null }
       if (ambienteAtual) { try { ambienteAtual.fonte?.stop() } catch { /* ok */ } ambienteAtual = null }
       if (musicaAtual) { try { musicaAtual.fonte.stop() } catch { /* ok */ } musicaAtual = null }
+      if (exploracao) { try { exploracao.fonte.stop() } catch { /* ok */ } exploracao = null }
       musicaPedida = null
+      exploracaoPedida = false
       const m = mestre
       if (ctx && m) { m.gain.setTargetAtTime(0, ctx.currentTime, 0.2); setTimeout(() => m.disconnect(), 1200) }
       ctx = null
