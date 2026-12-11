@@ -37,7 +37,18 @@ import { ditosAte, manifesto, prepararFala } from './falasGravadas'
 import { criarSomAbertura } from './somAbertura'
 import './hq-abertura.css'
 
-type Props = { guia: GuiaId; personagem: PersonagemId; mudoInicial: boolean; aoSair: () => void }
+type Props = {
+  guia: GuiaId
+  personagem: PersonagemId
+  mudoInicial: boolean
+  aoSair: () => void
+  /** Respostas de uma partida interrompida: a HQ volta pelo mapa, na primeira sala sem resposta. */
+  retomar?: Respostas | null
+  /** A cada decisão (para salvar o progresso no aparelho). */
+  aoProgresso?: (r: Respostas) => void
+  /** Partida terminada (vai para o histórico de resultados). */
+  aoResultado?: (r: Respostas) => void
+}
 
 
 const ESCOLHAS: { id: Atividade; rotulo: string; foto: string; alt: string; alvo: Alvo; insert: 'prototipo' | 'escuta' }[] = [
@@ -56,7 +67,12 @@ class Cancelado extends Error {}
 
 type FalaNaTela = { quem: 'avatar' | 'guia'; texto: string; n: number }
 
-export function HqAbertura({ guia, personagem, mudoInicial, aoSair }: Props) {
+export function HqAbertura({ guia, personagem, mudoInicial, aoSair, retomar, aoProgresso, aoResultado }: Props) {
+  const retomarRef = useRef(retomar ?? null)
+  const progressoRef = useRef(aoProgresso)
+  progressoRef.current = aoProgresso
+  const resultadoRef = useRef(aoResultado)
+  resultadoRef.current = aoResultado
   const reduzir = useReducedMotion() ?? false
   const { nome: nomeGuia, cor } = GUIAS[guia]
   const nome = NOMES[personagem]
@@ -278,27 +294,39 @@ export function HqAbertura({ guia, personagem, mudoInicial, aoSair }: Props) {
     }
 
     /** As decisões 2 a 9 e o resultado. */
-    async function percorrerPredio(respostas: Respostas, saida: PlanoId) {
+    async function percorrerPredio(respostas: Respostas, saida: PlanoId | null) {
       const mapa = salasNoMapa()
       baixar('mapa'); baixar('mapa-aceso')
-      const primeira = DECISOES[1].sala as SalaDaJornada
-      baixar(`sala:${primeira}`); baixar(`acesa:${primeira}`); baixarFotos(DECISOES[1])
+      const pendentes = DECISOES.slice(1, 8).filter((d) => !respostas[d.id]?.length)
+      const primeira = (pendentes[0] ?? DECISOES[1]).sala as SalaDaJornada
+      baixar(`sala:${primeira}`); baixar(`acesa:${primeira}`); baixarFotos(pendentes[0])
       setJornada(true)
-      setAcesas(['oficina'])
-      // o mapa do prédio: a oficina já acesa; o guia apresenta a Dona Cida
-      await entrar('mapa', { ...centro(mapa.oficina), z: 2.6 })
-      som.tocar('rajada')
-      void opacidade(saida, 0, 800)
-      await opacidade('mapa', 1, 800)
-      sair(saida)
-      sair('oficina')
-      void som.zumbido(false)
-      const apresentacao = falar('guia.predio', 'guia')
-      await mover('mapa', { x: 0.5, y: 0.5, z: 1 }, 3400, 'cinema')
-      await apresentacao
+      const respondidas = DECISOES.slice(0, 8).filter((d) => respostas[d.id]?.length).map((d) => d.sala as string)
+      setAcesas(respondidas)
+      if (saida) {
+        // o mapa do prédio: a oficina já acesa; o guia apresenta a Dona Cida
+        await entrar('mapa', { ...centro(mapa.oficina), z: 2.6 })
+        som.tocar('rajada')
+        void opacidade(saida, 0, 800)
+        await opacidade('mapa', 1, 800)
+        sair(saida)
+        sair('oficina')
+        void som.zumbido(false)
+        const apresentacao = falar('guia.predio', 'guia')
+        await mover('mapa', { x: 0.5, y: 0.5, z: 1 }, 3400, 'cinema')
+        await apresentacao
+      } else {
+        // retomada: o prédio aparece do escuro com as salas já acesas, e a câmera segue para a próxima
+        void som.ambiente('interior', 1.4)
+        await entrar('mapa', { x: 0.5, y: 0.5, z: 1.25 }, 1)
+        setGuiaNaTela(true)
+        void escurecer(0, 1200)
+        await mover('mapa', { x: 0.5, y: 0.5, z: 1 }, 2200, 'cinema')
+        setFaixas(false)
+      }
 
       let atual: PlanoId = 'mapa'
-      for (const d of DECISOES.slice(1, 8)) {
+      for (const d of pendentes) {
         const sala = d.sala as SalaDaJornada
         const abandonada = `sala:${sala}` as const
         const acesa = `acesa:${sala}` as const
@@ -330,6 +358,7 @@ export function HqAbertura({ guia, personagem, mudoInicial, aoSair }: Props) {
         const objetos = objetosDa(sala, d.opcoes.map((o) => o.id))
         const [id] = await escolher(d, d.opcoes.map((o) => ({ plano: abandonada, ...objetos[o.id], rotulo: o.rotulo, dica: '', opcao: o.id })))
         respostas[d.id] = [id]
+        progressoRef.current?.({ ...respostas })
         await esperar(550)
         setEscolha(null)
         setFaixas(true)
@@ -383,6 +412,7 @@ export function HqAbertura({ guia, personagem, mudoInicial, aoSair }: Props) {
       som.intensidade(0.3)
       await escurecer(0.55, 900)
       setResultado({ ...respostas })
+      resultadoRef.current?.({ ...respostas })
     }
 
     async function roteiro() {
@@ -396,6 +426,14 @@ export function HqAbertura({ guia, personagem, mudoInicial, aoSair }: Props) {
       som.iniciar()
       void som.ambiente('exterior')
       som.intensidade(0.15)
+
+      // partida interrompida: pula a abertura e volta pelo mapa
+      // (não zera aqui: no modo estrito o efeito roda duas vezes; quem zera é o "Fazer de novo")
+      const retomada = retomarRef.current
+      if (retomada?.oficina?.length) {
+        await percorrerPredio({ ...retomada }, null)
+        return
+      }
 
       // 1. close: o personagem olha para a gente e desconfia
       await entrar('close', CENA.close.inicio, 1)
@@ -507,6 +545,7 @@ export function HqAbertura({ guia, personagem, mudoInicial, aoSair }: Props) {
 
       // 10. o prédio: as próximas decisões e o resultado
       await esperar(300)
+      progressoRef.current?.({ oficina: [escolha] })
       await percorrerPredio({ oficina: [escolha] }, op.insert)
     }
 
@@ -536,6 +575,7 @@ export function HqAbertura({ guia, personagem, mudoInicial, aoSair }: Props) {
   }
 
   function rever() {
+    retomarRef.current = null
     setResultado(null); setEscolha(null); setMarcadas([]); setConcluida(false); setAcesas([]); setJornada(false)
     setGuiaNaTela(false); setFala(null); setAlvos([]); setLedAceso(false)
     setPlanos([])

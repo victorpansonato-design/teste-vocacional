@@ -66,35 +66,39 @@ const ehAndroid = /Android/i.test(ua)
 const marcas = (typeof navigator !== 'undefined' ? (navigator as Navigator & { userAgentData?: { brands: { brand: string }[] } }).userAgentData?.brands : undefined) ?? []
 const ehChromeOuEdge = marcas.some((m) => /^(Google Chrome|Microsoft Edge)$/.test(m.brand))
 
-/** A gravação exige Web Audio, microfone e página segura. */
-export const vozSuportada = audioSuportado && !!navigator.mediaDevices?.getUserMedia && window.isSecureContext
-
 const forcado = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('stt') : null
-// Padrão em TODOS os aparelhos: gravação + transcrição no servidor (ElevenLabs Scribe / HeyGen), que entende
-// muito melhor que o reconhecimento do navegador (este corta a resposta na 1ª pausa e erra nomes).
-// O motor do navegador fica disponível para testes com ?stt=navegador.
-let motor: 'navegador' | 'servidor' = forcado === 'navegador' && Construtor ? 'navegador' : 'servidor'
-void ehChromeOuEdge; void ehIOS; void ehAppEmbutido
+/**
+ * CUSTO ZERO (decisão de 11/12/2026: a API é da empresa e não pode gastar): o padrão é o reconhecimento
+ * GRÁTIS do navegador, só onde ele é confiável (Chrome/Edge no Android e no computador). No iPhone ele
+ * falha a partir da 2ª resposta (bug WebKit 321436) e derruba o volume; lá e nos navegadores de app, a
+ * conversa segue por texto. A transcrição paga no servidor só com ?stt=servidor (testes locais).
+ */
+const navegadorConfiavel = !!Construtor && ehChromeOuEdge && !ehIOS && !ehAppEmbutido
+let motor: 'navegador' | 'servidor' | null = forcado === 'servidor' ? 'servidor' : navegadorConfiavel || (forcado === 'navegador' && Construtor) ? 'navegador' : null
+
+/** Dá para responder falando: Web Audio, microfone, página segura e um motor de escuta sem custo. */
+export const vozSuportada = audioSuportado && !!navigator.mediaDevices?.getUserMedia && window.isSecureContext && motor !== null
 
 export const motorDeEscuta = () => motor
 
 // ───────────────────────── API pública ─────────────────────────
 
-/** Escuta uma resposta. Se o motor do navegador falhar logo no começo, troca para o servidor sozinho. */
+/**
+ * Escuta uma resposta. Se o reconhecimento do navegador não funcionar aqui (ex.: Brave bloqueia), devolve
+ * 'stt-indisponivel': a conversa avisa uma vez e segue por texto — nunca cai num serviço pago.
+ */
 export function escutar(opts: OpcoesEscuta = {}): Escuta {
-  if (motor === 'navegador' && Construtor) {
-    let atual: Escuta = escutarNavegador(opts)
-    let cancelado = false
-    const promessa = atual.promessa.then((r) => {
-      if (cancelado || r.tipo !== 'erro' || !/^(network|service-not-allowed|audio-capture|language-not-supported|surdo|start)$/.test(r.erro)) return r
-      // o reconhecimento do navegador não funciona aqui: daqui pra frente, gravação + servidor
-      motor = 'servidor'
-      atual = escutarServidor(opts)
-      return atual.promessa
-    })
-    return { promessa, cancelar: () => { cancelado = true; atual.cancelar() }, concluir: () => atual.concluir() }
+  if (motor === 'servidor') return escutarServidor(opts)
+  if (motor !== 'navegador' || !Construtor) {
+    return { promessa: Promise.resolve({ tipo: 'erro', erro: 'stt-indisponivel' }), cancelar: () => {}, concluir: () => {} }
   }
-  return escutarServidor(opts)
+  const atual = escutarNavegador(opts)
+  const promessa = atual.promessa.then((r): ResultadoEscuta => {
+    if (r.tipo !== 'erro' || !/^(network|service-not-allowed|audio-capture|language-not-supported|surdo|start)$/.test(r.erro)) return r
+    motor = null
+    return { tipo: 'erro', erro: 'stt-indisponivel' }
+  })
+  return { promessa, cancelar: () => atual.cancelar(), concluir: () => atual.concluir() }
 }
 
 // ───────────────────────── motor: navegador ─────────────────────────
@@ -392,6 +396,8 @@ async function transcreverNoServidor(wav: Uint8Array, campo?: string): Promise<R
         return texto?.trim() ? { tipo: 'fala', texto: texto.trim() } : { tipo: 'vazio' }
       }
       if (r.status < 500) return { tipo: 'erro', erro: `stt-${r.status}` }
+      // 503: o servidor não tem transcrição configurada — insistir não adianta
+      if (r.status === 503) return { tipo: 'erro', erro: 'stt-indisponivel' }
     } catch {
       /* rede caiu ou demorou: tenta mais uma vez */
     } finally {

@@ -34,7 +34,8 @@ type Props = {
   vozSuportada: boolean
   aoEnviar: (texto: string) => void
   aoMicrofone: () => void
-  aoSair: () => void
+  /** Sem `aoSair`, o X não aparece na barra (a tela põe o "Sair" em outro lugar). */
+  aoSair?: () => void
   aoTrocarModo: (m: 'voz' | 'texto') => void
   aoRecomecar: () => void
   aoFocar?: (focado: boolean) => void
@@ -196,14 +197,17 @@ export function BarraVoz({ espera, modo, mudo, ouvindo, escutando = false, falou
 
       <BotaoMicrofone modo={modo} mudo={mudo} ouvindo={ouvindo} vozSuportada={vozSuportada} onClick={aoMicrofone} />
 
-      <button
-        type="button"
-        aria-label="Encerrar conversa"
-        onClick={aoSair}
-        className="grid size-[52px] shrink-0 place-items-center rounded-full bg-white text-fundo-borda transition-transform duration-150 active:scale-[0.94]"
-      >
-        <X className="size-5" strokeWidth={2.25} />
-      </button>
+      {/* o X (sair) fica no topo, embaixo da logo: aqui, ao lado do campo, parecia o botão de enviar */}
+      {aoSair && (
+        <button
+          type="button"
+          aria-label="Encerrar conversa"
+          onClick={aoSair}
+          className="grid size-[52px] shrink-0 place-items-center rounded-full bg-white text-fundo-borda transition-transform duration-150 active:scale-[0.94]"
+        >
+          <X className="size-5" strokeWidth={2.25} />
+        </button>
+      )}
     </div>
   )
 }

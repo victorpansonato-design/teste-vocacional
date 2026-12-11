@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { AnimatePresence, animate, motion, useIsPresent, useMotionValue, useReducedMotion } from 'motion/react'
-import { ArrowDown, Gamepad2, MessageCircle, Sparkles } from 'lucide-react'
+import { ArrowDown, Gamepad2, MessageCircle, Sparkles, X } from 'lucide-react'
 import { Orbe } from '@/components/orbe/Orbe'
 import { BarraAbas } from '@/components/ui/barra-abas'
 import { BarraVoz } from '@/components/ui/barra-voz'
@@ -24,6 +24,9 @@ type Props = {
   /** Onde estava o orbe na tela anterior: ele nasce ali e desliza até o lugar dele aqui. */
   origem?: DOMRect | null
   aoSair: (orbe: DOMRect | null) => void
+  /** Há partidas terminadas neste aparelho (a aba Resultado abre o histórico). */
+  temResultados?: boolean
+  aoResultados?: () => void
   aoRecomecar: () => void
   aoConcluir: (d: Dados, orbe: DOMRect | null) => void
 }
@@ -37,7 +40,7 @@ const aparecer = (atraso = 0) => ({
   transition: { duration: 0.7, delay: 0.3 + atraso, ease: [0.22, 1, 0.36, 1] as const },
 })
 
-export function Conversa({ guia, modo: modoInicial, origem, aoSair, aoRecomecar, aoConcluir }: Props) {
+export function Conversa({ guia, modo: modoInicial, origem, aoSair, aoRecomecar, aoConcluir, temResultados = false, aoResultados }: Props) {
   const c = useConversa(guia, modoInicial)
   const presente = useIsPresent()
   const vooRef = useRef<HTMLDivElement>(null)
@@ -210,6 +213,17 @@ export function Conversa({ guia, modo: modoInicial, origem, aoSair, aoRecomecar,
         animate={{ height: Math.round(TAMANHO_ORBE * escalaOrbe) + (teclado ? 8 : 20) }}
         transition={{ type: 'spring', bounce: 0.12, duration: 0.7 }}
       >
+        {/* sair: embaixo da logo, longe do campo de resposta (lá parecia o botão de enviar) */}
+        <motion.button
+          {...aparecer()}
+          type="button"
+          aria-label="Encerrar conversa"
+          onClick={() => setConfirmarSaida(true)}
+          className="absolute top-1 left-4 z-10 flex h-9 items-center gap-1.5 rounded-full px-2.5 text-[13px] font-medium text-tinta-2 transition-colors active:bg-superficie-2"
+        >
+          <X className="size-4" strokeWidth={2.25} aria-hidden="true" />
+          Sair
+        </motion.button>
         <motion.div
           ref={vooRef}
           className="absolute top-1/2 left-1/2 -mt-[108px] -ml-[108px]"
@@ -344,7 +358,6 @@ export function Conversa({ guia, modo: modoInicial, origem, aoSair, aoRecomecar,
           }}
           aoDigitar={c.digitar}
           aoConcluir={c.concluirFala}
-          aoSair={() => setConfirmarSaida(true)}
           aoTrocarModo={c.trocarModo}
           aoRecomecar={() => { c.recomecar(); aoRecomecar() }}
         />
@@ -367,9 +380,12 @@ export function Conversa({ guia, modo: modoInicial, origem, aoSair, aoRecomecar,
           abas={[
             { valor: 'conversa', rotulo: 'Conversa', icone: <MessageCircle /> },
             { valor: 'jogo', rotulo: 'Jogo', icone: <Gamepad2 />, bloqueada: !c.fim },
-            { valor: 'resultado', rotulo: 'Resultado', icone: <Sparkles />, bloqueada: true },
+            { valor: 'resultado', rotulo: 'Resultado', icone: <Sparkles />, bloqueada: !temResultados },
           ]}
-          aoMudar={(v) => v === 'jogo' && aoConcluir(c.dados, orbeRef.current?.getBoundingClientRect() ?? null)}
+          aoMudar={(v) => {
+            if (v === 'jogo') aoConcluir(c.dados, orbeRef.current?.getBoundingClientRect() ?? null)
+            else if (v === 'resultado') aoResultados?.()
+          }}
           aoTocarBloqueada={(a) => setAviso(a.valor === 'jogo' ? 'O jogo libera depois da conversa' : 'O resultado sai depois do jogo')}
         />
       </motion.div>
@@ -382,16 +398,29 @@ export function Conversa({ guia, modo: modoInicial, origem, aoSair, aoRecomecar,
             className="absolute inset-x-0 bottom-0 z-30 rounded-t-[28px] bg-superficie px-5 pt-6 pb-[calc(env(safe-area-inset-bottom)+20px)] shadow-[0_-20px_60px_rgba(0,0,0,.5)]"
           >
             <motion.div initial={{ y: 40 }} animate={{ y: 0 }} transition={{ type: 'spring', bounce: 0.2, duration: 0.6 }}>
-              <p className="text-[13px] font-medium text-tinta-2">Etapa 1 concluída</p>
-              <h2 className="mt-1 text-[24px] font-bold tracking-[-0.02em]">Bora pro jogo, {c.dados.nome}?</h2>
-              <p className="mt-2 text-[15px] leading-relaxed text-tinta-2">São escolhas rápidas, sem certo ou errado. No final, você recebe seu perfil e os cursos que combinam com você.</p>
+              <p className="text-[13px] font-medium text-tinta-2">{temResultados ? 'Você já jogou' : 'Etapa 1 concluída'}</p>
+              <h2 className="mt-1 text-[24px] font-bold tracking-[-0.02em]">{temResultados ? `E aí, ${c.dados.nome}! Bora de novo?` : `Bora pro jogo, ${c.dados.nome}?`}</h2>
+              <p className="mt-2 text-[15px] leading-relaxed text-tinta-2">
+                {temResultados
+                  ? 'Seus resultados ficam salvos aqui. Dá pra rever os stories ou jogar de novo com outro personagem.'
+                  : 'São escolhas rápidas, sem certo ou errado. No final, você recebe seu perfil e os cursos que combinam com você.'}
+              </p>
               <button
                 type="button"
                 onClick={() => aoConcluir(c.dados, orbeRef.current?.getBoundingClientRect() ?? null)}
                 className="mt-5 h-14 w-full rounded-full bg-marca text-[17px] font-semibold text-white active:scale-[0.98] active:bg-marca-escuro"
               >
-                Começar o jogo
+                {temResultados ? 'Jogar de novo' : 'Começar o jogo'}
               </button>
+              {temResultados && (
+                <button
+                  type="button"
+                  onClick={aoResultados}
+                  className="mt-2.5 flex h-14 w-full items-center justify-center gap-2 rounded-full bg-superficie-2 text-[17px] font-semibold text-tinta active:scale-[0.98]"
+                >
+                  <Sparkles className="size-5" aria-hidden="true" /> Ver meus resultados
+                </button>
+              )}
             </motion.div>
           </motion.div>
         )}

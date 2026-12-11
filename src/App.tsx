@@ -10,11 +10,13 @@ import { Vinheta } from '@/telas/Vinheta'
 import { audio } from '@/voz/audio'
 import { vozSuportada } from '@/voz/ouvir'
 
-type Tela = 'vinheta' | 'inicio' | 'conversa' | 'jogo'
-const CHAVE = 'tv-anchieta:conversa'
+import { apagarConversa, apagarPartida, lerConversa, lerResultados, temConversa } from '@/progresso/salvo'
+
+type Tela = 'vinheta' | 'inicio' | 'conversa' | 'jogo' | 'resultados'
 const CHAVE_VINHETA = 'tv-anchieta:vinheta-vista'
 const carregarAberturaRota = () => import('@/jogo/AberturaRota')
 const AberturaRota = lazy(carregarAberturaRota)
+const Historico = lazy(() => import('@/jogo/final/Historico').then((m) => ({ default: m.Historico })))
 
 function previaRota() {
   return new URLSearchParams(location.search).has('rota')
@@ -27,12 +29,7 @@ function deveMostrarVinheta() {
 }
 
 function progressoSalvo(): { guia: GuiaId } | null {
-  try {
-    const s = JSON.parse(localStorage.getItem(CHAVE) ?? 'null')
-    return s && Object.keys(s.dados ?? {}).length ? s : null
-  } catch {
-    return null
-  }
+  return temConversa() ? lerConversa() : null
 }
 
 /**
@@ -77,7 +74,9 @@ export default function App() {
   }
 
   const recomecar = () => {
-    try { localStorage.removeItem(CHAVE) } catch { /* ok */ }
+    // recomeçar a conversa também zera a partida em andamento; o histórico de resultados fica
+    apagarConversa()
+    apagarPartida()
     setSalvo(false)
     ir('inicio')
   }
@@ -129,7 +128,14 @@ export default function App() {
               aoSair={(rect) => { audio.fecharMicrofone(); setSalvo(!!progressoSalvo()); ir('inicio', rect) }}
               aoRecomecar={recomecar}
               aoConcluir={(_d: Dados, orbe) => { audio.fecharMicrofone(); setSalvo(!!progressoSalvo()); ir('jogo', orbe) }}
+              temResultados={lerResultados().length > 0}
+              aoResultados={() => { audio.fecharMicrofone(); setSalvo(!!progressoSalvo()); ir('resultados') }}
             />
+          )}
+          {tela === 'resultados' && (
+            <Suspense fallback={<p role="status" className="grid h-full place-items-center">Abrindo seus resultados…</p>}>
+              <Historico resultados={lerResultados()} aoVoltar={() => ir('conversa')} aoJogar={() => ir('jogo')} />
+            </Suspense>
           )}
           {tela === 'jogo' && (
             <Suspense fallback={<p role="status" className="grid h-full place-items-center">Abrindo o teste vocacional…</p>}>

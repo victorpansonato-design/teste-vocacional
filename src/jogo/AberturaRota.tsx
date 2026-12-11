@@ -10,8 +10,11 @@ import { carregarArteDaEscolha, EscolhaPersonagem, type PersonagemId } from './E
 import { IntroducaoRota } from './IntroducaoRota'
 import { criarSomRota } from './som'
 import { DURACAO_COBERTURA_PIXEL, TransicaoPixel } from './TransicaoPixel'
+import { ContinuarPartida } from './ContinuarPartida'
+import { apagarPartida, lerPartida, salvarPartida, salvarResultado, type PartidaSalva } from '@/progresso/salvo'
+import type { Respostas } from './teste/diagnostico'
 
-type Fase = 'introducao' | 'elenco' | 'rever' | 'hq'
+type Fase = 'introducao' | 'elenco' | 'rever' | 'hq' | 'continuar'
 
 /** Abertura dos outros personagens: em produção (a da Lia é a primeira). */
 function EmProducao({ nome, aoJogarComLia, aoVoltar }: { nome: string; aoJogarComLia: () => void; aoVoltar: () => void }) {
@@ -28,7 +31,10 @@ function EmProducao({ nome, aoJogarComLia, aoVoltar }: { nome: string; aoJogarCo
 export default function AberturaRota({ guia, origem, aoSair }: { guia: GuiaId; origem: DOMRect | null; aoSair: () => void }) {
   // prévia direta da HQ: ?rota&hq (Lia) ou ?rota&hq=caio / ?rota&hq=victor
   const direto = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('hq') : null
-  const [fase, setFase] = useState<Fase>(direto !== null ? 'hq' : 'introducao')
+  // partida interrompida neste aparelho: pergunta se continua (a HQ volta pelo mapa do prédio)
+  const [partida] = useState<PartidaSalva | null>(() => (direto === null ? lerPartida() : null))
+  const [retomar, setRetomar] = useState<Respostas | null>(null)
+  const [fase, setFase] = useState<Fase>(direto !== null ? 'hq' : partida?.respostas.oficina?.length ? 'continuar' : 'introducao')
   const [selecionado, setSelecionado] = useState<PersonagemId | null>(
     direto === null ? null : direto in NOMES ? (direto as PersonagemId) : 'lia',
   )
@@ -129,10 +135,26 @@ export default function AberturaRota({ guia, origem, aoSair }: { guia: GuiaId; o
     <div className="relative isolate h-full overflow-hidden bg-fundo">
       {fase === 'hq' ? (
         temAbertura(selecionado ?? 'lia') ? (
-          <HqAbertura key={selecionado ?? 'lia'} guia={guia} personagem={selecionado ?? 'lia'} mudoInicial={mudo} aoSair={sairDaHq} />
+          <HqAbertura
+            key={selecionado ?? 'lia'}
+            guia={guia}
+            personagem={selecionado ?? 'lia'}
+            mudoInicial={mudo}
+            aoSair={sairDaHq}
+            retomar={retomar}
+            aoProgresso={(r) => salvarPartida({ personagem: selecionado ?? 'lia', guia, respostas: r })}
+            aoResultado={(r) => { salvarResultado({ personagem: selecionado ?? 'lia', guia, respostas: r }); apagarPartida() }}
+          />
         ) : (
           <EmProducao nome={NOMES[selecionado ?? 'lia']} aoJogarComLia={() => { setSelecionado('lia') }} aoVoltar={() => { setConfirmado(false); setFase('elenco') }} />
         )
+      ) : fase === 'continuar' && partida ? (
+        <ContinuarPartida
+          partida={partida}
+          aoContinuar={() => { audio.destravar(); setSelecionado(partida.personagem); setRetomar(partida.respostas); setFase('hq') }}
+          aoRecomecar={() => { apagarPartida(); setFase('introducao') }}
+          aoSair={aoSair}
+        />
       ) : fase === 'elenco' ? (
         <main className="h-full bg-[#f4f2ed]" inert={transitando}>
           <EscolhaPersonagem

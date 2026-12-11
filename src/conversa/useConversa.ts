@@ -8,6 +8,7 @@ import { audio } from '@/voz/audio'
 import { escutar, vozSuportada, type Escuta } from '@/voz/ouvir'
 import { Motor, type Dados, type Entrada, type Espera, type Fala } from './motor'
 import type { ChaveFala, GuiaId } from './roteiro'
+import { apagarConversa, lerConversa, salvarConversa } from '@/progresso/salvo'
 
 export type Mensagem = {
   id: number
@@ -24,11 +25,11 @@ export type Mensagem = {
 
 type Manifest = Record<string, { arquivo: string; duracao: number; texto?: string; letras?: number[] }>
 
-const CHAVE_SALVA = 'tv-anchieta:conversa'
-const ler = () => { try { return JSON.parse(localStorage.getItem(CHAVE_SALVA) ?? 'null') as { guia: GuiaId; dados: Dados } | null } catch { return null } }
-const gravar = (v: unknown) => { try { localStorage.setItem(CHAVE_SALVA, JSON.stringify(v)) } catch { /* sem storage */ } }
 
 let proximoId = 1
+
+/** Voz gerada na hora para falas com nome/cidade: desligada (custo zero). Para testar local: ?fala-dinamica */
+const FALA_DINAMICA = typeof location !== 'undefined' && new URLSearchParams(location.search).has('fala-dinamica')
 
 /**
  * Baixa em segundo plano os áudios do guia (≈3,7 MB), na ordem do roteiro, 3 de cada vez e com
@@ -120,6 +121,9 @@ export function useConversa(guia: GuiaId, modoInicial: 'voz' | 'texto') {
   const esperaAtual = useRef<Espera | null>(null)
   const falando = useRef(false)
   const falhasVoz = useRef(0)
+  // o servidor não transcreve (ex.: chave não configurada no deploy): o microfone sai de cena na sessão
+  const [semTranscricao, setSemTranscricao] = useState(false)
+  const vozDisponivel = vozSuportada && !semTranscricao
   const vivo = useRef(true)
   /** Escuta suspensa (pessoa saiu do app, ou está no "Sair da conversa?"): o microfone não abre. */
   const suspensa = useRef(new Set<string>())
@@ -145,13 +149,17 @@ export function useConversa(guia: GuiaId, modoInicial: 'voz' | 'texto') {
     const item = manifest.current[`${fala.chave}.${fala.indice}`]
     if (item && fala.texto === item.texto) fonte = { origem: `/audio/${guia}/${item.arquivo}`, letras: item.letras }
     else if (fala.dinamica) {
-      // só falas com variáveis (nome, cidade…) são geradas na hora — nunca as do roteiro gravado
-      setEstadoOrbe('pensando') // gera em ~1–4 s (depois fica no cache); o orbe "pensa" enquanto isso
-      const g = await gerarFala(guia, fala.texto)
-      if (g) fonte = { origem: g.buffer, letras: g.letras }
+      // CUSTO ZERO: falas com nome, cidade, e-mail… não são geradas na hora (a API é paga).
+      // O guia mostra a frase escrita, no ritmo da leitura, sem voz.
+      if (FALA_DINAMICA) {
+        setEstadoOrbe('pensando')
+        const g = await gerarFala(guia, fala.texto)
+        if (g) fonte = { origem: g.buffer, letras: g.letras }
+      }
     } else console.error('[voz] fala do roteiro sem áudio gravado:', `${fala.chave}.${fala.indice}`)
 
     setMensagens((ms) => [...ms, { id, autor: 'guia', texto: fala.texto, visiveis: 0, em: performance.now() }])
+    if (fala.chave === 'abertura.antes_do_jogo') salvarConversa({ guia, introVista: true })
     setEstadoOrbe('falando')
 
     let tocou = false
@@ -169,7 +177,7 @@ export function useConversa(guia: GuiaId, modoInicial: 'voz' | 'texto') {
       atualizarMsg(id, total)
     }
     if (!tocou) {
-      console.error('[voz] fala sem som:', `${fala.chave}.${fala.indice}`, fala.texto)
+      if (!fala.dinamica) console.error('[voz] fala sem som:', `${fala.chave}.${fala.indice}`, fala.texto)
       // Último recurso (voz indisponível mesmo após tentar de novo): digita letra por letra, orbe pulsando nas vogais.
       await new Promise<void>((resolve) => {
         let i = 0
@@ -247,6 +255,7 @@ export function useConversa(guia: GuiaId, modoInicial: 'voz' | 'texto') {
       else if (r.tipo === 'vazio') void avisar('global.nao_entendi')
       // microfone que nem abre (negado, ocupado por outro app): não adianta insistir — segue por texto
       else if (r.tipo === 'negado' || (r.tipo === 'erro' && /^(microfone|gravador)$/.test(r.erro))) void avisar('global.microfone_negado', irParaTexto)
+      else if (r.tipo === 'erro' && r.erro === 'stt-indisponivel') { setSemTranscricao(true); void avisar('global.voz_falhou', irParaTexto) }
       else if (r.tipo === 'erro') {
         falhasVoz.current++
         if (falhasVoz.current >= 2) void avisar('global.voz_falhou', irParaTexto)
@@ -315,15 +324,18 @@ export function useConversa(guia: GuiaId, modoInicial: 'voz' | 'texto') {
     // primeira montagem precisa morrer de verdade (senão dois motores conversam ao mesmo tempo)
     let ativo = true
     vivo.current = true
-    const salvo = ler()
-    const inicial = salvo?.guia === guia ? salvo.dados : {}
+    const salvo = lerConversa()
+    const meu = salvo?.guia === guia ? salvo : null
+    const inicial = meu?.dados ?? {}
+    // a conversa volta como estava: as mensagens já ditas aparecem inteiras, sem repetir a fala
+    if (meu?.mensagens?.length) setMensagens(meu.mensagens.map((m) => ({ id: proximoId++, autor: m.autor, texto: m.texto, visiveis: m.texto.length, cartao: m.cartao, dados: m.dados })))
     const m = new Motor(guia, {
       falar: (f) => (ativo ? falar(f) : new Promise<void>(() => {})),
       esperar: (e) => (ativo ? esperar(e) : new Promise<Entrada>(() => {})),
       mostrar: (tipo, d) => setMensagens((ms) => [...ms, { id: proximoId++, autor: 'guia', texto: '', visiveis: 0, cartao: tipo, dados: d }]),
       trocarModo: () => { irParaTexto(); pararEscuta() },
-      antecipar: (falas) => falas.forEach((f) => void gerarFala(f.guia, f.texto)),
-    }, modoRef.current, inicial, (d) => { setDados(d); gravar({ guia, dados: d }) })
+      antecipar: (falas) => { if (FALA_DINAMICA) falas.forEach((f) => void gerarFala(f.guia, f.texto)) },
+    }, modoRef.current, inicial, (d) => { setDados(d); salvarConversa({ guia, dados: d }) })
     motor.current = m
     setDados(inicial)
     audio.aoPrecisarDeToque = () => setPrecisaToque(true)
@@ -339,8 +351,10 @@ export function useConversa(guia: GuiaId, modoInicial: 'voz' | 'texto') {
         if (!ativo) return
         audio.sinal('conectar')
         setEstadoOrbe('ocioso')
-        await m.rodar(Object.keys(inicial).length > 0)
-        if (ativo) setFim(true)
+        // conversa já terminada: só mostra o histórico e o convite para o jogo
+        if (meu?.fim) { setFim(true); return }
+        await m.rodar(!!meu?.introVista || Object.keys(inicial).length > 0)
+        if (ativo) { setFim(true); salvarConversa({ guia, fim: true }) }
       })
     return () => {
       ativo = false
@@ -375,7 +389,7 @@ export function useConversa(guia: GuiaId, modoInicial: 'voz' | 'texto') {
   }
 
   const trocarModo = (novo: 'voz' | 'texto') => {
-    if (novo === 'voz' && !vozSuportada) return
+    if (novo === 'voz' && !vozDisponivel) return
     setModo(novo)
     modoRef.current = novo
     motor.current?.definirModo(novo)
@@ -390,7 +404,7 @@ export function useConversa(guia: GuiaId, modoInicial: 'voz' | 'texto') {
 
   /** Abre o microfone agora (ex.: tocou no microfone enquanto o teclado era o preferido). */
   const falarAgora = () => {
-    if (!vozSuportada || !responder.current || falando.current) return
+    if (!vozDisponivel || !responder.current || falando.current) return
     audio.destravar()
     if (mudoRef.current) { setMudo(false); mudoRef.current = false }
     if (modoRef.current !== 'voz') trocarModo('voz')
@@ -431,13 +445,18 @@ export function useConversa(guia: GuiaId, modoInicial: 'voz' | 'texto') {
   /** Depois que o iPhone "prendeu" o áudio (ligação, Siri…), um toque destrava. */
   const destravarAudio = () => { audio.destravar(); setPrecisaToque(false) }
 
-  const recomecar = () => {
-    try { localStorage.removeItem(CHAVE_SALVA) } catch { /* ok */ }
-  }
+  const recomecar = () => apagarConversa()
+
+  // cada mensagem nova fica salva (a contagem muda só quando entra mensagem, não a cada letra)
+  useEffect(() => {
+    if (!mensagens.length) return
+    salvarConversa({ guia, mensagens: mensagens.slice(-80).map((m) => ({ autor: m.autor, texto: m.texto, cartao: m.cartao, dados: m.dados })) })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mensagens.length, guia])
 
   return {
     mensagens, espera, estadoOrbe, modo, mudo, parcial, dados, fim, transcrevendo, escutando, precisaToque,
     enviarTexto, escolherOpcao, alternarMudo, trocarModo, falarAgora, recomecar, digitar, concluirFala, destravarAudio, suspender,
-    vozSuportada,
+    vozSuportada: vozDisponivel,
   }
 }

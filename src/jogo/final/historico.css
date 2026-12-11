@@ -1,0 +1,68 @@
+/* Seus resultados: papel da HQ, cards com a cor da área e o personagem vestido saindo do quadro. */
+.hi {
+  --papel: #f4f2ed;
+  --marinho: #07162f;
+  --cobalto: #1249da;
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: calc(env(safe-area-inset-top) + 8px) max(18px, env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 24px) max(18px, env(safe-area-inset-left));
+  background: var(--papel);
+  color: var(--marinho);
+}
+.hi button { touch-action: manipulation; font: inherit; }
+.hi button:focus-visible { outline: 3px solid var(--cobalto); outline-offset: 3px; }
+.hi-topo { display: flex; align-items: center; min-height: 44px; margin-left: -8px; }
+.hi-voltar { display: inline-flex; align-items: center; gap: 4px; min-height: 40px; padding: 0 8px; border: 0; background: none; color: #07162fcc; font-size: 14px; font-weight: 700; }
+.hi-sobre { margin: 10px 0 2px; color: #07162fa6; font-size: 13px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.hi-titulo { margin: 0 0 18px; font-size: clamp(34px, 10vw, 44px); font-style: italic; font-weight: 850; line-height: .95; letter-spacing: -.055em; }
+.hi-lista { display: grid; gap: 16px; margin: 0 0 22px; padding: 0; list-style: none; }
+.hi-lista > li { animation: hi-entra 550ms cubic-bezier(.2, .78, .24, 1) calc(var(--i) * 70ms) both; }
+.hi-lista > li:nth-child(odd) .hi-card { rotate: -.8deg; }
+.hi-lista > li:nth-child(even) .hi-card { rotate: .6deg; }
+@keyframes hi-entra { from { opacity: 0; translate: 0 20px; } }
+.hi-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr) 22px;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 128px;
+  padding: 0 12px 0 0;
+  overflow: hidden;
+  border: 2.5px solid var(--marinho);
+  background: #fff;
+  box-shadow: 5px 6px 0 #07162f2e;
+  color: var(--marinho);
+  text-align: left;
+  transition: translate 120ms, box-shadow 120ms;
+}
+.hi-card:active { translate: 2px 3px; box-shadow: 2px 2px 0 #07162f2e; }
+.hi-foto { position: relative; align-self: stretch; overflow: hidden; background: var(--cor); }
+/* recorte do personagem do peito para cima */
+.hi-foto img { position: absolute; left: 50%; top: 2px; width: 190%; max-width: none; translate: -50% 0; }
+.hi-texto { display: grid; gap: 3px; min-width: 0; padding: 12px 0; }
+.hi-quando { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: #07162fa6; font-size: 12.5px; font-weight: 750; }
+.hi-quando b { padding: 1px 6px; background: var(--marinho); color: #fff; font-size: 11px; font-weight: 800; }
+.hi-texto strong { font-size: clamp(20px, 6vw, 24px); font-style: italic; font-weight: 850; line-height: 1; letter-spacing: -.04em; }
+.hi-curso { overflow: hidden; font-size: 14.5px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.hi-versao { color: #07162f99; font-size: 12.5px; font-style: italic; font-weight: 700; }
+.hi-seta { color: #07162f80; }
+.hi-jogar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 52px;
+  border: 2.5px solid var(--marinho);
+  border-radius: 4px;
+  background: var(--marinho);
+  color: #fff;
+  font-size: 17px;
+  font-style: italic;
+  font-weight: 850;
+  box-shadow: 0 4px 0 var(--cobalto);
+}
+@media (prefers-reduced-motion: reduce) { .hi-lista > li { animation: none; } }

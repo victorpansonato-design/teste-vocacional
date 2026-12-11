@@ -327,6 +327,6 @@ async function rotaTts(req, chave, cache) {
 }
 // servidor/vercel/tts.ts
 function GET(req) {
-	return rotaTts(req, process.env.HEYGEN_API_KEY);
+	return rotaTts(req, process.env.FALA_DINAMICA === "1" ? process.env.HEYGEN_API_KEY : void 0);
 }
 export { GET };

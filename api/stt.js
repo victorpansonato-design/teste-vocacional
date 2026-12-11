@@ -387,9 +387,9 @@ async function rotaStt(req, chaves) {
 }
 // servidor/vercel/stt.ts
 function POST(req) {
-	return rotaStt(req, {
+	return rotaStt(req, process.env.STT_SERVIDOR === "1" ? {
 		heygen: process.env.HEYGEN_API_KEY,
 		elevenlabs: process.env.ELEVENLABS_API_KEY
-	});
+	} : void 0);
 }
 export { POST };
