@@ -16,6 +16,7 @@ import {
   abs,
   PI,
   clamp,
+  smooth,
   ice,
   loose,
   gradients,
@@ -30,6 +31,7 @@ import pins from './texturas/pins.webp'
 import tunnel from './texturas/arco.webp'
 import tree from './texturas/pinheiro.webp'
 import { mountainRange } from './serra.ts'
+import { landscapeFor } from './cenarios.ts'
 import { rider } from './piloto.ts'
 import { criarReliquias, montarParceiros } from './reliquias.ts'
 import { vitrine } from './vitrine.ts'
@@ -563,7 +565,8 @@ function snow(
   piste: ReturnType<typeof pisteGeometry>,
 ) {
   const { geo, cull } = piste
-  mesh(scene, geo, snowMaterial(mask, light, tint))
+  const material = snowMaterial(mask, light, tint)
+  mesh(scene, geo, material)
   // Curved lip and skirt use the same samples as the physical surface.
   const deck = new T.PlaneGeometry(8.2, rampLength, 24, 40)
   const pos = deck.attributes.position
@@ -589,7 +592,15 @@ function snow(
   skirt.setAttribute('position', new T.Float32BufferAttribute(xyz, 3))
   skirt.computeVertexNormals()
   mesh(scene, skirt, new T.MeshLambertMaterial({ color: '#f0811b', side: T.DoubleSide }))
-  return cull
+  return (s: number, shadows: T.Texture) => {
+    material.uniforms.firMask.value = shadows
+    cull(s)
+  }
+}
+// Mirror the grip zones in Run.tick for the piste and the board spray.
+function iceAt(s: number, chapter: number) {
+  if (!chapter) return ice(s)
+  return chapter === 1 ? smooth(s, 115, 130) * (1 - smooth(s, 146, 165)) : 0
 }
 function powder(scene: T.Scene, glow: T.Texture) {
   const n = 500,
@@ -632,7 +643,7 @@ function powder(scene: T.Scene, glow: T.Texture) {
     if (s < last || t === 0) for (const p of data) p.t = 0
     last = s
     const speed = r.speed
-    const crust = ice(s), powder = loose(s, r.offset)
+    const crust = iceAt(s, r.chapter), powder = loose(s, r.offset)
     acc += dt * (grounded ? 600 + abs(r.edge) * 550 + r.slip * 260 + r.impulse * 1600 + 450*r.braking : 0) *
       speed * (1 - 0.45 * crust + 0.4 * powder)
     while (acc >= 1) {
@@ -703,13 +714,16 @@ export async function world(canvas: HTMLCanvasElement) {
   const piste = pisteGeometry()
   const [sky, fir, drawLia, ice] = await assets
   ice.colorSpace = sky.colorSpace = fir.colorSpace = T.SRGBColorSpace
-  const lighting = atmosphere(scene, mountainRange(scene, sky))
+  const village = new T.Scene()
+  const range = mountainRange(village, sky)
+  scene.background = village.background
+  const lighting = atmosphere(scene, range)
   const crew = classica ? null : montarParceiros(scene)
   const parceiro = crew && criarReliquias(crew)
   const light = new URLSearchParams(location.search).get('neve') === 'leve'
   const shadows = forestShadows(fir)
   const glow = spot(true),
-    updateDecor = decorate(scene, fir, glow, ice, shadows.cast)
+    updateDecor = decorate(village, fir, glow, ice, shadows.cast)
   const cullSnow = snow(scene, shadows.texture, light, lighting.snow, piste)
   const fx = powder(scene, glow)
   const shadow = mesh(
@@ -721,8 +735,21 @@ export async function world(canvas: HTMLCanvasElement) {
   const crowns = coroas(scene, glow)
   // Board groove, village checkpoint and speed lines.
   const groove = rastro(scene),
-    checkpoint = marco(scene, glow),
+    checkpoint = marco(village, glow),
     gusts = vento(scene)
+  // Keep only the active scenery in the graph. Replays reuse its geometry and mask.
+  scene.add(village)
+  const landscapes = new Map<number, ReturnType<typeof landscapeFor>>()
+  let active: ReturnType<typeof landscapeFor> = {
+    root: village,
+    mask: shadows.texture,
+    update(r: Run) {
+      updateDecor(r)
+      checkpoint(r)
+    },
+  }
+  landscapes.set(0, active)
+  let chapter = 0
   // Distant airborne crystals in the sunlight.
   const snowPos = new Float32Array(3000)
   const rnd = seedRandom(915)
@@ -766,7 +793,7 @@ export async function world(canvas: HTMLCanvasElement) {
     }
     const s = r.s,
       reduced = motion.matches
-    const turn = Math.atan((curve(s + 9) - curve(s)) / 9)
+    const turn = Math.atan((r.center(s + 9) - r.center(s)) / 9)
     const view = shot(r, cam.aspect, reduced)
     const camera = follow.sample(r, view, reduced, dt)
     cam.fov = camera.fov
@@ -776,22 +803,32 @@ export async function world(canvas: HTMLCanvasElement) {
     cam.updateMatrixWorld()
     cam.projectionMatrix.elements[8] = camera.pan
     cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert()
-    lighting.update(s)
+    if (chapter !== r.chapter) {
+      scene.remove(active.root)
+      chapter = r.chapter
+      piste.course(chapter)
+      const { zone, uv } = piste.geo.attributes
+      for (let i = 0; i < zone.count; i++) zone.setY(i, iceAt(uv.getY(i), chapter))
+      zone.needsUpdate = true
+      if (!landscapes.has(chapter)) landscapes.set(chapter, landscapeFor(chapter))
+      active = landscapes.get(chapter)!
+      scene.add(active.root)
+    }
+    lighting.update(s, chapter)
     drawLia(r, cam, view, reduced)
     parceiro?.(r, cam, view, reduced)
     crowns(r, cam, size, reduced)
-    const normal = gradients(s, r.offset)
+    const normal = gradients(s, r.offset, chapter)
     shadow.position.set(r.x + 0.08, surface(s, r.offset) + 0.062, -s)
     shadow.rotation.set(-PI / 2 + Math.atan(normal.ds), Math.atan(normal.dx), -turn - 0.25, 'XYZ')
     shadow.scale.set(1.06 + abs(r.steer) * 0.47, 2.85, 1)
     shadow.material.opacity = clamp(0.73 - (r.flying ? r.height : 0) * 0.137, 0.18, 0.94)
-    cullSnow(s)
-    updateDecor(r)
+    cullSnow(s, active.mask)
+    active.update(r, cam, reduced)
     fx(r, dt, size)
     groove(r)
-    checkpoint(r)
     gusts(r, reduced)
-    flakes.position.set(curve(s), grade(s) + sin(r.age) * 0.23, -Math.floor(s / 36) * 36 + 3)
+    flakes.position.set(r.center(s), grade(s) + sin(r.age) * 0.23, -Math.floor(s / 36) * 36 + 3)
     renderer.render(scene, cam)
   }
 }

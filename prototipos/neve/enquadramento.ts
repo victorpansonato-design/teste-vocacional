@@ -1,4 +1,4 @@
-import { smooth, lerp, abs, clamp, Run, bank, curve, grade, halfRoad, PI } from './run.ts'
+import { smooth, lerp, abs, clamp, Run, bank, grade, halfRoad, PI } from './run.ts'
 import { giroNoAr } from './poses.ts'
 
 export type Folha = 'voo' | 'troca' | 'retorno' | 'partida'
@@ -26,9 +26,9 @@ export function shot(r: Run, aspect: number, reduced: boolean) {
   const pressure = smooth(abs(lean), 0.02, 0.87)
   let sheet: Folha = 'partida',
     frame = 0
-  const tail = 0.708 + 0.083 * begin + 0.042 * edge + 0.038 * after
+  const tail = 0.708 - .305 * r.encontro + 0.083 * begin + 0.042 * edge + 0.038 * after
   const size =
-    0.208 +
+    0.208 + .083 * r.encontro +
     0.093 * begin +
     0.041 * edge +
     0.042 * after -
@@ -37,7 +37,10 @@ export function shot(r: Run, aspect: number, reduced: boolean) {
   const spin = giroNoAr(r)
   // Keep one board and one set of bindings per outfit while carving.
   // Direction changes continuously through the rig, never via a pose threshold.
-  if (t >= 14 && t < 16.48) {
+  if (t < 14 && r.heranca >= 0) {
+    sheet = 'troca'
+    frame = 3 + r.heranca
+  } else if (t >= 14 && t < 16.48) {
     sheet = 'voo'
     frame = t < 14.93 ? 0 : t < 15.27 ? 1 : 2
   } else if (t >= 16.48 && t < 17.94) {
@@ -99,8 +102,8 @@ export class Follow {
     const speed = smooth(r.forward, 16, 25)
     const surge = reduced ? 0 : r.turbo * (1 - Math.max(edge, fly, final))
     const ahead = rig.anticipation + speed * 6
-    const bend = Math.atan2(curve(s + ahead) - curve(s), ahead)
-    const tangent = Math.atan2(curve(s + 4) - curve(s - 4), 8)
+    const bend = Math.atan2(r.center(s + ahead) - r.center(s), ahead)
+    const tangent = Math.atan2(r.center(s + 4) - r.center(s - 4), 8)
     const heading = lerp(tangent, bend, 0.54)
     const downhill = Math.atan2(grade(s - 4) - grade(s + ahead), ahead + 4)
     const target = Math.atan2(rig.height, rig.distance) + 0.58 * (downhill - 0.245)
@@ -108,7 +111,7 @@ export class Follow {
     this.last = s
     this.yaw = lerp(this.yaw, heading, k)
     this.pitch = lerp(this.pitch, target, k)
-    const yaw = this.yaw + v.pan * 0.38 + (reduced ? 0 : 0.085 * trick - 0.14 * change - 0.045 * fly)
+    const yaw = this.yaw + v.pan * 0.38 + (reduced ? 0 : (r.chapter === 1 ? -1 : 1) * (0.085 * trick - 0.14 * change - 0.045 * fly))
     const launch = smooth(t, 13.86, 14.48) * (1 - smooth(t, 14.48, 15.72))
     const d =
       rig.distance +
@@ -121,11 +124,11 @@ export class Follow {
       launch * 3.46
     const behind = s - Math.cos(yaw) * d
     const corridor = halfRoad(behind) - 2.1
-    const tunnel = smooth(behind, 82, 99) * (1 - smooth(behind, 110, 125))
+    const tunnel = r.chapter ? 0 : smooth(behind, 82, 99) * (1 - smooth(behind, 110, 125))
     const limit = lerp(corridor, 2.25, tunnel)
-    const x = clamp(r.x - Math.sin(yaw) * d, curve(behind) - limit, curve(behind) + limit)
+    const x = clamp(r.x - Math.sin(yaw) * d, r.center(behind) - limit, r.center(behind) + limit)
     const aim =
-      lerp(this.pitch, 0.369, fly) -
+      lerp(this.pitch, 0.369, fly) + .295 * r.encontro -
       0.009 * begin -
       0.137 * edge - 0.032 * surge -
       0.036 * launch +
@@ -133,7 +136,7 @@ export class Follow {
       0.066 * trick +
       0.062 * final
     const kick = reduced ? 0 : -rig.kick * r.impulse
-    const roll = reduced ? 0 : rig.roll * r.steer - 0.16 * bank(s) + 0.036 * fly - 0.063 * change
+    const roll = reduced ? 0 : rig.roll * r.steer - 0.16 * bank(s) + (r.chapter === 2 ? -0.076 : 0.036) * fly - 0.063 * change
     const punch = reduced ? 0 : 8 * launch + 6 * surge - 2 * edge + 3 * r.impulse
     const fov = rig.fov + 5 * speed + punch - 2.5 * begin - 4 * edge + 2 * fly - 7 * trick - 5 * change + 2 * after
     const tail = lerp(v.tail, v.y + v.h * 0.5, Math.max(fly, final))

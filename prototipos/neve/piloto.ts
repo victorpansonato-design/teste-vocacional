@@ -111,13 +111,14 @@ export async function rider(scene: T.Scene, loader: T.TextureLoader) {
     aspect = 1
   return (r: Run, cam: T.PerspectiveCamera, view: Shot, reduced: boolean) => {
     const { sheet, frame, roll, pressure, h } = view
+    const model = r.t < 14 ? r.heranca : r.pick
     if (previous !== sheet + frame) {
       previous = sheet + frame
       const custom = !classica && (sheet === 'troca' || sheet === 'retorno')
       const pose = sheet === 'retorno' ? 1 : frame >= 3 ? 2 : 0
-      const [l, t, bottomX, bottomY] = custom ? skins[r.pick][pose] : frames[sheet][frame]!
+      const [l, t, bottomX, bottomY] = custom ? skins[model][pose] : frames[sheet][frame]!
       aspect = (bottomX - l) / (bottomY - t)
-      const texture = sheets[custom ? 2 + r.pick : {partida:0, voo:1, troca:2, retorno:3}[sheet]],
+      const texture = sheets[custom ? 2 + model : {partida:0, voo:1, troca:2, retorno:3}[sheet]],
         { width, height } = texture.image as HTMLImageElement
       texture.repeat.set((bottomX - l) / width, (bottomY - t) / height)
       texture.offset.set(l / width, 1 - bottomY / height)
@@ -164,7 +165,7 @@ export async function rider(scene: T.Scene, loader: T.TextureLoader) {
     figure.scale.setScalar(spanH)
     transform(figure, r.t, conjuntos[r.pick], reduced)
     const s = r.s
-    const { ds: pitch, dx } = gradients(s, r.offset)
+    const { ds: pitch, dx } = gradients(s, r.offset, r.chapter)
     shadow.visible = figure.visible && !r.flying && r.t < 29.58
     shadow.position.set(r.x - 0.39, surface(s + 0.11, r.offset - 0.39) + 0.065, -s - 0.11)
     shadow.rotation.set(-Math.PI / 2 + Math.atan(pitch), Math.atan(dx), 0.69 - bank * 0.12, 'XYZ')

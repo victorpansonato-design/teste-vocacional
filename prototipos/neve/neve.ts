@@ -46,8 +46,22 @@ export function pisteGeometry() {
   geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
   geo.setAttribute('zone', new T.Float32BufferAttribute(zone, 2))
   geo.computeVertexNormals()
+  let current = 0
   return {
     geo,
+    course(chapter: number) {
+      if (chapter === current) return
+      current = chapter
+      const pos = geo.getAttribute('position')
+      for (let row = 0; row <= 690; row++) {
+        const x = curve(row - 25, chapter)
+        for (let i = row * (n + 1); i < (row + 1) * (n + 1); i++)
+          pos.setX(i, x + uv[i * 2])
+      }
+      pos.needsUpdate = true
+      geo.computeVertexNormals()
+      geo.computeBoundingSphere()
+    },
     cull(s: number) {
       const row = Math.max(0, Math.floor(s) - 5)
       geo.setDrawRange(row * n * 6, (690 - row) * n * 6)

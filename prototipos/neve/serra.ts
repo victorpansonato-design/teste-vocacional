@@ -121,3 +121,114 @@ export function mountainRange(scene: T.Scene, map: T.Texture) {
   scene.background = new T.Color('#065bec')
   return material
 }
+
+/** The sky follows translation only. The camera can look freely around the peaks. */
+export function polarSky(root: T.Object3D, night: boolean) {
+  const sky = new T.Group()
+  root.add(sky)
+  const clock = { value: 0 }
+  const material = new T.ShaderMaterial({
+    depthWrite: false,
+    uniforms: { clock },
+    defines: night ? { NIGHT: 1 } : {},
+    vertexShader: `
+      varying vec2 coord;
+      void main(){
+        coord = position.xy / -position.z;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
+      }`,
+    fragmentShader: `
+      varying vec2 coord;
+      uniform float clock;
+      #ifdef NIGHT
+      float sparkle(vec2 p){
+        vec2 id = floor(p);
+        float seed = fract(52.982 * fract(dot(id,vec2(.06711056,.00583715))));
+        vec2 delta = fract(p)-.2-.6*fract(seed*vec2(17.,31.));
+        float radius = .024 + .04*pow(seed,10.);
+        return step(.72,seed)*(1.-smoothstep(.0,radius,length(delta)))*(.7+.3*cos(5.*id.x+clock*1.8));
+      }
+      #endif
+      void main(){
+        float x = coord.x, y = coord.y;
+        #ifdef NIGHT
+          vec3 col = mix(vec3(.87,.47,.78),vec3(.19,.16,.51),smoothstep(-.21,.0,y));
+          col = mix(col,vec3(.026,.05,.21),smoothstep(-.06,.15,y));
+          float wave = .041*sin(10.*x+clock*.27)+.022*sin(21.*x-clock*.21);
+          float curtain = y+.02-wave+.004*sin(x*98.+clock);
+          float shaft = .38+.43*pow(.5+.5*sin(x*160.+sin(x*60.)*4.+clock*.5),2.);
+          vec3 glow = mix(vec3(.04,.91,.78),vec3(.52,.18,.96),smoothstep(.02,.16,curtain));
+          col += glow * shaft * smoothstep(-.016,.008,curtain)*(1.-smoothstep(.0,.21,curtain));
+          col += sparkle(coord*29.)+sparkle(coord*56.)*.78;
+        #else
+          vec3 col = mix(vec3(1.,.82,.8),vec3(.62,.94,1.),smoothstep(-.18,-.046,y));
+          col = mix(col,vec3(.1,.37,.8),smoothstep(-.07,.23,y));
+          float mist = y-.05*sin(5.*x)-.02*sin(x*14.+clock*.1);
+          col += vec3(.25,.13,.08)*exp(-abs(mist-.064)*35.);
+        #endif
+        gl_FragColor = vec4(col,1.);
+      }`,
+  })
+  const backdrop = new T.Mesh(new T.PlaneGeometry(19000, 8600).translate(0, 0, -3900), material)
+  // Draw after opaque geometry so only unobstructed sky needs the aurora shader.
+  backdrop.renderOrder = 9
+  sky.add(backdrop)
+
+  // Two folded snow lines at different depths. The near ridge moves more on the descent.
+  const positions: number[] = [],
+    colors: number[] = []
+  const vertex = (x: number, y: number, z: number, color: number) => {
+    positions.push(x, y, z)
+    new T.Color(color).toArray(colors, colors.length)
+  }
+  for (const depth of [1400, 790]) {
+    const near = depth === 790
+    const [sun, shade, base] = night
+      ? near
+        ? [0x8c9fea, 0x4f50a0, 0x353575]
+        : [0xf5bbeb, 0x9672bb, 0x765ca6]
+      : near
+        ? [0xdef8ff, 0x70b1de, 0x5382c7]
+        : [0xfff5f8, 0xa8cfef, 0x94bfef]
+    for (let i = -15; i <= 15; i++) {
+      const x = (i * 0.16 + 0.03 * sin(i * 23 + depth)) * depth
+      const top = (-0.112 + 0.041 * sin(i * 14 + depth) - (near ? 0.07 : 0)) * depth
+      for (const sign of [-1, 1]) {
+        const drift = 0.027 * cos(i * 9 + depth)
+        const peak = () => vertex(x, top, -depth, sign < 0 ? sun : shade)
+        const foot = () => vertex(x + sign * depth * 0.19, top - depth * 0.18, -depth, base)
+        const edge = () =>
+          vertex(x + sign * depth * (0.055 + drift), top - depth * (0.05 + drift), -depth * 0.95, shade)
+        const spine = () =>
+          vertex(x - depth * (0.02 + drift), top - depth * 0.054, -depth * 0.89, sign < 0 ? sun : shade)
+        const bottom = () => vertex(x, -depth * 0.48, -depth * 0.76, base)
+        peak()
+        edge()
+        spine()
+        const shoulder = () =>
+          vertex(x + sign * depth * 0.106, top - depth * (0.087 - drift), -depth * 0.97, shade)
+        peak()
+        shoulder()
+        edge()
+        shoulder()
+        foot()
+        edge()
+        edge()
+        spine()
+        bottom()
+        foot()
+        edge()
+        bottom()
+      }
+    }
+  }
+  const range = new T.BufferGeometry()
+  range.setAttribute('position', new T.Float32BufferAttribute(positions, 3))
+  range.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
+  const mountains = new T.Mesh(
+    range,
+    new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide, fog: false }),
+  )
+  root.add(mountains)
+  return { sky, clock, mountains }
+}

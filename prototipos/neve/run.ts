@@ -7,8 +7,19 @@ export const smooth = (v: number, a = 0, b = 1) => {
 export const lerp = (a: number, b: number, f: number) => a + (b - a) * f
 // Terrain coordinates: s in downhill metres, x relative to the piste centre.
 // The approach opens into the valley. A steeper compression leads to the lip.
-export const curve = (s: number) =>
+const valley = (s: number) =>
   12 * sin((s + 9) / 45) - 6 * sin((s + 3) / 29) + 3.4 * sin((s - 18) / 18) * (1 - smooth(s, 165, 218))
+// A shared ramp has a straight approach and a fixed landing. Away from it each
+// course has an independent centre line, sampled by scenery, physics and camera.
+export function curve(s: number, chapter = 0) {
+  const base = valley(s)
+  if (!chapter) return base
+  const free = 1 - smooth(s, 148, 218) + smooth(s, 305, 370)
+  const line = chapter === 1
+    ? 9 * sin(s / 22 - 1) - 5 * sin(s / 46)
+    : 14 * cos((s + 31) / 39) - 4.6 * cos(s / 15)
+  return lerp(base, line, free)
+}
 export const grade = (s: number) =>
   -0.253 * s + 1.87 * cos((s + 27) / 24) + 0.51 * sin((s - 12) / 12) + 1.65 * cos((s - 195) / 44)
 export const slope = (s: number) => (grade(s + 0.1) - grade(s - 0.1)) * 5
@@ -42,14 +53,14 @@ export function road(s: number, x: number) {
 export function surface(s: number, x: number) {
   return road(s, x) + (s <= lift && abs(x) <= 4.1 ? ramp(s) : 0)
 }
-export function gradients(s: number, x: number) {
+export function gradients(s: number, x: number, chapter = 0) {
   const dx = (road(s, x + 0.05) - road(s, x - 0.05)) * 10
   const ds = (road(s + 0.05, x) - road(s - 0.05, x)) * 10
   const lip =
     s > lift - rampLength && s <= lift && abs(x) <= 4.1
       ? (2 * rampHeight * (s - lift + rampLength)) / rampLength ** 2
       : 0
-  return { dx, ds: ds + lip - dx * (curve(s + 0.05) - curve(s - 0.05)) * 10 }
+  return { dx, ds: ds + lip - dx * (curve(s + 0.05, chapter) - curve(s - 0.05, chapter)) * 10 }
 }
 export const ice = (s: number) => smooth(s, 88, 101) * (1 - smooth(s, 111, 123))
 export const loose = (s: number, x: number) => smooth(abs(x) / halfRoad(s), 0.52, 0.91)
@@ -128,6 +139,18 @@ export class PhysicsClock {
   }
 }
 export class Run {
+  readonly chapter: number
+  constructor(chapter = 0) {
+    this.chapter = chapter
+    if (chapter) {
+      for (const coin of this.coins) {
+        const s = coin.s
+        const free = smooth(s, 0, 30) * (1 - smooth(s, 186, 217) + smooth(s, land, land + 20)) * (1 - smooth(s, 413, 444))
+        coin.x = free * (chapter === 1 ? 3.55 * cos(s / 21 + 0.42) : 3.25 * sin(s / 17 - 0.65))
+      }
+    }
+  }
+  center(s: number) { return curve(s, this.chapter) }
   t = 0
   forward = handling.start
   edge = 0
@@ -144,6 +167,8 @@ export class Run {
   braidLean = 0
   score = 0
   pick = -1
+  heranca = -1
+  encontro = 0
   hop = 0
   boost = 0
   impulse = 0
@@ -196,7 +221,7 @@ export class Run {
     return sin(PI * this.hop)
   }
   get x() {
-    return curve(this.s) + this.offset
+    return this.center(this.s) + this.offset
   }
   get y() {
     return this.flying ? flightY(this.air) : surface(this.s, this.offset) + this.jump * 1.18
@@ -243,7 +268,9 @@ export class Run {
     const old = this.s,
       prev = this.t
     // t is a cue clock linked to distance on snow and real time during the trick.
-    const icy = ice(old),
+    const icy = this.chapter === 0 ? ice(old) : this.chapter === 1
+      ? smooth(old, 115, 130) * (1 - smooth(old, 146, 165))
+      : 0,
       soft = loose(old, this.offset)
     const assist = this.assist
     const steer = clamp(this.input, -1, 1) * (1 - assist)
@@ -255,7 +282,7 @@ export class Run {
     const reversing = (targetEdge - this.edge) * this.edge < 0 ? clamp(abs(targetEdge - this.edge)) : 0
     this.edge = lerp(this.edge, targetEdge, 1 - Math.exp(-dt * 10 * (1 + handling.reverse * reversing)))
     if (!this.flying) {
-      const { ds, dx } = gradients(old, this.offset)
+      const { ds, dx } = gradients(old, this.offset, this.chapter)
       const gradeAlong = ds + dx * ((curve(old + 0.1) - curve(old - 0.1)) * 5 + this.velocity / this.forward)
       const gravity = (-handling.gravity * gradeAlong) / Math.hypot(1, gradeAlong)
       const friction =

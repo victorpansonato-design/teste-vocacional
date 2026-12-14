@@ -73,7 +73,7 @@ export function rastro(scene: T.Scene) {
       if (count) gap = true
     } else if (last < 0 || s - last >= spacing) {
       // Heading on the ground: piste tangent plus the rider's own lateral motion.
-      const slope = (curve(s + 0.5) - curve(s - 0.5)) + r.velocity / Math.max(1, r.forward)
+      const slope = (r.center(s + 0.5) - r.center(s - 0.5)) + r.velocity / Math.max(1, r.forward)
       const len = Math.hypot(1, slope)
       const lx = 1 / len,
         lz = slope / len
@@ -262,11 +262,11 @@ export function vento(scene: T.Scene) {
     const length = 0.8 + r.forward * 0.075 + 2.6 * surge
     seeds.forEach((p, i) => {
       if (p.s < 0 || p.s < s - 9 || p.s > s + 60) spawn(p, s, p.s < 0)
-      const x = curve(p.s) + p.x,
+      const x = r.center(p.s) + p.x,
         y = road(p.s, clamp(p.x, -halfRoad(p.s), halfRoad(p.s))) + p.y
       const tail = p.s - length
       pos.setXYZ(2 * i, x, y, -p.s)
-      pos.setXYZ(2 * i + 1, curve(tail) + p.x, y + grade(tail) - grade(p.s), -tail)
+      pos.setXYZ(2 * i + 1, r.center(tail) + p.x, y + grade(tail) - grade(p.s), -tail)
     })
     pos.needsUpdate = true
   }

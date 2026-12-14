@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { type Run, gems, curve, surface, smooth, clamp, sin, cos, PI } from './run.ts'
+import { type Run, gems, surface, smooth, clamp, sin, cos, PI } from './run.ts'
 import { texture, spot } from './paint.ts'
 
 // Crown coins. One instanced draw for the gold, one for the ink contour, one for
@@ -260,7 +260,7 @@ export function coroas(scene: T.Scene, glow: T.Texture) {
     // Coins that turned collected since the last frame start their flight.
     r.coins.forEach((c, i) => {
       if (c.got && !seen[i] && r.t > 0 && s - c.s < 3) {
-        const x = curve(c.s) + c.x,
+        const x = r.center(c.s) + c.x,
           y = surface(c.s, c.x) + LIFT,
           z = -c.s
         flights.push({ side: c.x >= r.offset ? 1 : -1, age: 0, x, y, z })
@@ -275,7 +275,7 @@ export function coroas(scene: T.Scene, glow: T.Texture) {
     for (const [index, c] of r.coins.entries()) {
       if (c.got || c.s - s >= 113 || c.s <= s - 2) continue
       const ground = surface(c.s, c.x)
-      const x = curve(c.s) + c.x,
+      const x = r.center(c.s) + c.x,
         z = -c.s
       const y = ground + LIFT + (reduced ? 0 : 0.07 * sin(age * 3 + index))
       // Lingers face-on and sweeps quickly through the edge so the crown reads.

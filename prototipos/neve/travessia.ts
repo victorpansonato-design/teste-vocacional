@@ -1,0 +1,114 @@
+import { Run, clamp, peakTime, smooth } from './run.ts'
+
+export const pistas = [
+  { nome: 'Vila das Luzes', marcos: [peakTime, 24.6], inicio: 0, cor: '#ffca0a' },
+  { nome: 'Gruta de Cristal', marcos: [6.1, peakTime, 24.1], inicio: 2, cor: '#74fff8' },
+  { nome: 'Porto das Estrelas', marcos: [5.3, peakTime, 25.3], inicio: 5, cor: '#ff94e7' },
+] as const
+
+// A single source for collisions, signposting and the visible meshes. The
+// outside of each obstacle leaves a clear lane along the line of crowns.
+export const desafios = [
+  [
+    { s: 154, x: -0.6, raio: 1.63, tipo: 'cavalete', dica: 'Desvie pela direita' },
+    { s: 327, x: -2.6, raio: 1.08, tipo: 'trenó', dica: 'Passe pelo trenó' },
+  ],
+  [
+    { s: 54, x: 0.7, raio: 1.7, tipo: 'quartzo', dica: 'Contorne o cristal' },
+    { s: 177, x: 0, raio: 1.52, tipo: 'bola', dica: 'Cuidado com a neve' },
+    { s: 312, x: 0.45, raio: 1.67, tipo: 'fenda', dica: 'Gelo fino à direita' },
+    { s: 397, x: 3.2, raio: 2.05, tipo: 'arco', dica: 'Atravesse o anel' },
+  ],
+  [
+    { s: 37, x: 3.3, raio: 2, tipo: 'cometa', dica: 'Voe pelo cometa' },
+    { s: 145, x: -0.6, raio: 1.45, tipo: 'rover', dica: 'Passe pelo robô' },
+    { s: 190, x: 0.3, raio: 1.3, tipo: 'meteoro', dica: 'Meteorito na pista' },
+    { s: 349, x: 0, raio: 1.35, tipo: 'satélite', dica: 'Desvie do satélite' },
+    { s: 410, x: -3.1, raio: 2.1, tipo: 'estrela', dica: 'Pegue a estrela' },
+  ],
+] as const
+export type Desafio = typeof desafios[number][number]
+export const bonus = (d: Desafio) => ['arco', 'cometa', 'estrela'].includes(d.tipo)
+export function centro(d: Desafio, s: number) {
+  // Movement follows distance, including in slow motion and when paused.
+  const left = clamp((d.s - s) / 45)
+  if (d.tipo === 'bola') return d.x + 4.4 * left
+  if (d.tipo === 'rover') return d.x - 3.8 * left
+  if (d.tipo === 'satélite') return d.x - 2.8 * Math.sin(left * Math.PI)
+  return d.x
+}
+
+// Each chapter has an independent physics clock. A single descending run
+// remains usable for the original camera/physics tests and the atelier.
+export class Trecho extends Run {
+  readonly respostas: number[] = []
+  readonly eventos: { desafio: Desafio; acertou: boolean }[] = []
+  constructor(chapter: number, anterior = -1) {
+    super(chapter)
+    this.heranca = anterior
+  }
+  get pista() { return pistas[this.chapter] }
+  get marco() { return this.pista.marcos[this.respostas.length] ?? Infinity }
+  get indice() { return this.pista.inicio + this.respostas.length }
+  get waiting() { return this.t >= this.marco }
+  get aviso() {
+    const d = desafios[this.chapter][this.eventos.length]
+    return d && d.s - this.s < 38 && !this.flying && !this.waiting ? d.dica : ''
+  }
+  get ritmo() {
+    if (this.waiting) return 0
+    if (!Number.isFinite(this.marco) || this.marco === peakTime) return 1
+    return 1 - .74 * smooth(this.t, this.marco - .65, this.marco)
+  }
+  choose(i: number) {
+    if (!this.waiting || !Number.isInteger(i) || i < 0 || i > 2) return false
+    if (this.marco === peakTime && !super.choose(i)) return false
+    this.respostas.push(i)
+    return true
+  }
+  tick(dt: number) {
+    if (this.waiting) {
+      this.age += dt
+      return
+    }
+    const anterior = this.pista.marcos[this.respostas.length - 1]
+    this.encontro = Math.max(
+      Number.isFinite(this.marco) && this.marco !== peakTime ? smooth(this.t, this.marco - .9, this.marco) : 0,
+      anterior === undefined || anterior === peakTime ? 0 : 1 - smooth(this.t, anterior, anterior + .9),
+    )
+    super.tick(dt * this.ritmo)
+    if (this.waiting) {
+      this.t = this.marco
+      if (!this.flying) this.encontro = 1
+      this.input = 0
+    }
+    const d = desafios[this.chapter][this.eventos.length]
+    if (!d || this.s < d.s) return
+    const dentro = Math.abs(this.offset - centro(d, d.s)) <= d.raio
+    const acertou = bonus(d) ? dentro : !dentro
+    this.eventos.push({ desafio: d, acertou })
+    if (acertou) {
+      if (bonus(d)) this.boost = 1
+      else this.forward = Math.min(27.3, this.forward + 1.25)
+    } else if (!bonus(d)) {
+      // A soft bump, never a missed decision, lost answer or forced restart.
+      this.forward = Math.max(19.7, this.forward * .8)
+      this.impulse = .72
+    }
+  }
+}
+
+export class Travessia {
+  readonly trechos = [new Trecho(0)]
+  get atual() { return this.trechos[this.trechos.length - 1] }
+  get fim() { return this.atual.done && this.trechos.length === pistas.length }
+  get respostas() { return this.trechos.flatMap(t => t.respostas) }
+  get coroas() { return this.trechos.reduce((n,t) => n + t.score, 0) }
+  get melhor() { return Math.max(...this.trechos.map(t => t.best)) }
+  proximo() {
+    const r = this.atual
+    if (!r.done || this.fim || r.respostas.length !== r.pista.marcos.length) return false
+    this.trechos.push(new Trecho(r.chapter + 1, r.pick))
+    return true
+  }
+}
