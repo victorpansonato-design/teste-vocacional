@@ -119,4 +119,5 @@ export function mountainRange(scene: T.Scene, map: T.Texture) {
     scene.add(range)
   }
   scene.background = new T.Color('#065bec')
+  return material
 }

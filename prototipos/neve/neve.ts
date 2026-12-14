@@ -55,9 +55,9 @@ export function pisteGeometry() {
   }
 }
 
-export function snowMaterial(shadows: T.Texture, light: boolean) {
+export function snowMaterial(shadows: T.Texture, light: boolean, tint: T.Vector3) {
   return new T.ShaderMaterial({
-    uniforms: { firMask: { value: shadows } },
+    uniforms: { firMask: { value: shadows }, tint: { value: tint } },
     defines: light ? { LIGHT_MODE: 1 } : {},
     vertexShader: `
     attribute vec2 zone;
@@ -76,6 +76,7 @@ export function snowMaterial(shadows: T.Texture, light: boolean) {
     varying vec2 q,terrain,atlas;
     varying float dist,sun;
     uniform sampler2D firMask;
+    uniform vec3 tint;
     float hash(vec2 p){
        vec3 u=fract(p.xyx*vec3(.1031,.11369,.13787));
        u+=dot(u,u.yzx+19.19);
@@ -116,7 +117,7 @@ export function snowMaterial(shadows: T.Texture, light: boolean) {
          col+=smoothstep(.65,.72,brush+.07*chip)*.022;
        #endif
        col=mix(col,vec3(.72,.8,.99),smoothstep(16.,178.,dist)*.77);
-       gl_FragColor=vec4(col,1.);
+       gl_FragColor=vec4(col*tint,1.);
     }`,
   })
 }

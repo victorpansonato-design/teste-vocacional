@@ -1,3 +1,4 @@
+import { atmosphere } from './luz.ts'
 import { forestShadows, pisteGeometry, snowMaterial } from './neve.ts'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
@@ -325,6 +326,28 @@ function decorate(
     chalet(curve(s) + off, road(s, off) - 1, s, 0.65 + rand() * 0.71)
   }
   chalet(curve(537) + 14, grade(537), 537, 2.65)
+  // Approach landmarks reuse the same instanced timber, snow and window batches.
+  const clockS = 471, towerOff = -11.4
+  const tx = curve(clockS) + towerOff, ty = road(clockS, towerOff)
+  box('#613349',tx,ty+4,-clockS,4.2,14,4.2)
+  for (const sign of [-1,1]) {
+    box('#fac279',tx+sign*1.84,ty+5,-clockS+2.12,.29,11,.22)
+    box(whiteSnow,tx+sign*1.37,ty+12,-clockS,4.13,.42,5.8,0,0,-sign*.76)
+    box(timber,tx+sign*1.37,ty+11.71,-clockS,4.14,.38,5.73,0,0,-sign*.76)
+    for (const dy of [2,4.5]) box('#ffb929',tx+sign*.79,ty+dy,-clockS+2.14,.91,1.44,.12,0,0,0,flat)
+  }
+  piece(ball,flat,'#fff4b9',tx,ty+8.5,-clockS+2.22,1.53,1.53,.15)
+  box(metal,tx,ty+9,-clockS+2.42,.14,1.12,.1)
+  box(metal,tx+.32,ty+8.3,-clockS+2.42,.89,.16,.1,0,0,-.5)
+  for(const [s,off,paint] of [[342,-12.4,'#d83734'],[382,11.9,'#0f8594'],[426,-12.3,'#de4322']] as const) {
+    const x = curve(s)+off, y = road(s,off)
+    box(timber,x,y+.7,-s,5.9,5,3.8)
+    box(whiteSnow,x,y+3.3,-s,6.38,.45,4.2)
+    box('#ffc14b',x,y+1.6,-s+1.92,4.74,1.73,.12,0,0,0,flat)
+    for(let i=-4;i<=4;i++) box(i%2 ? paint : '#fff6cc',x+.67*i,y+2.71,-s+2.48,.67,.25,1.69,.33)
+    for(const sign of [-1,1]) box(timber,x+sign*2.19,y+1,-s+2.97,.18,3.22,.18)
+    box(timber,x,y+.73,-s+2.46,5.33,.18,1.5)
+  }
   // Gondola cable with moving cabins.
   const towers = Array.from(
     { length: 8 },
@@ -517,9 +540,9 @@ function decorate(
     }
   }
 }
-function snow(scene: T.Scene, mask: T.Texture, light: boolean) {
+function snow(scene: T.Scene, mask: T.Texture, light: boolean, tint: T.Vector3) {
   const { geo, cull } = pisteGeometry()
-  mesh(scene, geo, snowMaterial(mask, light))
+  mesh(scene, geo, snowMaterial(mask, light, tint))
   // Curved lip and skirt use the same samples as the physical surface.
   const deck = new T.PlaneGeometry(8.2, rampLength, 24, 40)
   const pos = deck.attributes.position
@@ -655,18 +678,12 @@ export async function world(canvas: HTMLCanvasElement) {
     loader.loadAsync(tunnel),
   ])
   ice.colorSpace = sky.colorSpace = fir.colorSpace = T.SRGBColorSpace
-  mountainRange(scene, sky)
-  scene.fog = new T.FogExp2('#aecbff', 0.0061)
-  const sun = new T.DirectionalLight('#ffe5cd', 2.35)
-  sun.position.set(-6, 8, 2)
-  const rim = new T.DirectionalLight('#ffe7d0', 2.6)
-  rim.position.set(2, 4, -6)
-  scene.add(new T.HemisphereLight('#fffbff', '#a0a1fc', 1.75), sun, rim)
+  const lighting = atmosphere(scene, mountainRange(scene, sky))
   const light = new URLSearchParams(location.search).get('neve') === 'leve'
   const shadows = forestShadows(fir)
   const glow = spot(true),
     updateDecor = decorate(scene, fir, glow, ice, shadows.cast)
-  const cullSnow = snow(scene, shadows.texture, light)
+  const cullSnow = snow(scene, shadows.texture, light, lighting.snow)
   const fx = powder(scene, glow)
   const shadow = mesh(
     scene,
@@ -704,6 +721,8 @@ export async function world(canvas: HTMLCanvasElement) {
     size = canvas.height
   }
   resize()
+  // Prepare the rig's shaders before the first steer, while the cover is still up.
+  await renderer.compileAsync(scene, cam)
   window.addEventListener('resize', resize)
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
   const follow = new Follow()
@@ -728,6 +747,7 @@ export async function world(canvas: HTMLCanvasElement) {
     cam.updateMatrixWorld()
     cam.projectionMatrix.elements[8] = camera.pan
     cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert()
+    lighting.update(s)
     drawLia(r, cam, view, reduced)
     crowns(r, cam, size, reduced)
     const normal = gradients(s, r.offset)
