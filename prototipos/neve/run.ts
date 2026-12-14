@@ -16,7 +16,10 @@ export const lift = 238,
   land = 282,
   finish = 454,
   peakTime = 16,
-  landingTime = 19.5
+  landingTime = 19.5,
+  endTime = 30
+// Cue clock marks for HUD, audio and QA: takeoff, held question, landing, finish.
+export const cues = { takeoff: 14, question: peakTime, landing: landingTime, end: endTime } as const
 export const rampLength = 14,
   rampHeight = 3.2
 export const ramp = (s: number) => rampHeight * clamp((s - lift + rampLength) / rampLength) ** 2
@@ -52,13 +55,16 @@ export const ice = (s: number) => smooth(s, 88, 101) * (1 - smooth(s, 111, 123))
 export const loose = (s: number, x: number) => smooth(abs(x) / halfRoad(s), 0.52, 0.91)
 
 export const handling = {
-  start: 15.9,
+  start: 17.2,
+  cruise: 18.75,
   gravity: 9.81,
-  drag: 0.008,
-  drive: 2.14,
+  drag: 0.0074,
+  drive: 2.48,
   edgeBrake: 1.55,
-  limit: 24,
+  limit: 26,
   grip: 6.5,
+  // Extra edge and grip rate while the stick opposes the current carve.
+  reverse: 0.75,
 }
 const span = land - lift
 const launchY = surface(lift, 0),
@@ -152,7 +158,7 @@ export class Run {
     return this.t === peakTime && this.pick < 0
   }
   get done() {
-    return this.t >= 30
+    return this.t >= endTime
   }
   get flying() {
     return this.t >= 14 && this.t < landingTime
@@ -227,7 +233,9 @@ export class Run {
     const opposing = max(0, (-steer * this.velocity) / 7)
     this.braking = lerp(this.braking, clamp(opposing + soft * 0.35), 1 - Math.exp(-dt * 9))
     const targetEdge = clamp(steer + bend * 2.7, -1, 1)
-    this.edge = lerp(this.edge, targetEdge, 1 - Math.exp(-dt * 10))
+    // Reversal bites quickly but stays continuous: rates rise, positions never jump.
+    const reversing = (targetEdge - this.edge) * this.edge < 0 ? clamp(abs(targetEdge - this.edge)) : 0
+    this.edge = lerp(this.edge, targetEdge, 1 - Math.exp(-dt * 10 * (1 + handling.reverse * reversing)))
     if (!this.flying) {
       const { ds, dx } = gradients(old, this.offset)
       const gradeAlong = ds + dx * ((curve(old + 0.1) - curve(old - 0.1)) * 5 + this.velocity / this.forward)
@@ -238,7 +246,7 @@ export class Run {
         gravity + handling.drive + (old >= land ? 0.34 : 0) - friction - handling.drag * this.forward ** 2
       this.forward = clamp(
         this.forward + acc * dt,
-        lerp(handling.start, 17.35, smooth(old, 0, 52)),
+        lerp(handling.start, handling.cruise, smooth(old, 0, 52)),
         handling.limit,
       )
     }
@@ -268,10 +276,14 @@ export class Run {
     const auto = 1 - smooth(abs(steer), 0.01, 0.25)
     const limit = Math.min(5.45, halfRoad(s) - 1.85)
     const nearEdge = smooth(abs(this.offset), limit - 1.45, limit)
-    const carve = (this.edge - bend * 2.7) * this.forward * 0.48
+    // Gentle first seconds: the same stick asks for a softer line on the opening straight.
+    const ease = lerp(0.74, 1, smooth(old, 6, 48))
+    const carve = (this.edge - bend * 2.7) * this.forward * 0.48 * ease
     const target = lerp(carve - auto * this.offset * 0.82, -this.offset * 4, assist)
     const outward = target * this.offset > 0
-    const grip = handling.grip * (1 - 0.53 * icy + 0.34 * soft + assist)
+    const counter = target * this.velocity < 0 ? smooth(abs(target - this.velocity), 0, 6) : 0
+    const grip =
+      handling.grip * (1 - 0.53 * icy + 0.34 * soft + assist) * (1 + handling.reverse * counter * (1 - assist))
     this.velocity = lerp(this.velocity, target * (outward ? 1 - nearEdge : 1), 1 - Math.exp(-dt * grip))
     this.offset += this.velocity * dt
     if (abs(this.offset) > limit) {

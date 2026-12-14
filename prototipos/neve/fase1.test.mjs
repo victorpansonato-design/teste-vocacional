@@ -139,3 +139,34 @@ test('a linha de 30 coroas é alcançável usando só a direção e uma confirma
     assert.ok(wait - launch < 1.3 && landing - wait < 2.6)
   }
 })
+
+test('rastro nasce no contato, segue a neve e não cruza o salto', async () => {
+  const T = await import('three')
+  const { rastro } = await import('./ambiente.ts')
+  const scene = new T.Scene()
+  const update = rastro(scene)
+  const groove = scene.children.at(-1)
+  const { position, color } = groove.geometry.attributes
+  const r = new Run()
+  let sawGap = false
+  for (let frame = 0; !r.done && frame < 60 * 40; frame++) {
+    if (r.waiting) r.choose(0)
+    r.input = Math.sin(frame / 25)
+    for (let k = 0; k < 2; k++) r.tick(1 / 120)
+    update(r)
+    const range = groove.geometry.drawRange.count / 6 + 1
+    for (let i = 0; i + 1 < range; i++) {
+      const a = color.getW(2 * i),
+        b = color.getW(2 * i + 2)
+      const da = Math.hypot(position.getX(2 * i) - position.getX(2 * i + 2), position.getZ(2 * i) - position.getZ(2 * i + 2))
+      if (a > 0 && b > 0) assert.ok(da < 1.5, 'trecho visível longo ' + da)
+      else if (da > 5) sawGap = true
+    }
+    if (!r.flying && range > 1) {
+      const x = position.getX(0), z = position.getZ(0), y = position.getY(0)
+      const s = -z
+      assert.ok(Math.abs(y - surface(s, x - curve(s)) - 0.028) < 0.05)
+    }
+  }
+  assert.ok(sawGap, 'o salto deve aparecer como junta invisível')
+})

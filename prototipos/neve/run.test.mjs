@@ -53,3 +53,60 @@ test('controle, impulso e recarga não atravessam a pergunta', () => {
   assert.deepEqual([other.t, other.pick, other.score, other.offset], [0, -1, 0, 0])
   assert.ok(other.coins.every((c) => !c.got))
 })
+
+test('tempos da pergunta, do pouso e do fim ficam sinalizados', async () => {
+  const { cues, peakTime, landingTime, endTime } = await import('./run.ts')
+  assert.deepEqual(cues, { takeoff: 14, question: peakTime, landing: landingTime, end: endTime })
+  const r = new Run()
+  let landed = false
+  while (!r.done) {
+    if (r.waiting) {
+      assert.equal(r.t, cues.question)
+      r.choose(0)
+    }
+    const flying = r.flying
+    r.tick(1 / 120)
+    if (flying && !r.flying) {
+      landed = true
+      assert.ok(r.t >= cues.landing && r.t < cues.landing + 0.05)
+    }
+  }
+  assert.ok(landed && r.t === cues.end)
+})
+test('inversão de direção responde rápido, sem teleporte, e a largada é suave', () => {
+  const r = new Run()
+  for (let i = 0; i < 360; i++) r.tick(1 / 120)
+  r.input = 1
+  for (let i = 0; i < 72; i++) r.tick(1 / 120)
+  r.input = -1
+  let zero = 0,
+    step = 0
+  for (let i = 1; i <= 120; i++) {
+    const o = r.offset
+    r.tick(1 / 120)
+    step = Math.max(step, Math.abs(r.offset - o))
+    if (!zero && r.velocity < 0) zero = i / 120
+  }
+  assert.ok(zero > 0 && zero < 0.17, 'inversão ' + zero)
+  assert.ok(step < 0.11, 'passo lateral ' + step)
+  const first = new Run()
+  first.input = 1
+  for (let i = 0; i < 120; i++) first.tick(1 / 120)
+  assert.ok(first.offset > 2.5 && first.offset < 4.8, 'largada ' + first.offset)
+})
+test('velocidade média da descida entre 21,5 e 23,5 m/s sem passar do limite', async () => {
+  const { handling } = await import('./run.ts')
+  const r = new Run()
+  let sum = 0,
+    n = 0
+  while (!r.done) {
+    if (r.waiting) r.choose(1)
+    r.tick(1 / 120)
+    assert.ok(r.forward <= handling.limit)
+    if (!r.flying && !r.waiting) {
+      sum += r.forward
+      n++
+    }
+  }
+  assert.ok(sum / n > 21.5 && sum / n < 23.5, 'média ' + sum / n)
+})

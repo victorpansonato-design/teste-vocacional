@@ -21,6 +21,7 @@ import {
 } from './run.ts'
 import { spot, flag, texture, seedRandom, takeoff, crown } from './paint.ts'
 import { coroas } from './coroas.ts'
+import { rastro, marco, vento } from './ambiente.ts'
 import landscape from './texturas/vale.webp'
 import tunnel from './texturas/arco.webp'
 import tree from './texturas/pinheiro.webp'
@@ -571,42 +572,16 @@ function powder(scene: T.Scene, glow: T.Texture) {
   particles.frustumCulled = false
   scene.add(particles)
   const burst = Array.from({ length: 32 }, () => billboard(scene, glow, 0, 0, 0, 0.25, 0.25))
+  // The board groove lives in ambiente.ts (rastro) and follows the contact point.
   let cursor = 0,
     acc = 0,
     last = -1
-  const path = new T.BufferGeometry(),
-    pathPos = new T.BufferAttribute(new Float32Array(3 * 2 * 100), 3)
-  path.setAttribute('position', pathPos)
-  const idx: number[] = []
-  for (let i = 0; i < 198; i += 2) idx.push(i, i + 1, i + 2, i + 1, i + 3, i + 2)
-  path.setIndex(idx)
-  const trail = mesh(
-    scene,
-    path,
-    new T.MeshBasicMaterial({ transparent: true, opacity: 0.29, side: T.DoubleSide, depthWrite: false }),
-  )
-  trail.frustumCulled = false
   return (r: Run, dt: number, ratio: number) => {
     const t = r.t,
       s = r.s
     const grounded = !r.flying && r.jump < 0.1
     if (s < last || t === 0) for (const p of data) p.t = 0
-    if (t === 0 || !grounded || s < last || r.done || s - last > 3) {
-      last = -1
-      path.setDrawRange(0, 0)
-    }
-    if (!r.done && grounded && s - last > 0.155) {
-      if (last < 0) {
-        for (let j = 0; j < 200; j++) pathPos.setXYZ(j, r.x, r.y + 0.02, -s)
-      }
-      pathPos.array.copyWithin(6, 0, -6)
-      for (let j = 0; j < 2; j++)
-        pathPos.setXYZ(j, r.x + (j - 0.5) * (0.145 + r.boost * 0.26), r.y + 0.054, -s + 0.094)
-      pathPos.needsUpdate = true
-      last = s
-      path.setDrawRange(0, idx.length)
-    }
-    ;(trail.material as T.MeshBasicMaterial).color.set(r.boost > 0 ? '#5efbff' : '#98abdf')
+    last = s
     const speed = r.speed
     acc += dt * (grounded ? 740 + abs(r.edge) * 550 + r.slip * 260 + r.impulse * 1600 : 0) * speed
     while (acc >= 1) {
@@ -693,6 +668,10 @@ export async function world(canvas: HTMLCanvasElement) {
   )
   // Crown coins, pickup flight and sparkles live in coroas.ts.
   const crowns = coroas(scene, glow)
+  // Board groove, village checkpoint and speed lines.
+  const groove = rastro(scene),
+    checkpoint = marco(scene, glow),
+    gusts = vento(scene)
   // Distant airborne crystals in the sunlight.
   const snowPos = new Float32Array(3000)
   const rnd = seedRandom(915)
@@ -752,6 +731,9 @@ export async function world(canvas: HTMLCanvasElement) {
     cullSnow(s)
     updateDecor(r)
     fx(r, dt, size)
+    groove(r)
+    checkpoint(r)
+    gusts(r, reduced)
     flakes.position.set(curve(s), grade(s) + sin(r.age) * 0.23, -Math.floor(s / 36) * 36 + 3)
     renderer.render(scene, cam)
   }
