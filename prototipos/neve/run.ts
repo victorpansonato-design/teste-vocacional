@@ -102,7 +102,9 @@ export const gems = Array.from({ length: 30 }, (_, i) => {
   const s = i < 16 ? 9 + 13 * i : land + 6 + (i - 16) * 11.7
   // The collection line eases back into the corridor where steering is assisted.
   const free = (1 - smooth(s, 186, 217) + smooth(s, land, land + 20)) * (1 - smooth(s, 413, 444))
-  return { s, x: 3.6 * sin(s * 0.047 + 0.1) * free, got: false }
+  // First pair is in reach on the assisted line, just clear of Lia's head.
+  const x = i < 2 ? 1.19 : 3.6 * sin(s * 0.047 + 0.1) * free
+  return { s, x, got: false }
 })
 // Feed the same fixed steps to gameplay, QA and high-refresh displays.
 export class PhysicsClock {

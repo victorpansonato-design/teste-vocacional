@@ -1,5 +1,5 @@
 import { world } from './world.ts'
-import { PhysicsClock, Run, choices, clamp, landingTime } from './run.ts'
+import { PhysicsClock, Run, choices, clamp, landingTime, finish } from './run.ts'
 import { hud } from './hud.ts'
 import { synth } from './sound.ts'
 import './style.css'
@@ -72,7 +72,11 @@ function pause() {
   if (paused) {
     audio?.pause()
     get('break').hidden = false
-    btn('resume').focus()
+    const progress = Math.floor(100 * r.s / finish) + '%'
+    get('progress').textContent = progress
+    get('haul').textContent = String(r.score)
+    get('break').style.setProperty('--progress', progress)
+    btn('resume').focus({ preventScroll: true })
   } else {
     audio?.resume()
     btn('resume').blur()
@@ -83,8 +87,9 @@ function sync() {
   rewardFX.draw(r)
   const waiting = r.waiting
   get('call').classList.toggle('reward', r.flying)
-  get('hudbar').hidden = waiting || r.done || paused
-  get('hudbar').classList.toggle('lobby', !started)
+  get('pad').classList.toggle('assisted', r.assist > 0.5)
+  get('hudbar').hidden = r.done || paused
+  get('hudbar').classList.toggle('lobby', !started || waiting)
   get('portrait').style.setProperty('--skin', r.change > 0.47 ? choices[r.pick].color : '#ffca0a')
   get('start').hidden = started
   get('ride').hidden = !started || waiting || r.done || r.flying || paused
@@ -93,13 +98,15 @@ function sync() {
   get('finish').hidden = !r.done
   get('pause').hidden = !started
   get('hint').hidden = r.t > 3.45 || r.t < 0.8 || r.touches > 0
-  const label = started && !waiting && !r.done && !paused && r.age < until ? message : ''
+  const label = started && !waiting && !r.done && !paused && r.age < until && (!r.flying || r.t > 16.46) ? message : ''
   if (get('call').textContent !== label) get('call').textContent = label
   if (r.score !== lastScore) {
     lastScore = r.score
     get('count').textContent = String(r.score)
+    get('streak').textContent = r.streak + ' em série'
   }
   get('coins').classList.toggle('flash', flash > r.age)
+  get('streak').hidden = r.streak < 2 || r.age > flash + 0.85 || r.flying
   get('thumb').style.transform = 'translateX(' + r.input * 42 + '%)'
 
   bars.forEach((b, i) => b.classList.toggle('empty', i + 1 > Math.min(4, Math.floor(r.t / 7.5) + 1)))
@@ -114,7 +121,7 @@ function select(i: number) {
 options.forEach((o, i) => (o.onclick = () => select(i)))
 btn('accept').onclick = () => {
   if (paused || !r.choose(selected)) return
-  rewardFX.from(options[selected].querySelector('.orb')!, selected)
+  rewardFX.from(options[selected].querySelector('img')!, selected)
   audio?.reward(selected)
   announce(choices[selected].name, 1.64)
   release()
@@ -173,11 +180,18 @@ window.addEventListener('keydown', (e) => {
     start()
     return
   }
+  if (paused) {
+    if (e.key === 'Tab') {
+      e.preventDefault()
+      btn(document.activeElement === btn('resume') ? 'restart' : 'resume').focus()
+    }
+    return
+  }
   if (r.waiting && ['1', '2', '3'].includes(e.key)) {
     select(Number(e.key) - 1)
     return
   }
-  if (r.waiting && e.code === 'Enter' && !options.includes(document.activeElement as HTMLButtonElement)) {
+  if (r.waiting && e.code === 'Enter' && !(document.activeElement instanceof HTMLButtonElement)) {
     btn('accept').click()
     return
   }
@@ -204,12 +218,12 @@ function advance(dt: number) {
     score = r.score
   r.tick(dt)
   if (r.score > score) {
-    audio?.chime(score)
+    audio?.coin(r.streak)
     flash = r.age + 0.14
   }
   if (before < 14 && r.t >= 14) {
     release()
-    audio?.chime(4)
+    audio?.launch()
   }
   if (before < 16 && r.waiting) {
     release()

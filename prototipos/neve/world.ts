@@ -15,14 +15,12 @@ import {
   abs,
   PI,
   clamp,
-  smooth,
-  lerp,
   gradients,
   surface,
   rampLength,
-  gems,
 } from './run.ts'
-import { spot, flag, texture, coin, seedRandom, takeoff, crown } from './paint.ts'
+import { spot, flag, texture, seedRandom, takeoff, crown } from './paint.ts'
+import { coroas } from './coroas.ts'
 import landscape from './texturas/vale.webp'
 import tunnel from './texturas/arco.webp'
 import tree from './texturas/pinheiro.webp'
@@ -440,10 +438,10 @@ function decorate(
     const nodes = []
     for (let j = 0; j <= 10; j++) {
       const a = j * PI * 0.2,
-        rad = j % 2 ? 1.77 : 3.74
+        rad = j % 2 ? 1.36 : 2.96
       const v = new V(curve(s) + sin(a) * rad, grade(s) + 8.2 + cos(a) * rad, -s)
       nodes.push(v)
-      billboard(parties[1], glow, v.x, v.y, v.z, 1.81, 1.81, '#ff4bff')
+      billboard(parties[1], glow, v.x, v.y, v.z, 1.22, 1.22, '#ff4bff')
     }
     for (let i = 0; i < 10; i++) {
       const p = nodes[i],
@@ -693,19 +691,8 @@ export async function world(canvas: HTMLCanvasElement) {
     plane,
     new T.MeshBasicMaterial({ map: spot(false), transparent: true, depthWrite: false }),
   )
-  const disc = new T.CylinderGeometry(0.32, 0.32, 0.09, 44)
-  const coinFace = new T.MeshBasicMaterial({ map: coin(), transparent: true, alphaTest: 0.32 })
-  const golden = new T.MeshBasicMaterial({ color: '#ff9400' })
-  const coins = gems.map((c) => {
-    const g = new T.Group()
-    scene.add(g)
-    const d = mesh(g, disc, golden)
-    d.rotation.x = PI * 0.5
-    mesh(g, new T.PlaneGeometry(0.665, 0.665), coinFace, 0, 0, 0.057)
-    billboard(g, glow, 0, 0, -0.03, 1.54, 1.54, '#ffab00')
-    g.position.set(curve(c.s) + c.x, surface(c.s, c.x) + 0.77, -c.s)
-    return g
-  })
+  // Crown coins, pickup flight and sparkles live in coroas.ts.
+  const crowns = coroas(scene, glow)
   // Distant airborne crystals in the sunlight.
   const snowPos = new Float32Array(3000)
   const rnd = seedRandom(915)
@@ -744,8 +731,6 @@ export async function world(canvas: HTMLCanvasElement) {
       }
     }
     const s = r.s,
-      t = r.t,
-      f = r.focus,
       reduced = motion.matches
     const turn = Math.atan((curve(s + 9) - curve(s)) / 9)
     const view = shot(r, cam.aspect, reduced)
@@ -758,14 +743,7 @@ export async function world(canvas: HTMLCanvasElement) {
     cam.projectionMatrix.elements[8] = camera.pan
     cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert()
     drawLia(r, cam, view, reduced)
-    coins.forEach((g, i) => {
-      const c = r.coins[i]
-      g.visible = !c.got && c.s - s < 113 && c.s > s - 2
-      if (!g.visible) return
-      g.scale.setScalar(0.35 + 0.65 * smooth(c.s - s, -0.5, 10))
-      g.rotation.y = 0.42 * sin(r.age * 3 + i * 0.33)
-      g.position.y = surface(c.s, c.x) + 0.54 + 0.06 * sin(r.age * 3 + i)
-    })
+    crowns(r, cam, size, reduced)
     const normal = gradients(s, r.offset)
     shadow.position.set(r.x + 0.08, surface(s, r.offset) + 0.062, -s)
     shadow.rotation.set(-PI / 2 + Math.atan(normal.ds), Math.atan(normal.dx), -turn - 0.25, 'XYZ')

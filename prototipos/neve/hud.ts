@@ -1,5 +1,11 @@
 import { choices } from './run.ts'
 import picture from './texturas/lia.webp'
+import assemble from '../../public/jogo/escolhas/d2-medir.webp'
+import illustrate from '../../public/jogo/escolhas/d8-manual.webp'
+import teach from '../../public/jogo/escolhas/d9-sala-de-aula.webp'
+
+// Original photos and credits live in public/jogo/escolhas/creditos.json.
+const photos = [assemble, illustrate, teach]
 const svg = (paths: string) => '<svg viewBox="0 0 48 48" aria-hidden="true">' + paths + '</svg>'
 const crown = svg(
   '<path fill="currentColor" d="M2 11l13 8L24 4l9 15 13-8-6 24c-11-3-21-3-32 0zM9 38q15-4 30 0v4q-15-4-30 0z"/>',
@@ -7,12 +13,15 @@ const crown = svg(
 const volume = svg(
   '<path fill="currentColor" d="M5 18h9L26 8v32L14 30H5Z"/><path stroke="currentColor" stroke-width="4" fill="none" stroke-linecap="round" d="M31 16q7 8 0 16m6-22q13 14 0 28"/>',
 )
+const check = svg('<path d="M10 24l9 9 19-20" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>')
+const chevrons = svg('<path d="M6 6h10l12 18-12 18H6l12-18zm17 0h10l12 18-12 18H23l12-18z" fill="currentColor"/>')
+const replay = svg('<path d="M9 19a16 16 0 1 1 1 13M9 7v13h13" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>')
 export function hud() {
   const el = document.querySelector('main')!
   el.innerHTML = `
  <div id="hudbar">
   <div class="user"><img src="${picture}" alt=""><div class="badge">Lia<div class="meter"><i></i><i></i><i></i><i></i></div></div></div>
-  <div id="coins" class="badge">${crown} <b id="count">0</b><small>/ 30</small></div>
+  <div id="coins" class="badge">${crown} <b id="count">0</b><small>/ 30</small><span id="streak" hidden></span></div>
   <button id="sound" aria-label="Som">${volume}</button>
   <button id="pause" aria-label="Pausar">${svg('<path fill="currentColor" d="M12 10h9v28h-9zm15 0h9v28h-9z"/>')}</button>
  </div>
@@ -30,10 +39,15 @@ export function hud() {
  </div>
  <div id="call" aria-live="polite"></div>
  <div id="question" class="screen bottom" hidden>
-  <div class="eyebrow">FESTA DAS LUZES</div>
-  <h2>A vila vai acender hoje.<br>Que parte você quer fazer?</h2>
-  <div class="answers">${choices.map((c, i) => `<button class="answer" aria-pressed="false" style="--color:${c.color};--light:${c.light}"><span class="orb"><i class="patch" style="--index:${i}"></i></span>${c.title}</button>`).join('')}</div>
-  <button id="accept" disabled class="cta">Confirmar</button>
+  <div class="eyebrow"><span></span>FESTA DAS LUZES<span></span></div>
+  <h2 id="invite">A vila vai acender hoje.<br>Que parte você quer fazer?</h2>
+  <div class="answers" role="group" aria-labelledby="invite">${choices.map((c, i) => `
+    <button class="answer" aria-pressed="false">
+      <img src="${photos[i]}" alt="" draggable="false">
+      <span class="choice-check">${check}</span>
+      <span class="caption">${c.title}</span>
+    </button>`).join('')}</div>
+  <button id="accept" disabled class="cta action">Confirmar escolha ${chevrons}</button>
  </div>
  <div id="finish" class="screen bottom" hidden>
    <div id="trophy" class="patch"></div>
@@ -41,8 +55,18 @@ export function hud() {
    <p id="impact"></p><div id="result"></div>
    <button id="again" class="cta">Descer de novo <b>↻</b></button>
  </div>
- <div id="break" class="screen" hidden>
-  <h2>Pausa</h2><button id="resume" class="cta">Continuar</button>
-  <button id="restart">Recomeçar</button>
+ <div id="break" class="screen" role="dialog" aria-modal="true" aria-labelledby="pause-title" hidden>
+  <div class="pass">
+    <div class="summit">
+      <img src="${picture}" alt="">
+      <div class="pass-title"><span>ALTITUDE</span><h2 id="pause-title">PAUSA</h2></div>
+    </div>
+    <div class="pass-body">
+      <div class="stats"><span>Descida <strong id="progress"></strong></span><span>${crown}<strong id="haul"></strong> / 30</span></div>
+      <div class="track"><i></i></div>
+      <button id="resume" class="cta action">Continuar ${chevrons}</button>
+      <button id="restart" class="action">${replay} Recomeçar</button>
+    </div>
+  </div>
  </div>`
 }

@@ -1,5 +1,4 @@
 import * as T from 'three'
-import { PI } from './run.ts'
 
 export function texture(w: number, h: number, paint: (c: CanvasRenderingContext2D) => void) {
   const canvas = document.createElement('canvas')
@@ -37,25 +36,6 @@ export function spot(white: boolean) {
 export function seedRandom(seed: number) {
   return () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
 }
-export const coin = () =>
-  texture(256, 256, (c) => {
-    c.translate(128, 128)
-    function disc(r: number, col: string | CanvasGradient) {
-      c.fillStyle = col
-      c.beginPath()
-      c.arc(0, 0, r, 0, 2 * PI)
-      c.fill()
-    }
-    const g = c.createLinearGradient(-70, -108, 76, 104)
-    ;['#ffea60', '#ff9c02', '#ff7f00', '#ffc514'].forEach((col, i) => g.addColorStop(i / 3, col))
-    disc(126, '#fff9bc')
-    disc(119, '#ffb600')
-    disc(106, '#fff578')
-    disc(98, g)
-    c.shadowColor = '#ff7000'
-    c.shadowBlur = 13
-    crown(c, 0, 0, 1.45, '#fffef5')
-  })
 export const flag = (dark: boolean) =>
   texture(256, 512, (c) => {
     c.fillStyle = dark ? '#14378c' : '#ffab00'
