@@ -70,6 +70,7 @@ try {
     await page.mouse.up()
   }
   await page.locator('#play').tap()
+  await page.locator('#skip').tap()
   await drive(11000, .87)
   await page.locator('#question').waitFor()
   await page.waitForTimeout(1450)

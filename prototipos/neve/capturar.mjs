@@ -93,13 +93,22 @@ try {
   console.log(gpu)
   if (measure) {
     await page.locator('#play').tap()
+    if (tag !== 'antes') await page.locator('#skip').tap()
     const report = await page.evaluate(async () => {
       const times = [],
         canvas = document.querySelector('#alps')
       const start = performance.now()
       let prev = start
-      while (prev - start < 12500) {
+      let held = 0
+      while (prev - start < 36000 && document.querySelector('#finish').hidden) {
         const t = await new Promise(window.measureFrame)
+        if (!document.querySelector('#question').hidden) {
+          if (!held) held = t
+          if (t - held >= 900) {
+            document.querySelectorAll('.answer')[1].click()
+            document.querySelector('#accept').click()
+          }
+        }
         if (prev - start > 1000) times.push(t - prev)
         prev = t
       }
@@ -118,6 +127,7 @@ try {
         buffer: [canvas.width, canvas.height],
       }
     })
+    assert.ok(await visible('#finish'))
     console.log(report)
     writeFileSync(
       folder + '/' + quality + '.json',
@@ -158,8 +168,8 @@ try {
       shots.clear()
       for (const [name, at] of Object.entries({
         inicio: 0, largada: 1.2, bosque: 3.6, gelo: 5.1, curva: 7, vale: 9.2,
-        aproximacao: 10.4, rampa: 11.45, salto: 12.1, manobra: 12.65, pergunta: 14,
-        escolha: 15.3, troca: 16.3, retorno: 17.4, pouso: 18.05, vila: 21, ponte: 24, fim: 28,
+        aproximacao: 9.7, rampa: 10.45, salto: 11.1, manobra: 11.65, pergunta: 14,
+        escolha: 15.3, troca: 16.3, retorno: 17.4, pouso: 18.05, portal: 18.6, vila: 21, ponte: 24, fim: 28,
       })) shots.set(Math.round(at * fps), name)
     }
     let encoder
@@ -203,6 +213,7 @@ try {
     await tap('#look')
     await advance(80)
     await tap('#play')
+    if (!legacy) await tap('#skip')
     await tap('#pause')
     assert.ok(await visible('#resume'))
     if (!legacy) {
@@ -268,7 +279,7 @@ try {
     assert.ok(await visible('#finish'))
     assert.equal(
       await page.locator('#skin').textContent(),
-      ['Chama solar', 'Aurora rosa', 'Pulso polar'][pick],
+      (legacy ? ['Chama solar', 'Aurora rosa', 'Pulso polar'] : ['Circuito solar', 'Ateliê da aurora', 'Mestra das estrelas'])[pick],
     )
     console.log(await page.locator('#skin').textContent(), await page.locator('#result').textContent())
     await tap('#again')
