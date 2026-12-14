@@ -1,0 +1,19 @@
+{
+  "gpu": "ANGLE (Intel, Intel(R) Graphics (0x00007D45) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "width": 390,
+  "height": 844,
+  "quality": "auto",
+  "chrome": "159.0.8154.59",
+  "gpuSamples": 156,
+  "gpuMedianMs": 5.677656,
+  "frames": 631,
+  "elapsedMs": 12506.500000000186,
+  "fps": 54.95,
+  "p50": 13.4,
+  "p95": 40.1,
+  "p99": 66.6,
+  "buffer": [
+    643,
+    1392
+  ]
+}
