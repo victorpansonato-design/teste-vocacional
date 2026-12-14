@@ -68,3 +68,23 @@ test('inverter o joystick mantém a altura e o deslocamento lateral da câmera c
   }
   assert.ok(left && right)
 })
+
+test('poses: decolagem, troca e pouso não saltam no giro nem na flexão do rig', async () => {
+  const { postura } = await import('./poses.ts')
+  for (const pick of [0, 1, 2]) {
+    const r = new Run()
+    let p, q
+    while (!r.done) {
+      r.input = Math.sin(r.age * 1.3)
+      r.tick(1 / 120)
+      if (r.waiting) r.choose(pick)
+      const v = shot(r, 390 / 844, false), k = postura(r, v, false)
+      if (p) {
+        if (r.t >= 13.9 && r.t <= 14.9) assert.ok(Math.abs(v.y - p.y) < 0.012, 'decolagem ' + r.t)
+        assert.ok(Math.abs(v.roll - p.roll) < 0.03, `roll ${r.t} ${p.sheet}${p.frame}>${v.sheet}${v.frame}`)
+        assert.ok(Math.abs(k.flex - q.flex) < 0.035, `flex ${r.t}`)
+      }
+      p = v; q = k
+    }
+  }
+})

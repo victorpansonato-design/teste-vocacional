@@ -10,6 +10,7 @@ import atelie from './texturas/atelie.webp'
 import orbita from './texturas/orbita.webp'
 import { classica, conjuntos } from './conjuntos.ts'
 import { envolver } from './transicao.ts'
+import { postura } from './poses.ts'
 
 // Pixel bounds of the usable cels. Never sample neighbouring or rejected drawings.
 type Rect = [number, number, number, number]
@@ -137,10 +138,8 @@ export async function rider(scene: T.Scene, loader: T.TextureLoader) {
       }
       pos.needsUpdate = joints.needsUpdate = weights.needsUpdate = true
     }
-    const bank = reduced ? 0 : view.lean
-    const flex = reduced || r.flying ? 0 : 1 - view.final
+    const { flex, impact, bank } = postura(r, view, reduced)
     const pulse = sin(r.age * 6.4)
-    const impact = smooth(r.impulse, 0, 0.76) * (1 - smooth(r.impulse, 0.76, 1))
     const tuck = flex * (0.07 * pressure + 0.115 * (r.compression - r.impulse) + 0.135 * impact)
     hip.position.y = -0.14 - tuck + flex * pulse * 0.006
     hip.rotation.set(flex * pulse * 0.054 - 1.45 * tuck, flex * bank * 0.23, -flex * bank * 0.19)

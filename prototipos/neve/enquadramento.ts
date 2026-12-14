@@ -1,4 +1,5 @@
-import { smooth, lerp, sin, abs, clamp, Run, bank, curve, grade, halfRoad, PI } from './run.ts'
+import { smooth, lerp, abs, clamp, Run, bank, curve, grade, halfRoad, PI } from './run.ts'
+import { giroNoAr } from './poses.ts'
 
 export type Folha = 'voo' | 'troca' | 'retorno' | 'partida'
 
@@ -14,7 +15,8 @@ export function shot(r: Run, aspect: number, reduced: boolean) {
   const t = r.t
   const begin = 1 - smooth(t, 0.85, 3.9)
   const edge = smooth(t, 12.34, 13.78) * (1 - smooth(t, 13.78, 14.42))
-  const fly = smooth(t, 13.92, 14.45) * (1 - smooth(t, 18.42, 19.5))
+  // Spread the lift over the accelerated air clock without floating before the lip.
+  const fly = smooth(t, 13.96, 14.86) * (1 - smooth(t, 18.42, 19.5))
   const trick = smooth(t, 14.72, 15.92) * (1 - smooth(t, 17.44, 18.62))
   const change = smooth(t, 16, 16.68) * (1 - smooth(t, 17.3, 18.36))
   const after = smooth(t, 19.35, 19.67) * (1 - smooth(t, 19.67, 20.7))
@@ -32,21 +34,18 @@ export function shot(r: Run, aspect: number, reduced: boolean) {
     0.042 * after -
     0.012 * smooth(r.forward, 16, 21) -
     0.009 * pressure - 0.009 * r.compression
-  let spin = 0
+  const spin = giroNoAr(r)
   // Keep one board and one set of bindings per outfit while carving.
   // Direction changes continuously through the rig, never via a pose threshold.
   if (t >= 14 && t < 16.48) {
     sheet = 'voo'
     frame = t < 14.93 ? 0 : t < 15.27 ? 1 : 2
-    spin = (1 - smooth(t, 14, 15.7)) * 0.21 + sin(r.age * 2.4) * 0.035
   } else if (t >= 16.48 && t < 17.94) {
     sheet = 'troca'
     frame = r.pick
-    spin = 0.09 * (1 - smooth(t, 16.48, 17.32))
   } else if (t >= 17.94 && t < 19.48) {
     sheet = 'retorno'
     frame = r.pick
-    spin = 0.18 * sin((t - 17.94) * 3.9)
   } else if (t >= 19.48) {
     sheet = 'troca'
     frame = 3 + r.pick
@@ -54,11 +53,10 @@ export function shot(r: Run, aspect: number, reduced: boolean) {
   if (t >= 29.58) {
     sheet = 'troca'
     frame = r.pick
-    spin = -0.04
   }
   const airHeight = lerp(0.304, 0.41, trick) + change * 0.052
   const h = Math.min(lerp(lerp(size, airHeight, fly), 0.395, final), aspect * (0.8 + 0.09 * change))
-  const floating = 0.353 - 0.115 * trick + 0.187 * change + (reduced ? 0 : 0.006 * sin(r.age * 2.4))
+  const floating = 0.353 - 0.115 * trick + 0.187 * change + (reduced ? 0 : 0.006 * Math.sin(r.age * 2.4))
   const y = lerp(lerp(tail - h * 0.5, floating, fly), 0.264, final)
   const roll = reduced ? 0 : lerp(lerp(-lean * 0.225 + bank(r.s) * 0.75, spin, fly), -0.04, final)
   return {

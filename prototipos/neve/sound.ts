@@ -16,9 +16,11 @@ export function synth() {
   glue.release.value = 0.2
   glue.connect(out).connect(ctx.destination)
   const music = ctx.createBiquadFilter(),
-    duck = ctx.createGain()
+    duck = ctx.createGain(),
+    bed = ctx.createGain()
   music.frequency.value = 6500
-  music.connect(duck).connect(glue)
+  // bed follows the slow-motion rate: the score steps back while the lesson runs.
+  music.connect(duck).connect(bed).connect(glue)
   const fx = ctx.createGain()
   fx.gain.value = 0.9
   fx.connect(glue)
@@ -156,15 +158,20 @@ export function synth() {
   // streak adds an arpeggio flourish.
   const penta = [0, 2, 4, 7, 9]
   let side = 1
+  // Two fixed panners instead of one new node per coin.
+  const panL = ctx.createStereoPanner(),
+    panR = ctx.createStereoPanner()
+  panL.pan.value = -0.18
+  panR.pan.value = 0.18
+  panL.connect(fx)
+  panR.connect(fx)
   function coin(streak: number) {
     const t = ctx.currentTime
     const n = Math.max(0, Math.floor(streak) - 1)
     const degree = n < 10 ? n : 5 + ((n - 10) % 5)
     const f = 523.25 * 2 ** ((12 * Math.floor(degree / 5) + penta[degree % 5]) / 12)
-    const pan = ctx.createStereoPanner()
     side = -side
-    pan.pan.value = side * 0.18
-    pan.connect(fx)
+    const pan = side > 0 ? panR : panL
     dip(0.8, 0.06)
     note(f, 0.2, 0.34, 'sine', t, f, pan, 0.003)
     note(f * 2, 0.075, 0.2, 'sine', t, f * 2, pan, 0.002)
@@ -185,13 +192,50 @@ export function synth() {
     hiss(ctx.currentTime, 1.1, 0.05, 'highpass', 7000, 10000, 0.6, fx, 0.15)
   }
 
+  // Practice cues: glass bells (sine + inharmonic partial) in C major, so they
+  // sit on the loop. 0 first carve: rising third; 1 inversion: the mirror,
+  // falling; 2 released and done: resolved arpeggio with a soft shimmer.
+  // Skipped while muted or suspended, so nothing queues up for the resume.
+  let muted = false
+  function bell(f: number, level: number, when: number, length = 0.7) {
+    note(f, level, length, 'sine', when, f, fx, 0.004)
+    note(f * 2.76, level * 0.22, length * 0.35, 'sine', when, f * 2.76, fx, 0.002)
+  }
+  function learn(step: number) {
+    if (muted || ctx.state !== 'running') return
+    const t = ctx.currentTime
+    dip(0.6, step >= 2 ? 0.55 : 0.3)
+    if (step <= 0) {
+      bell(659.25, 0.16, t)
+      bell(783.99, 0.18, t + 0.09, 0.9)
+    } else if (step === 1) {
+      bell(783.99, 0.16, t)
+      bell(587.33, 0.17, t + 0.09, 0.9)
+    } else {
+      ;[523.25, 659.25, 783.99, 1046.5].forEach((f, j) => bell(f, 0.15 + j * 0.015, t + j * 0.075, 1.1))
+      note(261.63, 0.1, 1.2, 'triangle', t, 261.63, fx, 0.02)
+      hiss(t + 0.2, 0.9, 0.035, 'highpass', 7500, 10500, 0.6, fx, 0.2)
+    }
+  }
+
   let beat = 0,
+    slow = 1,
+    lastT = 0,
     next = ctx.currentTime,
     gust = 0.5,
     gustAt = 0
   const clamp = (v: number, l = 0, h = 1) => Math.max(l, Math.min(h, v))
-  function update(r: Run) {
+  function update(r: Run, rate = 1) {
     const t = ctx.currentTime
+    // Ease into slow motion quickly and back out over about a second.
+    // Time based, so 60 Hz and 120 Hz screens recover alike (tau 0.08 s / 0.6 s).
+    const target = clamp(rate)
+    const dt = clamp(t - lastT, 0, 0.1)
+    lastT = t
+    slow += (target - slow) * (1 - Math.exp(-dt / (target < slow ? 0.08 : 0.6)))
+    if (Math.abs(target - slow) < 0.002) slow = target
+    const calm = 1 - slow
+    bed.gain.setTargetAtTime(0.22 + 0.78 * slow, t, 0.15)
     const surge = r.flying ? 0 : r.turbo
     const energy = clamp(r.speed, 0, 1.6)
     const air = r.flying || r.jump > 0.05 ? 1 : 0
@@ -201,27 +245,44 @@ export function synth() {
       gust = Math.random()
       gustAt = t + 0.45 + Math.random() * 1.3
     }
-    wind.filter.frequency.setTargetAtTime(260 + energy * 330 + air * 260 + gust * 120 + surge * 630, t, 0.12)
-    wind.volume.gain.setTargetAtTime(0.04 + energy * (0.26 + 0.1 * gust) + air * 0.1, t, 0.1)
+    // In slow motion the wind settles into a soft, darker bed instead of dropping out.
+    wind.filter.frequency.setTargetAtTime(
+      (260 + energy * 330 + air * 260 + gust * 120 + surge * 630) * (1 - 0.35 * calm),
+      t,
+      0.12,
+    )
+    wind.volume.gain.setTargetAtTime(
+      (0.04 + energy * (0.26 + 0.1 * gust) + air * 0.1) * slow + 0.07 * (0.8 + 0.4 * gust) * calm,
+      t,
+      0.1,
+    )
     whistle.filter.frequency.setTargetAtTime(760 + energy * 520 + gust * 420 + air * 380, t, 0.25)
-    whistle.volume.gain.setTargetAtTime((0.006 + energy * 0.03) * (0.4 + gust) + air * 0.035, t, 0.2)
+    whistle.volume.gain.setTargetAtTime(
+      ((0.006 + energy * 0.03) * (0.4 + gust) + air * 0.035) * (0.3 + 0.7 * slow),
+      t,
+      0.2,
+    )
     // Board: low rumble on snow, carving hiss that follows edge, slip and braking.
     const grounded = 1 - air
     const edge = Math.abs(r.edge)
-    rumble.volume.gain.setTargetAtTime(grounded * energy * (0.09 + 0.08 * r.impulse), t, 0.05)
+    const board = 0.35 + 0.65 * slow
+    rumble.volume.gain.setTargetAtTime(grounded * energy * (0.09 + 0.08 * r.impulse) * board, t, 0.05)
     rumble.filter.frequency.setTargetAtTime(110 + energy * 70, t, 0.1)
     snow.filter.frequency.setTargetAtTime(1500 + 1700 * edge + 1300 * r.braking, t, 0.05)
     snow.volume.gain.setTargetAtTime(
       grounded *
         energy *
-        (0.07 + 0.2 * Math.abs(r.steer) + 0.12 * edge + 0.28 * r.braking + 0.25 * r.slip + 0.8 * r.impulse),
+        (0.07 + 0.2 * Math.abs(r.steer) + 0.12 * edge + 0.28 * r.braking + 0.25 * r.slip + 0.8 * r.impulse) *
+        board,
       t,
       0.04,
     )
     carvePan.pan.setTargetAtTime(clamp(r.steer, -1, 1) * 0.3, t, 0.08)
     // Score: opens with speed and combo, closes for the question and slow motion.
     music.frequency.setTargetAtTime(
-      r.waiting ? 590 : (2600 + 3000 * Math.min(1, energy) + 1400 * combo) * (1 - 0.82 * r.focus),
+      r.waiting
+        ? 590
+        : (2600 + 3000 * Math.min(1, energy) + 1400 * combo) * (1 - 0.82 * r.focus) * (0.3 + 0.7 * slow),
       t,
       0.11,
     )
@@ -229,7 +290,7 @@ export function synth() {
       const root = [110, 87.31, 130.81, 98][Math.floor(beat / 16) % 4]
       const now = Math.max(t, next)
       const step = beat % 16
-      const drive = !r.waiting && r.focus < 0.5
+      const drive = !r.waiting && r.focus < 0.5 && slow > 0.6
       const level = r.waiting ? 0 : 0.6 + 0.4 * Math.min(1, energy)
       if (drive && beat % 4 === 0) note(164, 0.65 * level, 0.29, 'sine', now, 39)
       if (drive && step % 8 === 4) {
@@ -247,7 +308,7 @@ export function synth() {
       // Counter melody joins on a long streak.
       if (drive && combo >= 1 && [2, 7, 11, 14].includes(step))
         note(root * [8, 9, 12, 10][step % 4], 0.05, 0.3, 'sine', now)
-      next = now + 0.125 * (1 + r.focus)
+      next = now + 0.125 * (1 + r.focus) * (1 + 0.5 * calm)
       beat++
     }
   }
@@ -260,9 +321,13 @@ export function synth() {
     chime,
     hit,
     coin,
+    learn,
     launch,
     turbo,
-    mute: (m: boolean) => out.gain.setTargetAtTime(m ? 0 : 0.34, ctx.currentTime, 0.02),
+    mute: (m: boolean) => {
+      muted = m
+      out.gain.setTargetAtTime(m ? 0 : 0.34, ctx.currentTime, 0.02)
+    },
     pause: () => ctx.suspend(),
     resume: () => ctx.resume(),
     end: () => {
