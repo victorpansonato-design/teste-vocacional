@@ -419,7 +419,7 @@ export function IntroducaoRota({ guia, origem, aoAvancar, aoSair, voltar = false
           tabIndex={concluida ? undefined : -1}
           onClick={avancar}
         >
-          Escolher personagem
+          Escolher jogo
           <span className="ir-acao-seta" aria-hidden="true"><ArrowRight size={20} /></span>
         </button>
       </footer>

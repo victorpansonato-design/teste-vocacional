@@ -1,0 +1,62 @@
+.jogos .escolha-hq-quadros {
+  width: min(100cqw, 66cqh);
+  aspect-ratio: .66;
+  container-type: inline-size;
+}
+.jogos [data-jogo] {
+  --topo: 1%;
+  --altura: 53%;
+  --origem: 50% 54%;
+  --atraso: 45ms;
+  --forma: polygon(4% 15%,100% 0,96% 84%,0 99%);
+  --recorte: var(--forma);
+}
+.jogos [data-jogo=predio] { --topo: 46%; --atraso: 145ms; }
+.jogos .escolha-hq-contorno {opacity: 1;transform:scale(1.012,1.014)}
+.jogos .escolha-hq-retrato img {
+  width: 100%; height: 100%; left:0; top:0; object-fit:cover;
+}
+.jogos .escolha-hq-retrato .radical-lia {
+  left: 14%; width: 88%; height: 102%; top: 4%;
+  object-fit:contain; object-position: bottom right;
+  filter: drop-shadow(-2px 0 #fff) drop-shadow(1px -2px #fff);
+}
+.jogos [data-jogo=predio] img {object-position: 52% 46%}
+.jogo-nome {
+  position: absolute; bottom: 10%; left: 3.8%; display:grid;
+  justify-items: start; transform:rotate(-7deg);transform-origin:left;
+  font-size: 9cqw; font-weight: 850; font-style: italic; line-height: 1;
+  letter-spacing: -.05em; color:#fffdf4;
+}
+.jogo-nome b,.jogo-nome span {
+  padding:.11em .6em .16em .31em;
+  background: #081c48;
+  clip-path: polygon(3% 0,100% 0,95% 100%,0 100%);
+}
+.jogo-nome span {
+  background: #ffcf21; color: #07162f; padding: .27em .85em .32em .6em;
+  font-size:4.15cqw; font-weight:760; letter-spacing:-.018em;
+}
+.jogo-check {position:absolute;right:7%;top:9%;padding:1.4cqw;background:#1249da;color:white;border-radius:50%;width:10cqw;height:10cqw;border:2px solid white;stroke-width:3}
+.elenco-neve .escolha-hq-quadros { width:min(100cqw,63cqh); aspect-ratio: .63; }
+.elenco-neve [data-avatar=lia] {
+  --forma:polygon(5% 8%,100% 0,95% 92%,0 100%); --topo:3%; --altura:94%;
+}
+.elenco-neve .escolha-hq-retrato {
+  background: linear-gradient(transparent 61%, #021755be), url('../../prototipos/neve/texturas/vale.webp') center/cover;
+}
+.elenco-neve .escolha-hq-retrato img {
+  top:-28%;left:-22%;width:259%;height:auto;clip-path:inset(50% 52% 0 0);
+}
+.elenco-neve .escolha-hq-nome {
+  display:block;z-index:1;top:auto;bottom:10%;left:4%;padding:4px 24px;
+  transform:rotate(-6deg);background:#07162f;font-size:clamp(28px,9vw,45px);line-height:1;
+  clip-path:polygon(7% 0,100% 0,93% 100%,0 100%);
+}
+.elenco-neve .escolha-hq-retrato::after {
+  content:'Snowboard';position:absolute;top:11%;left:7%;padding:3px 16px;
+  background:#ffcc14;color:#07162f;transform:rotate(-6deg);font-size:clamp(16px,5vw,23px);font-style:italic;font-weight:800
+}
+@media(prefers-reduced-motion:reduce){
+  .escolha-hq,.escolha-hq * {animation:none!important;transition:none!important}
+}

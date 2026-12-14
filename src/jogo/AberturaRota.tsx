@@ -1,3 +1,5 @@
+import { EscolhaJogo, type Jogo } from './EscolhaJogo'
+import altitude from '../../prototipos/neve/Altitude.html?url&no-inline'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useIsPresent, useReducedMotion } from 'motion/react'
 import type { GuiaId } from '@/conversa/roteiro'
@@ -14,7 +16,7 @@ import { ContinuarPartida } from './ContinuarPartida'
 import { apagarPartida, lerPartida, salvarPartida, salvarResultado, type PartidaSalva } from '@/progresso/salvo'
 import type { Respostas } from './teste/diagnostico'
 
-type Fase = 'introducao' | 'elenco' | 'rever' | 'hq' | 'continuar'
+type Fase = 'jogos' | 'neve' | 'introducao' | 'elenco' | 'rever' | 'hq' | 'continuar'
 
 /** Abertura dos outros personagens: em produção (a da Lia é a primeira). */
 function EmProducao({ nome, aoJogarComLia, aoVoltar }: { nome: string; aoJogarComLia: () => void; aoVoltar: () => void }) {
@@ -41,6 +43,8 @@ export default function AberturaRota({ guia, origem, aoSair }: { guia: GuiaId; o
     const p = direto ?? new URLSearchParams(location.search).get('lab')
     return p === null ? null : p in NOMES ? (p as PersonagemId) : 'lia'
   })
+  const [jogo, setJogo] = useState<Jogo | null>(null)
+  const pista = useRef<HTMLIFrameElement>(null)
   const [confirmado, setConfirmado] = useState(false)
   // transição pixelada: cobre a tela, troca a fase por baixo e revela
   const [transicao, setTransicao] = useState<{ para: Fase; revelar: boolean } | null>(null)
@@ -56,7 +60,7 @@ export default function AberturaRota({ guia, origem, aoSair }: { guia: GuiaId; o
     if (!t) return
     if (t.revelar) { setTransicao(null); return }
     setFase(t.para)
-    if (t.para === 'hq') som.encerrar() // a HQ tem a própria trilha
+    if (t.para === 'hq' || t.para === 'neve') som.encerrar() // a HQ tem a própria trilha
     setTransicao({ para: t.para, revelar: true })
   }, [som])
 
@@ -71,18 +75,31 @@ export default function AberturaRota({ guia, origem, aoSair }: { guia: GuiaId; o
     return () => document.removeEventListener('visibilitychange', ajustarSom)
   }, [som, mudo])
 
-  function abrirEscolha() {
+  useEffect(() => {
+    if (fase !== 'neve') return
+    function receber(e: MessageEvent) {
+      if (e.origin !== location.origin || e.source !== pista.current?.contentWindow || e.data?.type !== 'altitude:sair') return
+      setMudo(Boolean(e.data.muted))
+      setConfirmado(false)
+      setSelecionado(null)
+      setFase('jogos')
+    }
+    window.addEventListener('message', receber)
+    return () => window.removeEventListener('message', receber)
+  }, [fase])
+
+  function abrirEscolha(para: 'jogos' | 'elenco' = 'jogos') {
     if (transitando) return
     if (reduzir) {
       if (!mudo) som.iniciar()
-      setFase('elenco')
+      setFase(para)
       return
     }
     if (!mudo) {
       som.iniciar(DURACAO_COBERTURA_PIXEL / 1000)
       som.tocar('pixels')
     }
-    setTransicao({ para: 'elenco', revelar: false })
+    setTransicao({ para, revelar: false })
   }
 
   function voltar() {
@@ -97,7 +114,7 @@ export default function AberturaRota({ guia, origem, aoSair }: { guia: GuiaId; o
   }
 
   function escolher(personagem: PersonagemId) {
-    if (personagem === selecionado) return
+    if (confirmado || personagem === selecionado) return
     som.tocar('selecao')
     setSelecionado(personagem)
     setConfirmado(false)
@@ -108,11 +125,12 @@ export default function AberturaRota({ guia, origem, aoSair }: { guia: GuiaId; o
     audio.destravar() // dentro do toque: a voz da Lia e a trilha da HQ podem tocar (iPhone)
     som.tocar('reacao')
     setConfirmado(true)
+    const destino = jogo === 'altitude' ? 'neve' : 'hq'
     // um respiro para a confirmação aparecer, e a cena começa
     window.setTimeout(() => {
-      if (reduzir) { som.encerrar(); setFase('hq'); return }
+      if (reduzir) { som.encerrar(); setFase(destino); return }
       if (!mudo) som.tocar('pixels')
-      setTransicao({ para: 'hq', revelar: false })
+      setTransicao({ para: destino, revelar: false })
     }, 520)
   }
 
@@ -136,7 +154,24 @@ export default function AberturaRota({ guia, origem, aoSair }: { guia: GuiaId; o
 
   return (
     <div className="relative isolate h-full overflow-hidden bg-fundo">
-      {fase === 'hq' ? (
+      {fase === 'jogos' ? (
+        <main className="h-full" inert={transitando}>
+          <EscolhaJogo escolhido={jogo} mudo={mudo} transitando={transitando}
+            selecionar={id => {
+              if (!mudo) som.iniciar()
+              som.tocar('selecao')
+              setJogo(id)
+              setSelecionado(null)
+              setRetomar(null)
+            }}
+            avancar={() => { if (jogo) abrirEscolha('elenco') }}
+            voltar={voltar} som={alternarSom} />
+        </main>
+      ) : fase === 'neve' ? (
+        <iframe title="Rota Radical • Altitude" ref={pista} src={altitude}
+          data-jogo="altitude" data-guia={guia} data-mudo={String(mudo)}
+          className="block size-full border-0 bg-[#041432]" />
+      ) : fase === 'hq' ? (
         temAbertura(selecionado ?? 'lia') ? (
           <HqAbertura
             key={selecionado ?? 'lia'}
@@ -161,13 +196,14 @@ export default function AberturaRota({ guia, origem, aoSair }: { guia: GuiaId; o
       ) : fase === 'elenco' ? (
         <main className="h-full bg-[#f4f2ed]" inert={transitando}>
           <EscolhaPersonagem
+            neve={jogo === 'altitude'}
             selecionado={selecionado}
             confirmado={confirmado}
             mudo={mudo}
             transitando={transitando}
             aoSelecionar={escolher}
             aoConfirmar={confirmar}
-            aoVoltar={voltar}
+            aoVoltar={() => { if (!confirmado) setFase('jogos') }}
             aoAlternarSom={alternarSom}
           />
         </main>
@@ -177,7 +213,7 @@ export default function AberturaRota({ guia, origem, aoSair }: { guia: GuiaId; o
             guia={guia}
             origem={fase === 'introducao' ? origem : null}
             aoSair={aoSair}
-            aoAvancar={abrirEscolha}
+            aoAvancar={() => abrirEscolha()}
             voltar={fase === 'rever'}
           />
         </div>

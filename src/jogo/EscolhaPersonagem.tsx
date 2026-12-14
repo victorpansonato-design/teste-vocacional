@@ -1,3 +1,4 @@
+import capa from '../../prototipos/neve/texturas/voo.webp'
 import { useEffect, useRef } from 'react'
 import { ArrowLeft, ArrowRight, Check, Volume2, VolumeX } from 'lucide-react'
 import { audioSuportado } from '@/voz/audio'
@@ -19,6 +20,7 @@ export function carregarArteDaEscolha() {
 }
 
 interface Props {
+  neve?: boolean
   selecionado: PersonagemId | null
   confirmado: boolean
   mudo: boolean
@@ -29,15 +31,15 @@ interface Props {
   aoAlternarSom: () => void
 }
 
-export function EscolhaPersonagem({ selecionado, confirmado, mudo, transitando, aoSelecionar, aoConfirmar, aoVoltar, aoAlternarSom }: Props) {
+export function EscolhaPersonagem({ neve, selecionado, confirmado, mudo, transitando, aoSelecionar, aoConfirmar, aoVoltar, aoAlternarSom }: Props) {
   const titulo = useRef<HTMLHeadingElement>(null)
   useEffect(() => { if (!transitando) titulo.current?.focus({ preventScroll: true }) }, [transitando])
 
   return (
-    <section className="escolha-hq" aria-labelledby="escolha-hq-titulo">
+    <section className={neve ? 'escolha-hq elenco-neve' : 'escolha-hq'} aria-labelledby="escolha-hq-titulo">
       <div className="escolha-hq-pagina">
         <nav className="escolha-hq-acoes" aria-label="Controles da seleção">
-          <button type="button" aria-label="Voltar à introdução" onClick={aoVoltar}>
+          <button type="button" aria-label="Voltar aos jogos" onClick={aoVoltar}>
             <ArrowLeft size={22} aria-hidden="true" />
           </button>
           {audioSuportado && (
@@ -51,14 +53,14 @@ export function EscolhaPersonagem({ selecionado, confirmado, mudo, transitando, 
 
         <div className="escolha-hq-area">
           <div className="escolha-hq-quadros" role="group" aria-label="Personagens" data-com-escolha={selecionado !== null}>
-            {personagens.map(({ id, nome }) => (
+            {personagens.filter(p=>!neve || p.id==='lia').map(({ id, nome }) => (
               <div key={id} className="escolha-hq-quadro" data-avatar={id} data-selecionado={id === selecionado}>
                 <div className="escolha-hq-camada" aria-hidden="true">
                   <span className="escolha-hq-contorno" />
                   <span className="escolha-hq-filete" />
                   <span className="escolha-hq-retrato">
                     <span className="escolha-hq-nome">{nome}</span>
-                    <img src={arte} alt="" width={941} height={1672} draggable={false} />
+                    <img src={neve ? capa : arte} alt="" width={941} height={1672} draggable={false} />
                     <span className="escolha-hq-sombra" />
                   </span>
                   {id === selecionado && <span className="escolha-hq-reflexo" />}
