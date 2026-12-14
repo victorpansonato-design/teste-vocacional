@@ -1,0 +1,106 @@
+// Run from prototipos/neve after building. Unlike capturar.mjs, this uses wall time.
+// Only Chrome's game tab and the game's own Web Audio bus are recorded.
+import { chromium } from 'playwright-core'
+import { spawn } from 'node:child_process'
+import { once } from 'node:events'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import assert from 'node:assert/strict'
+
+const dir = resolve('qa-v2', process.argv[2] || 'previa-local')
+// Optional measured offset for sessions with a delayed first video frame.
+const delay = Number(process.argv[3] ?? 0)
+assert.ok(Number.isInteger(delay) && delay >= 0 && delay <= 5000)
+mkdirSync(dir, { recursive: true })
+const browser = await chromium.launch({ channel: 'chrome' })
+const frames = []
+const errors = []
+let recorded
+try {
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true,
+  })
+  page.on('pageerror', e => errors.push(e.message))
+  await page.addInitScript(() => {
+    const connect = AudioNode.prototype.connect
+    AudioNode.prototype.connect = function (...args) {
+      if (args[0] === this.context.destination && !window.endRecording) {
+        const destination = this.context.createMediaStreamDestination()
+        connect.call(this, destination)
+        const recorder = new MediaRecorder(destination.stream, { mimeType: 'audio/webm;codecs=opus' })
+        const chunks = []
+        recorder.ondataavailable = e => chunks.push(e.data)
+        const stamp = () => (performance.timeOrigin + performance.now()) / 1000
+        const start = stamp()
+        recorder.start()
+        window.endRecording = () => new Promise(resolve => {
+          const end = stamp()
+          recorder.onstop = async () => {
+            const bytes = new Uint8Array(await new Blob(chunks).arrayBuffer())
+            let data = ''
+            for (let i = 0; i < bytes.length; i += 8192)
+              data += String.fromCharCode(...bytes.subarray(i, i + 8192))
+            resolve({ start, end, audio: btoa(data) })
+          }
+          recorder.stop()
+        })
+      }
+      return connect.apply(this, args)
+    }
+  })
+  await page.goto(pathToFileURL(resolve('Altitude.html')).href)
+  await page.locator('#play:enabled').waitFor()
+  await page.evaluate(() => document.fonts.ready)
+  const cdp = await page.context().newCDPSession(page)
+  cdp.on('Page.screencastFrame', ({ sessionId, data, metadata }) => {
+    frames.push({ time: metadata.timestamp, jpg: Buffer.from(data, 'base64') })
+    void cdp.send('Page.screencastFrameAck', { sessionId }).catch(() => {})
+  })
+  await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 93 })
+  const drive = async (duration, frequency) => {
+    await page.mouse.move(195, 570)
+    await page.mouse.down()
+    const start = performance.now()
+    while (performance.now() - start < duration) {
+      const t = (performance.now() - start) / 1000
+      await page.mouse.move(195 + 28 * Math.cos(t * frequency + 0.15), 570)
+      await page.waitForTimeout(25)
+    }
+    await page.mouse.up()
+  }
+  await page.locator('#play').tap()
+  await drive(11000, .87)
+  await page.locator('#question').waitFor()
+  await page.waitForTimeout(1450)
+  await page.locator('.answer').nth(1).tap()
+  await page.waitForTimeout(1100)
+  await page.locator('#accept').tap()
+  await page.locator('#ride').waitFor()
+  await drive(8000, 1.06)
+  await page.locator('#finish').waitFor()
+  await page.waitForTimeout(1700)
+  recorded = await page.evaluate(() => window.endRecording())
+  await cdp.send('Page.stopScreencast')
+  console.log(await page.locator('#result').innerText(), frames.length, 'quadros capturados')
+  assert.deepEqual(errors, [])
+  assert.ok(frames.length > 100 && recorded.audio.length > 1000)
+} finally {
+  await browser.close()
+}
+// Resample by capture timestamp, preserving pauses and slow frames.
+const audio = resolve(dir, 'som.webm')
+writeFileSync(audio, Buffer.from(recorded.audio, 'base64'))
+const encoder = spawn(process.env.FFMPEG || 'ffmpeg', [
+  '-loglevel','error','-y','-f','image2pipe','-framerate','30','-vcodec','mjpeg','-i','pipe:0',
+  '-i',audio,'-c:v','libx264','-preset','veryfast','-crf','17','-pix_fmt','yuv420p',
+  '-af', 'adelay=' + delay + ':all=1', '-c:a','aac','-b:a','160k','-movflags','+faststart',resolve(dir,'partida.mp4'),
+], { stdio: ['pipe','ignore','inherit'] })
+let index = 0
+for (let t = recorded.start; t < recorded.end; t += 1/30) {
+  while (index + 1 < frames.length && frames[index + 1].time <= t) index++
+  if (!encoder.stdin.write(frames[index].jpg)) await once(encoder.stdin, 'drain')
+}
+encoder.stdin.end()
+assert.equal((await once(encoder, 'close'))[0], 0)
+console.log('Duração', recorded.end - recorded.start, 's')

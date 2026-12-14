@@ -6,7 +6,7 @@ import { spawn, execFileSync } from 'node:child_process'
 import { once } from 'node:events'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
-const [tag = 'depois', mode = 'video', quality = 'auto', size = '390x844', pick = '1'] = process.argv.slice(2)
+const [tag = 'previa-local', mode = 'video', quality = 'auto', size = '390x844', pick = '1'] = process.argv.slice(2)
 const [width, height] = size.split('x').map(Number)
 const folder = 'qa-v2/' + tag
 mkdirSync(folder, { recursive: true })
@@ -125,7 +125,11 @@ try {
     )
   } else {
     const fps = film ? 30 : 12
-    const advance = (dt) => page.evaluate((t) => window.step(t), dt)
+    // Sample the 60 Hz simulation without triggering the adaptive low-resolution preset.
+    const advance = (dt) => page.evaluate((t) => {
+      const steps = Math.max(1, Math.round(t / (1000 / 60)))
+      for (let i = 0; i < steps; i++) window.step(t / steps)
+    }, dt)
     await advance(0)
     const shots = new Map(
       Object.entries({
@@ -149,11 +153,14 @@ try {
         32.5: 'fim',
       }).map(([t, n]) => [Math.round(Number(t) * fps), n]),
     )
-    if (tag !== 'antes') {
-      shots.delete(Math.round(13.5 * fps))
-      shots.delete(Math.round(14.5 * fps))
-      shots.set(Math.round(13 * fps), 'rampa')
-      shots.set(Math.round(14 * fps), 'salto')
+    const legacy = tag === 'antes'
+    if (!legacy) {
+      shots.clear()
+      for (const [name, at] of Object.entries({
+        inicio: 0, largada: 1.2, bosque: 3.6, gelo: 5.1, curva: 7, vale: 9.2,
+        aproximacao: 10.4, rampa: 11.45, salto: 12.1, manobra: 12.65, pergunta: 14,
+        escolha: 15.3, troca: 16.3, retorno: 17.4, pouso: 18.05, vila: 21, ponte: 24, fim: 28,
+      })) shots.set(Math.round(at * fps), name)
     }
     let encoder
     if (film) {
@@ -198,6 +205,10 @@ try {
     await tap('#play')
     await tap('#pause')
     assert.ok(await visible('#resume'))
+    if (!legacy) {
+      await page.waitForTimeout(250)
+      await page.screenshot({ path: folder + '/pausa.png' })
+    }
     await tap('#resume')
     const cdp = await page.context().newCDPSession(page)
     const touch = (type, x) =>
@@ -205,7 +216,7 @@ try {
         type,
         touchPoints: type === 'touchEnd' ? [] : [{ x, y: height * 0.68 }],
       })
-    for (let f = 0; f <= fps * 33; f++) {
+    for (let f = 0; f <= fps * (legacy ? 33 : 28); f++) {
       const t = f / fps
       if (mode === 'toque') {
         if (t === 0.5) await touch('touchStart', width * 0.5)
@@ -218,19 +229,28 @@ try {
           await page.mouse.move(width * (0.5 + 0.068 * Math.cos(t * 0.82)), height * 0.68)
         if (t === 12) await page.mouse.up()
       }
-      if (t === 17) {
+      if (t === (legacy ? 17 : 14.5)) {
         assert.ok(await visible('#question'))
+        assert.ok(await page.locator('#accept').isDisabled())
+        if (!legacy) {
+          assert.equal(await page.locator('.answer img').evaluateAll(imgs => imgs.filter(i => i.naturalWidth).length), 3)
+          await tap('.answer:nth-child(' + ((Number(pick) + 1) % 3 + 1) + ')')
+        }
         await tap('.answer:nth-child(' + (Number(pick) + 1) + ')')
+        assert.equal(await page.locator('.answer[aria-pressed=true]').count(), 1)
       }
-      if (t === 18) await tap('#accept')
+      if (t === (legacy ? 18 : 15.5)) await tap('#accept')
       await advance(1000 / fps)
       if (
         mode === 'sequencia' &&
-        ((t > 5 && t < 7) || (t > 12 && t < 16) || (t >= 20 && t <= 22)) &&
+        ((t > 4 && t < 6) || (t > 11 && t < 14) || (t >= 17 && t <= 19)) &&
         f % 2 === 0
       )
         await page.screenshot({ path: folder + '/' + f + '.png' })
-      if (shots.has(f)) await page.screenshot({ path: folder + '/' + shots.get(f) + '.png' })
+      if (shots.has(f)) {
+        if (shots.get(f) === 'pergunta') await page.waitForTimeout(330)
+        await page.screenshot({ path: folder + '/' + shots.get(f) + '.png' })
+      }
       if (film) {
         const { data } = await cdp.send('Page.captureScreenshot', {
           format: 'jpeg',
