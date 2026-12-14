@@ -602,15 +602,14 @@ h2 {
   top: 0;
   left: 0;
 }
-#magic .patch {
-  width: min(21vw, 15dvh);
+#magic .spark-core {
+  width: min(20cqw, 11dvh);
   aspect-ratio: 1;
-  filter: drop-shadow(0 0 10px var(--accent));
-}
-#magic svg {
-  width: min(90vw, 50dvh);
-  height: auto;
-  filter: drop-shadow(0 0 7px var(--accent));
+  background-size: cover;
+  background-position: center;
+  border-radius: 50%;
+  border: 3px solid white;
+  box-shadow: inset 0 -8px 12px #121d5d88, inset 0 4px 12px #fff9, 0 0 0 4px currentColor, 0 0 22px 5px var(--accent);
 }
 #magic i {
   width: min(4.4vw, 3.2dvh);
@@ -720,7 +719,7 @@ body {
   z-index: 1;
 }
 #finish {
-  background: linear-gradient(transparent 26%, #13266f80 44%, #041441 82%);
+  background: linear-gradient(transparent 36%, #13266f80 52%, #041441 80%);
   justify-content: end;
   padding-bottom: var(--bottom);
 }

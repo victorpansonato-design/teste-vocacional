@@ -1,4 +1,5 @@
 import { choices } from './run.ts'
+import { classica } from './conjuntos.ts'
 import picture from './texturas/lia.webp'
 import assemble from '../../public/jogo/escolhas/d2-medir.webp'
 import illustrate from '../../public/jogo/escolhas/d8-manual.webp'
@@ -57,11 +58,21 @@ export function hud() {
   <button id="accept" disabled class="cta action">Confirmar escolha ${chevrons}</button>
  </div>
  <div id="finish" class="screen bottom" hidden>
-   <div id="trophy" class="patch"></div>
+   <div id="trophy" class="patch" ${classica?'':'hidden'}></div>
+   <button id="pieces" ${classica?'hidden':''}>Ver peças em 3D <b>↗</b></button>
    <div class="eyebrow">DESCIDA COMPLETA</div><h2 id="skin"></h2>
    <p id="impact"></p><div id="result"></div>
    <button id="again" class="cta">Descer de novo <b>↻</b></button>
  </div>
+ <dialog id="shelf" aria-labelledby="collection-title">
+   <button id="backToScore">‹ Resultado</button>
+   <header><div class="eyebrow">EQUIPAMENTO DA LIA</div><h2 id="collection-title"></h2></header>
+   <button id="turnPiece" aria-label="Girar peça em 3D" aria-describedby="tip3d"></button>
+   <footer>
+     <h3 aria-live="polite"></h3><p id="tip3d">Arraste para girar ou use as setas</p>
+     <div><button data-slot="0">Parceiro</button><button data-slot="1">Prancha</button><button data-slot="2">Acessório</button></div>
+   </footer>
+ </dialog>
  <div id="break" class="screen" role="dialog" aria-modal="true" aria-labelledby="pause-title" hidden>
   <div class="pass">
     <div class="summit">

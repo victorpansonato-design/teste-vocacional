@@ -30,6 +30,9 @@ import tunnel from './texturas/arco.webp'
 import tree from './texturas/pinheiro.webp'
 import { mountainRange } from './serra.ts'
 import { rider } from './piloto.ts'
+import { criarReliquias, montarParceiros } from './reliquias.ts'
+import { vitrine } from './vitrine.ts'
+import { classica } from './conjuntos.ts'
 import { Follow, shot } from './enquadramento.ts'
 
 const V = T.Vector3
@@ -679,6 +682,8 @@ export async function world(canvas: HTMLCanvasElement) {
   ])
   ice.colorSpace = sky.colorSpace = fir.colorSpace = T.SRGBColorSpace
   const lighting = atmosphere(scene, mountainRange(scene, sky))
+  const crew = classica ? null : montarParceiros(scene)
+  const parceiro = crew && criarReliquias(crew)
   const light = new URLSearchParams(location.search).get('neve') === 'leve'
   const shadows = forestShadows(fir)
   const glow = spot(true),
@@ -725,8 +730,10 @@ export async function world(canvas: HTMLCanvasElement) {
   await renderer.compileAsync(scene, cam)
   window.addEventListener('resize', resize)
   const motion = matchMedia('(prefers-reduced-motion: reduce)')
+  const shelf = crew && vitrine(renderer, crew, motion)
   const follow = new Follow()
   return (r: Run, dt: number) => {
+    if (shelf?.(r.pick)) return
     if (dt > 0 && cap > 1 && !r.waiting && !document.hidden) {
       slow = dt > 1 / 34 ? slow + 1 : Math.max(0, slow - 1)
       if (slow > 38) {
@@ -749,6 +756,7 @@ export async function world(canvas: HTMLCanvasElement) {
     cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert()
     lighting.update(s)
     drawLia(r, cam, view, reduced)
+    parceiro?.(r, cam, view, reduced)
     crowns(r, cam, size, reduced)
     const normal = gradients(s, r.offset)
     shadow.position.set(r.x + 0.08, surface(s, r.offset) + 0.062, -s)

@@ -5,6 +5,11 @@ import partida from './texturas/partida.webp'
 import voo from './texturas/voo.webp'
 import troca from './texturas/troca.webp'
 import retorno from './texturas/retorno.webp'
+import circuito from './texturas/circuito.webp'
+import atelie from './texturas/atelie.webp'
+import orbita from './texturas/orbita.webp'
+import { classica, conjuntos } from './conjuntos.ts'
+import { envolver } from './transicao.ts'
 
 // Pixel bounds of the usable cels. Never sample neighbouring or rejected drawings.
 type Rect = [number, number, number, number]
@@ -34,18 +39,22 @@ const frames: Record<Folha, (Rect | null)[]> = {
   ],
 }
 type Shot = ReturnType<typeof shot>
+// Front grab, rear grab and downhill. The deep fourth pose turns the board
+// across the slope, so never swap to it during steering or at touchdown.
+const skins: Rect[][] = [
+  [[43,4,602,621],[660,4,1232,623],[62,628,602,1252]],
+  [[23,2,620,611],[639,3,1206,611],[47,629,565,1253]],
+  [[37,0,605,619],[670,1,1221,624],[59,629,586,1253]],
+]
 
 export async function rider(scene: T.Scene, loader: T.TextureLoader) {
-  const atlas = { partida, voo, troca, retorno }
-  const sheets = {} as Record<Folha, T.Texture>
-  await Promise.all(
-    (Object.keys(atlas) as Folha[]).map(async (key) => {
-      const map = await loader.loadAsync(atlas[key])
-      map.colorSpace = T.SRGBColorSpace
-      map.anisotropy = 4
-      sheets[key] = map
-    }),
-  )
+  const atlas = classica ? [partida, voo, troca, retorno] : [partida, voo, circuito, atelie, orbita]
+  const sheets = await Promise.all(atlas.map(async url => {
+    const map = await loader.loadAsync(url)
+    map.colorSpace = T.SRGBColorSpace
+    map.anisotropy = 4
+    return map
+  }))
   const geo = new T.PlaneGeometry(1, 1, 54, 62)
   const uv = geo.attributes.uv,
     pos = geo.attributes.position
@@ -69,7 +78,7 @@ export async function rider(scene: T.Scene, loader: T.TextureLoader) {
     depthTest: false,
     depthWrite: false,
     fog: false,
-    map: sheets.partida,
+    map: sheets[0],
   })
   const figure = new T.SkinnedMesh(geo, ink)
   figure.add(boot)
@@ -77,8 +86,9 @@ export async function rider(scene: T.Scene, loader: T.TextureLoader) {
   figure.renderOrder = 12
   figure.frustumCulled = false
   scene.add(figure)
+  const transform = envolver(scene, ink)
   const shadowMat = new T.MeshBasicMaterial({
-    map: sheets.partida,
+    map: sheets[0],
     color: '#364dab',
     transparent: true,
     opacity: 0.52,
@@ -102,9 +112,11 @@ export async function rider(scene: T.Scene, loader: T.TextureLoader) {
     const { sheet, frame, roll, pressure, h } = view
     if (previous !== sheet + frame) {
       previous = sheet + frame
-      const [l, t, bottomX, bottomY] = frames[sheet][frame]!
+      const custom = !classica && (sheet === 'troca' || sheet === 'retorno')
+      const pose = sheet === 'retorno' ? 1 : frame >= 3 ? 2 : 0
+      const [l, t, bottomX, bottomY] = custom ? skins[r.pick][pose] : frames[sheet][frame]!
       aspect = (bottomX - l) / (bottomY - t)
-      const texture = sheets[sheet],
+      const texture = sheets[custom ? 2 + r.pick : {partida:0, voo:1, troca:2, retorno:3}[sheet]],
         { width, height } = texture.image as HTMLImageElement
       texture.repeat.set((bottomX - l) / width, (bottomY - t) / height)
       texture.offset.set(l / width, 1 - bottomY / height)
@@ -151,8 +163,7 @@ export async function rider(scene: T.Scene, loader: T.TextureLoader) {
     figure.rotateY(-bank * 0.19 + (reduced ? 0 : sin(r.age * 3.8) * 0.037))
     figure.rotateX(reduced ? 0 : 0.042 * sin(r.age * 5.4) - impact * 0.12)
     figure.scale.setScalar(spanH)
-    const flash = 1 - smooth(Math.abs(r.t - 16.48), 0, 0.14)
-    ink.color.setScalar(reduced ? 1 : 1 + flash * 6)
+    transform(figure, r.t, conjuntos[r.pick], reduced)
     const s = r.s
     const { ds: pitch, dx } = gradients(s, r.offset)
     shadow.visible = figure.visible && !r.flying && r.t < 29.58

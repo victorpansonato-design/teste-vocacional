@@ -279,7 +279,7 @@ try {
     assert.ok(await visible('#finish'))
     assert.equal(
       await page.locator('#skin').textContent(),
-      ['Chama solar', 'Aurora rosa', 'Pulso polar'][pick],
+      (legacy ? ['Chama solar', 'Aurora rosa', 'Pulso polar'] : ['Circuito solar', 'Ateliê neon', 'Órbita do saber'])[pick],
     )
     console.log(await page.locator('#skin').textContent(), await page.locator('#result').textContent())
     await tap('#again')

@@ -1,4 +1,5 @@
 import { studio } from './studio.ts'
+import { classica, conjuntos } from './conjuntos.ts'
 import { gateS } from './ambiente.ts'
 import { teach } from './guia.ts'
 import { world } from './world.ts'
@@ -149,7 +150,7 @@ btn('accept').onclick = () => {
   if (paused || !r.choose(selected)) return
   rewardFX.from(options[selected].querySelector('img')!, selected)
   audio?.reward(selected)
-  announce(choices[selected].name, 1.64)
+  announce(classica ? choices[selected].name : conjuntos[selected].nome, 1.54)
   release()
   sync()
 }
@@ -196,7 +197,7 @@ function direction() {
     Number(keys.has('KeyD') || keys.has('ArrowRight')) - Number(keys.has('KeyA') || keys.has('ArrowLeft'))
 }
 window.addEventListener('keydown', (e) => {
-  if (atelier || e.repeat || document.querySelector('#lesson')) return
+  if (atelier || e.repeat || document.querySelector('#lesson, #shelf[open]')) return
   if (e.code === 'Escape' || e.code === 'KeyP') {
     pause()
     return
@@ -276,7 +277,7 @@ function advance(dt: number) {
     release()
     audio?.end()
     const item = choices[r.pick]
-    get('skin').textContent = item.name
+    get('skin').textContent = classica ? item.name : conjuntos[r.pick].nome
     get('trophy').style.setProperty('--index', String(r.pick))
     get('impact').textContent = item.message
     get('result').textContent = r.score + ' de 30 coroas  ·  Melhor série de ' + r.best
@@ -295,6 +296,11 @@ async function main() {
   let last = performance.now()
   let lastDraw = -Infinity,
     dirty = true
+  const shelf = get('shelf') as HTMLDialogElement
+  shelf.onclose = () => { dirty = true }
+  btn('pieces').onclick = () => {
+    if (r.done) shelf.showModal()
+  }
   btn('look').addEventListener('click', () => {
     dirty = true
   })
@@ -314,7 +320,7 @@ async function main() {
       sync()
     } else if (!started) r.age += dt
     const idle = paused || r.done || document.hidden
-    if (dirty || active || (!idle && !frozen && now - lastDraw > 65)) {
+    if (dirty || active || (shelf.open && now - lastDraw >= 32) || (!idle && !frozen && now - lastDraw > 65)) {
       render(r, active ? dt : 0)
       lastDraw = now
       dirty = false
