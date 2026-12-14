@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Altitude V2 · Revisão da fase 1</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;padding:20px clamp(12px,3vw,48px);max-width:1420px;background:#101934;color:#f6f8ff;font:16px/1.45 system-ui,sans-serif}
+header,.controls,nav{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+header{justify-content:space-between;border-bottom:1px solid #3c4c6c;padding-bottom:14px}
+h1,h2,p{margin:0}h1{font-size:clamp(24px,3vw,38px);letter-spacing:-.035em;font-style:italic}
+small,figcaption{display:block;color:#b4c6e8;font-size:13px;font-weight:650}
+small{letter-spacing:.09em;text-transform:uppercase}
+a{color:#95d9ff;text-underline-offset:3px}
+button,select,.cta{font:inherit;font-size:14px;color:inherit;background:#213257;border:1px solid #40557d;border-radius:8px;padding:9px 12px;cursor:pointer}
+button:hover,select:hover{border-color:#9bd4ff}
+button[aria-pressed=true],.cta{background:#ffcc36;color:#101934;font-weight:750;text-decoration:none}
+nav{margin:16px 0}
+main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) minmax(300px,1.38fr);gap:16px}
+figure{margin:0}
+figcaption{padding-bottom:6px}
+video{display:block;background:#070f23;width:100%;height:min(60vh,52vw);border-radius:9px}
+aside{display:flex;flex-direction:column;gap:10px}
+aside img{display:block;width:100%;height:min(33vh,28vw);object-fit:contain;background:#0b132a;border-radius:8px}
+aside h2{font-size:20px;line-height:1.15;color:#ffcf42}
+aside p{font-size:15px;max-width:54ch}
+.controls{margin:16px 0 10px}
+input{flex:1;min-width:160px;accent-color:#ffcc36;cursor:pointer}
+output{font-variant-numeric:tabular-nums;min-width:150px}
+footer{color:#b4c6e8;font-size:14px}
+footer a{display:inline-block;margin:8px 14px 0 0}
+@media(max-width:800px){
+ main{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ aside{grid-column:span 2;display:grid;grid-template-columns:1fr 1.5fr;padding-top:6px}
+ aside select{grid-column:span 2}aside a{grid-row:span 2}aside img{height:210px}
+ aside h2{font-size:17px;align-self:end}aside p{font-size:14px}
+ video{height:94vw;max-height:48vh}input{order:-1;flex-basis:100%}
+ nav{flex-wrap:nowrap;overflow:auto;padding-bottom:6px}nav button{white-space:nowrap}
+ button,select{padding:8px;font-size:13px}
+}
+</style>
+<header><div><small>UniAnchieta · Revisão da fase 1</small><h1>Altitude V2</h1></div>
+<a class="cta" href="../Altitude.html">Jogar a versão avaliada ↗</a></header>
+<nav aria-label="Momentos da partida"></nav>
+<main>
+<figure><figcaption>Antes da fase 1</figcaption><video muted playsinline preload="auto" src="antes/descida.mp4"></video></figure>
+<figure><figcaption>V2 · PC novo</figcaption><video muted playsinline preload="auto" src="rodada3/descida.mp4"></video></figure>
+<aside>
+<select aria-label="Referência de arte">
+<option value="01_direcao_de_arte/gameplay_vertical_alvo.png">Enquadramento vertical</option>
+<option value="01_direcao_de_arte/lia_referencia_aprovada.webp">Lia aprovada</option>
+<option value="02_lia/03_poses_de_acao.png">Poses de ação</option>
+<option value="02_lia/04_rosto_expressoes_e_equipamentos.png">Rosto e equipamentos</option>
+<option value="03_gameplay_variacoes/floresta.png">Composição do bosque</option>
+<option value="01_direcao_de_arte/gameplay_e_personagem_aprovados.webp">Lia e cenário</option>
+<option value="02_lia/02_turnaround_e_proporcoes.png">Proporções</option>
+</select>
+<a target="_blank" rel="noopener" title="Ampliar referência"><img alt="Referência visual ampliável"></a>
+<h2></h2><p></p>
+</aside>
+</main>
+<div class="controls">
+<button id="play">Reproduzir</button>
+<button id="back" aria-label="Quadro anterior">−1</button><button id="next" aria-label="Próximo quadro">+1</button>
+<select id="speed" aria-label="Velocidade"><option>1×</option><option>0.5×</option><option>0.25×</option></select>
+<input aria-label="Quadro da gravação" type="range" min="0" max="990" value="405"><output></output>
+</div>
+<footer>Mesmo tempo de vídeo, velocidades de descida diferentes. As notas indicam quadros da V2. Use −1 e +1 para conferir os cortes. Capturas sem áudio, a 30 quadros/s.
+<br><a href="../../../LIA_SNOWBOARD_CODEX_PACK/diagnostico/gameplay_original.mp4">Protótipo antigo</a>
+<a href="depois/descida.mp4">V2 do outro PC</a><a href="rodada3/descida.mp4">Gravação nova</a>
+<a href="toqueSolarPC/troca.png">Chama solar</a><a href="rodada3/troca.png">Aurora rosa</a><a href="toquePolarPC/troca.png">Pulso polar</a></footer>
+<script>
+const cuts=[
+ [0,'Saída',0,'A pista precisa de um destino','O arco dá direção. A vila ainda se perde atrás dos pinheiros. Compare a escala da Lia na saída e na curva.'],
+ [180,'Arco',4,'A passagem ficou mais legível','O galho da versão anterior saiu da linha de visão. Na V2, o gelo azul destaca a faixa de deslizamento. Observe a bandeira à esquerda.'],
+ [240,'Curva',0,'A pista ganhou espaço','O rastro ficou mais discreto. Falta ver a prancha apoiar na borda e o corpo transferir peso antes de mudar de direção.'],
+ [405,'Decolagem',1,'A roupa muda na saída da rampa','Volte um quadro. As botas amarelas passam a creme, a mochila ganha a coroa e a prancha salta para a diagonal. Ainda não houve escolha.'],
+ [444,'Manobra',2,'O desenho troca de ângulo','Compare 432–433 e 443–444. A mão encontra a prancha por corte. O giro precisa mostrar como o braço chega até ela.'],
+ [495,'Pergunta',3,'O rosto pede um plano mais próximo','A prancha domina o primeiro plano. A expressão é legível, mas a pinta e o olhar têm poucos pixels. O rosto precisa sustentar a espera.'],
+ [540,'Broche',1,'O símbolo cobre o nome','A estrela sai da opção central e cruza a faixa Aurora rosa. O nome fica legível logo depois. Separar os dois momentos.'],
+ [554,'Troca',3,'A luz cobre uma mudança de pose','A mão deixa a prancha, o tronco sobe e o punho já está no alto. Separar o gesto da troca de material.'],
+ [598,'Retorno',2,'De frente para costas em 33 ms','Volte um quadro. Falta o perfil entre a comemoração e a preparação do pouso. A mesma prancha deve conduzir a rotação.'],
+ [641,'Pouso',2,'O corpo se fecha antes do contato','No quadro 641 a prancha já virou. No 644 reaparecem o controle e o aviso de pouso. Observar a sombra, os joelhos e o primeiro jato de neve.'],
+ [656,'Recuperação',2,'A prancha vira de uma vez','Compare os quadros 655 e 656. Os joelhos esticam e a prancha já aponta para o vale. Falta acompanhar a recuperação do equilíbrio.'],
+ [726,'Vila',5,'A recompensa precisa pertencer à vila','O céu responde à escolha e o rastro rosa sólido sumiu. A constelação disputa espaço com as casas e as cabines.']
+]
+const $=s=>document.querySelector(s), [old,run]=document.querySelectorAll('video')
+const ref=$('aside select'),slider=$('input'),play=$('#play')
+let current=-1
+function art(){
+ const url='../../../LIA_SNOWBOARD_CODEX_PACK/referencias/'+ref.value
+ $('aside a').href=url
+ $('img').src=url
+}
+ref.onchange=art
+function display(frame){
+ slider.value=frame
+ $('output').value='Q '+frame+' · '+(frame/30).toFixed(3).replace('.',',')+' s'
+ const i=cuts.findLastIndex(c=>c[0]<=frame+1)
+ if(current===i)return
+ current=i
+ const [start,,index,title,body]=cuts[i]
+ $('h2').textContent=title
+ $('aside p').textContent='Q '+start+' · '+body
+ ref.selectedIndex=index
+ art()
+ document.querySelectorAll('nav button').forEach((b,k)=>b.setAttribute('aria-pressed',k===i))
+}
+function pause(){
+ old.pause()
+ run.pause()
+ play.textContent='Reproduzir'
+}
+function seek(frame){
+ pause()
+ frame=Math.max(0,Math.min(990,frame))
+ old.currentTime=run.currentTime=(frame+0.1)/30
+ display(frame)
+}
+for(const [frame,label] of cuts){
+ const b=document.createElement('button')
+ b.textContent=label
+ b.onclick=()=>seek(frame)
+ $('nav').append(b)
+}
+function follow(){
+ if(run.paused)return
+ display(Math.min(990,Math.floor(run.currentTime*30)))
+ if(Math.abs(old.currentTime-run.currentTime)>.075)old.currentTime=run.currentTime
+ requestAnimationFrame(follow)
+}
+play.onclick=async()=>{
+ if(!run.paused)return seek(+slider.value)
+ if(+slider.value===990)seek(0)
+ try{
+  await Promise.all([old.play(),run.play()])
+  play.textContent='Pausar'
+  follow()
+ }catch{pause();$('output').value='Abra os MP4 abaixo'}
+}
+run.onended=()=>seek(990)
+$('#speed').onchange=e=>old.playbackRate=run.playbackRate=parseFloat(e.target.value)
+slider.oninput=()=>seek(+slider.value)
+$('#back').onclick=()=>seek(+slider.value-1)
+$('#next').onclick=()=>seek(+slider.value+1)
+seek(405)
+</script>
+</html>
