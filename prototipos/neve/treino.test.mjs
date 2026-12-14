@@ -1,0 +1,67 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { clamp, PhysicsClock, Run, gems } from './run.ts'
+import { Treino } from './treino.ts'
+
+test('toque parado, ruído, sentido errado e cancelamento não contam como manobra', () => {
+  const guia = new Treino()
+  function usar(eixo, gesto, n = 120) {
+    for (let i=0;i<n;i++) guia.passo(1/120, 0, eixo, gesto)
+  }
+  usar(1,false)
+  usar(.3,true)
+  usar(-1,true)
+  usar(.8,true,8)
+  guia.interromper()
+  usar(1,true,8)
+  assert.equal(guia.etapa,'direita')
+  assert.equal(guia.taxa,0)
+  usar(1,true)
+  guia.interromper()
+  usar(0,false)
+  assert.equal(guia.etapa,'soltar')
+  assert.equal(guia.taxa,0)
+  usar(0,true)
+  assert.equal(guia.etapa,'coroas')
+  guia.dispensar()
+  assert.equal(guia.taxa,1)
+  assert.equal(guia.dica(180,false),'')
+})
+
+test('treino permite 30/30 mesmo esperando dois minutos e preserva o turbo a 30, 60 e 120 Hz', () => {
+  function simular(hz) {
+    const guia = new Treino(), r = new Run()
+    const wall = new PhysicsClock(), clock = new PhysicsClock()
+    const sinais = [], paradas = []
+    let passos = 0
+    for (let frame=0;frame<400*hz && !r.done;frame++) {
+      wall.advance(1/hz,dt=>{
+        const alvo = r.coins.find(c=>!c.got && c.s+1>r.s)
+        r.input = alvo ? clamp((alvo.x-r.offset)*1.2-r.velocity*.16,-1,1) : 0
+        if (guia.esperando) {
+          const acao = passos >= 120*120
+          r.input = guia.etapa==='soltar' ? 1 : acao ? (guia.etapa==='direita'?1:-1) : 0
+          if (passos === 240) paradas.push([r.s,r.turboTime])
+          if (passos === 120*120) {
+            assert.deepEqual([r.s,r.turboTime],paradas.at(-1))
+            if (guia.etapa==='soltar') { guia.soltar(); r.input=0 }
+          }
+          passos++
+        }
+        r.edge = guia.inclinar(dt,r.input,r.edge)
+        const som = guia.passo(dt,r.s,r.input,!!r.input)
+        if (som>=0) { sinais.push(som); passos=0 }
+        clock.advance(dt*guia.taxa,t=>r.tick(t))
+        if (r.waiting) r.choose(0)
+      })
+    }
+    assert.deepEqual(sinais,[0,1,2])
+    assert.ok(paradas[0][0] < gems[0].s-.9)
+    assert.ok(paradas[2][0] < gems[5].s-.9 && paradas[2][1]>0)
+    assert.equal(r.done,true)
+    assert.equal(r.score,30)
+    return paradas
+  }
+  assert.deepEqual(simular(30),simular(60))
+  assert.deepEqual(simular(60),simular(120))
+})

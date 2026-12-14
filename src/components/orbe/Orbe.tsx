@@ -335,7 +335,8 @@ export function Orbe({ estado, nivelGuia, nivelMic, tamanho, paleta = 'azul', se
     let falandoDesde = 0
 
     const quadro = (agora: number) => {
-      const dt = Math.min((agora - antes) / 1000, 0.05)
+      // O primeiro timestamp de rAF pode anteceder a montagem em um frame pesado.
+      const dt = Math.max(0, Math.min((agora - antes) / 1000, 0.05))
       antes = agora
       const e = estadoRef.current
       const calmo = reduzir.matches

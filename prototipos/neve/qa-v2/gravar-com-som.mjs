@@ -60,7 +60,7 @@ try {
     void cdp.send('Page.screencastFrameAck', { sessionId }).catch(() => {})
   })
   await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 93 })
-  const drive = async (duration, frequency) => {
+  const drive = async (duration, frequency, tutorial=false) => {
     await page.mouse.move(195, 570)
     await page.mouse.down()
     const start = performance.now()
@@ -71,6 +71,7 @@ try {
       if (trace) {
         // Read the route and steer only through pointer events.
         const state = await page.evaluate(()=>window.neve.state())
+        if (tutorial && state.s > 56) break
         if (state.t >= 14 && state.t < 19.5) break
         const target = gems.find(c=>c.s > state.s + 1)
         const vx = last ? (state.x-last.x)/Math.max(.025,t-last.time) : 0
@@ -83,7 +84,29 @@ try {
     await page.mouse.up()
   }
   await page.locator('#play').tap()
-  await page.locator('#skip').tap()
+  if (process.argv.includes('--treino')) {
+    const cue = step => page.locator('#guia[data-dica="'+step+'"]').waitFor()
+    await cue('direita')
+    await page.waitForTimeout(1800)
+    await page.mouse.move(183,613)
+    await page.mouse.down()
+    await page.mouse.move(236,613,{steps:12})
+    await cue('soltar')
+    await page.waitForTimeout(1150)
+    await page.mouse.up()
+    if (trace) await drive(4100, .87, true)
+    await cue('esquerda')
+    await page.waitForTimeout(1370)
+    await page.mouse.move(202,580)
+    await page.mouse.down()
+    await page.mouse.move(164,580,{steps:9})
+    await page.locator('#guia:is([data-dica=boa],[data-dica=turbo])').waitFor()
+    await page.waitForTimeout(170)
+    await page.mouse.up()
+  } else {
+    await page.locator('#pause').tap()
+    await page.locator('#skip').tap()
+  }
   await drive(11000, .87)
   await page.locator('#question').waitFor()
   await page.waitForTimeout(1450)

@@ -17,7 +17,7 @@ try {
     page.on('console',m=>{if(m.type()==='error'){errors.push(m.text());console.error(m.text().slice(0,400))}})
     await page.goto('http://127.0.0.1:5191/')
     await page.locator('#play:enabled').waitFor()
-    await page.evaluate(()=>{window.neve.freeze(true);document.querySelector('#play').click();document.querySelector('#skip').click()})
+    await page.evaluate(()=>{window.neve.freeze(true);document.querySelector('#play').click();document.querySelector('#pause').click();document.querySelector('#skip').click()})
     const step=async (dt,name)=>{
       await page.evaluate(seconds=>window.neve.skip(seconds),dt)
       await page.waitForTimeout(190)

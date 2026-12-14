@@ -24,6 +24,7 @@ try {
   })
   await page.goto('http://127.0.0.1:5191/')
   await tap('#play')
+  await tap('#pause')
   await tap('#skip')
   await tap('#sound')
   await page.waitForFunction(() => window.master.gain.value < 0.0001)

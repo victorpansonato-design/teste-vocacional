@@ -12,7 +12,7 @@ try {
     page.on('pageerror', e=>errors.push(e.message))
     await page.goto('http://127.0.0.1:5191/')
     await page.locator('#play:enabled').waitFor()
-    await page.evaluate(()=>{window.neve.freeze(true);document.querySelector('#play').click();document.querySelector('#skip').click()})
+    await page.evaluate(()=>{window.neve.freeze(true);document.querySelector('#play').click();document.querySelector('#pause').click();document.querySelector('#skip').click()})
     const snap = async name=>{
       await page.waitForTimeout(180)
       await page.screenshot({path:resolve(folder,width+'-'+name+'.png')})

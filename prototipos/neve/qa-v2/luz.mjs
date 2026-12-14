@@ -17,7 +17,7 @@ try {
   for (const key of ['manha','tarde','crepusculo','vila','auto']) {
     await page.goto('http://127.0.0.1:5191/?luz='+key)
     await page.locator('#play:enabled').waitFor({timeout:15000})
-    await page.evaluate(()=>{window.neve.freeze(true);document.querySelector('#play').click(); document.querySelector('#skip').click()})
+    await page.evaluate(()=>{window.neve.freeze(true);document.querySelector('#play').click(); document.querySelector('#pause').click();document.querySelector('#skip').click()})
     await step(3,'luz/'+key)
     if(key==='auto') {
       await step(10,'pergunta')

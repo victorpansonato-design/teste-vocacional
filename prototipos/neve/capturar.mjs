@@ -93,7 +93,10 @@ try {
   console.log(gpu)
   if (measure) {
     await page.locator('#play').tap()
-    if (tag !== 'antes') await page.locator('#skip').tap()
+    if (tag !== 'antes') {
+      await page.locator('#pause').tap()
+      await page.locator('#skip').tap()
+    }
     const report = await page.evaluate(async () => {
       const times = [],
         canvas = document.querySelector('#alps')
@@ -213,7 +216,10 @@ try {
     await tap('#look')
     await advance(80)
     await tap('#play')
-    if (!legacy) await tap('#skip')
+    if (!legacy) {
+      await tap('#pause')
+      await tap('#skip')
+    }
     await tap('#pause')
     assert.ok(await visible('#resume'))
     if (!legacy) {

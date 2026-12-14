@@ -55,7 +55,7 @@ export function hud() {
       <span class="choice-check">${check}</span>
       <span class="caption">${c.title}</span>
     </button>`).join('')}</div>
-  <button id="accept" disabled class="cta action">Confirmar escolha ${chevrons}</button>
+  <button id="accept" disabled class="cta action"><span>Escolha uma foto</span> ${chevrons}</button>
  </div>
  <div id="finish" class="screen bottom" hidden>
    <div id="trophy" class="patch" ${classica?'':'hidden'}></div>
@@ -84,6 +84,8 @@ export function hud() {
       <div class="track"><i></i></div>
       <button id="resume" class="cta action">Continuar ${chevrons}</button>
       <button id="restart" class="action">${replay} Recomeçar</button>
+      <button id="skip">Sair do treino</button>
+      <button id="praticar" hidden>Refazer treino</button>
     </div>
   </div>
  </div>`

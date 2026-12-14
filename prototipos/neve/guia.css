@@ -1,28 +1,66 @@
-#lesson {
-  position: fixed; inset: 0; margin: auto; padding: max(12px,env(safe-area-inset-top)) 5cqw max(12px,env(safe-area-inset-bottom));
-  width: min(100vw,56.25dvh); height: 100dvh; max-width: none; max-height: none;
-  background: linear-gradient(#0b358e42,#081c53bd 54%,#061441fa), url('./texturas/vale.webp') 48% center / cover;
-  color: white; border: none; text-align: center; pointer-events:auto;
-}
-#lesson[open]{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3dvh}
-#lesson header {position:absolute;top:max(2.6dvh,env(safe-area-inset-top));left:6%;right:6%;display:flex;align-items:center;justify-content:space-between;font:italic 800 min(4.6cqw,2.6dvh) Barlow;text-shadow:0 1px 4px #061441}
-#skip {padding:0 18px;min-height:44px;background:#071e57cf;border:1px solid #fff9;border-radius:9px}
-#skyOrb {margin-top:6dvh; filter:drop-shadow(0 0 18px #e0fbff7f)}
-.lesson-card {width:100%; max-width:min(88vw,49dvh);background:linear-gradient(153deg,#153986f5,#051441 76%);border:2px solid white;box-shadow:0 7px 0 #02113b99,0 15px 34px #08194980;border-radius:19px;padding:3.5dvh min(6vw,3.3dvh) 4dvh;position:relative}
-.lesson-card:before{content:'';position:absolute;top:-10px;left:calc(50% - 9px);width:16px;height:16px;transform:rotate(45deg);border:solid white;border-width:2px 0 0 2px;background:#143887}
-.marks {display:flex;gap:6px;justify-content:center;margin-bottom:2dvh}
-.marks i{height:5px;width:22px;background:#7991bf;border-radius:5px}
-.marks i.on{background:#ffd317}
-#topic{font:italic 900 min(8.9vw,5.1dvh)/1 'Barlow Condensed';text-transform:uppercase}
-#lesson p{margin:1.4dvh auto 0;font:700 min(4.45vw,2.45dvh)/1.29 Barlow;min-height:5.2em;text-wrap:balance}
-.try{height:10dvh;display:grid;place-items:center}
-#trail{position:relative;cursor:grab;display:flex;justify-content:space-between;align-items:center;border:2px solid #cee7ffac;background:#4468be85;width:90%;height:7.7dvh;border-radius:8dvh;font:italic 800 5dvh/1 Barlow;padding:0 7%}
-#trail span{position:absolute;left:calc(50% + var(--dx) * 32%);transform:translateX(-50%) rotate(calc(var(--dx) * 25deg));width:5.7dvh;aspect-ratio:1;border-radius:50%;background:linear-gradient(140deg,#fff,#90b2eb);box-shadow:0 3px 9px #11163b88;transition:transform .08s}
-.sample,.preview{display:flex;align-items:center;justify-content:center;gap:1.4vw}
-.sample svg{height:6dvh;width:min(11vw,6dvh);color:#ffca08;filter:drop-shadow(0 3px #c36a05)}
-.preview img{height:min(9dvh,19vw);aspect-ratio:1;object-fit:cover;border:2px solid #fff;border-radius:7px;transform:skewY(-5deg)}
-.preview img:nth-child(2){border:3px solid #ffca08;transform:translateY(-5px) skewY(-5deg)}
-#lesson .cta{margin-top:2.5dvh;min-width:100%}
 #exitGame{position:absolute;top:max(2.2dvh,env(safe-area-inset-top));left:4%;padding:10px 15px;min-height:44px;font:italic 800 16px Barlow;background:#061a4eeb;border:2px solid white;border-radius:9px;z-index:3}
 #finish #trophy{width:min(10dvh,20cqw)}
-@media(max-height:570px){#finish #trophy{display:none}#lesson .cta{padding:0 8px}}
+@media(max-height:570px){#finish #trophy{display:none}}
+
+#guia {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  --ink: #061946;
+  --ouro: #ffda34;
+}
+#guia [role=status] {
+  position: absolute;
+  top: max(14%, calc(env(safe-area-inset-top) + 21cqw));
+  left: 13%;
+  width: 81%;
+  padding: 2.1cqw 2cqw 2.3cqw 11cqw;
+  background: linear-gradient(112deg, #174fb2, var(--ink) 80%);
+  border: 2px solid white;
+  border-radius: 2.5cqw;
+  transform: skew(-7deg) rotate(-1.5deg);
+  box-shadow: 0 1cqw 0 #041746, 0 1.6cqw 3cqw #09194655;
+}
+#guia strong, #guia [role=status] span { display:block; transform:skew(7deg); text-align:left }
+#guia strong {font:italic 900 6.5cqw/1 'Barlow Condensed'; color:var(--ouro); text-transform:uppercase}
+#guia [role=status] span {font:700 max(12px,3.8cqw)/1.16 Barlow; margin-top:1cqw}
+#skyOrb {
+  position:absolute;
+  z-index:1;
+  top:max(14%, calc(env(safe-area-inset-top) + 21cqw));
+  margin-top:1.2cqw;
+  left:6%;
+  width:15.8cqw;
+  aspect-ratio:1;
+  border-radius:50%;
+  background:#61ceff;
+  box-shadow:0 0 0 2px white,0 0 0 1.4cqw #05245f,0 1.8cqw 2cqw #0417467a;
+}
+#skyOrb > div {transform:scale(var(--escala,1)); transform-origin:top left}
+#guia .gesto {
+  display:none; position:absolute;
+  bottom:max(4.2%, env(safe-area-inset-bottom));
+  left:36%; width:56%; height:15cqw;
+  background:#061b50dd; border-radius:10cqw;
+  border:2px solid white;
+  box-shadow:0 .9cqw 0 #0a2457;
+}
+#guia:is([data-dica=direita],[data-dica=esquerda],[data-dica=soltar]) .gesto {display:block}
+.gesto i,.gesto i:before,.gesto i:after{position:absolute;display:block;content:''}
+.gesto i {inset:44% 15%;background:linear-gradient(90deg,#ffcc180d,var(--ouro));border-radius:3px}
+.gesto i:before {right:0;top:50%;width:4cqw;height:4cqw;border:solid var(--ouro);border-width:1.7cqw 1.7cqw 0 0;transform:translateY(-50%) rotate(45deg)}
+.gesto i:after {inset:0;background:white;transform:scaleX(var(--acerto));transform-origin:left}
+.gesto svg {position:absolute;left:14%;top:24%;width:12cqw;height:12cqw;fill:white;stroke:var(--ink);stroke-width:3;stroke-linejoin:round}
+[data-dica=esquerda] .gesto {transform:scaleX(-1)}
+[data-dica=soltar] .gesto i {display:none}
+[data-dica=soltar] .gesto svg {left:40%;top:1%;fill:var(--ouro)}
+#pad[data-dica=direita]:after, #pad[data-dica=esquerda]:before {border-right-color:#ffcf15;filter:drop-shadow(0 0 5px #ffae11)}
+@media (prefers-reduced-motion:no-preference){
+  .gesto svg {animation:arrastar 1.55s ease-in-out infinite}
+  [data-dica=soltar] .gesto svg {animation:soltar 1.15s ease-out infinite}
+  @keyframes arrastar {0%,12%{transform:translateX(0)} 67%,84%{transform:translateX(224%)} 90%,100%{transform:translateX(224%);opacity:0}}
+  @keyframes soltar {0%,20%{transform:translateY(18%) scale(.86)} 85%,100%{transform:translateY(-25%) scale(1.12);opacity:0}}
+}
+#skip,#praticar {font:italic 800 max(15px,4.4cqw) Barlow;min-height:44px;width:100%;margin:2cqw 0 -3cqw;color:#ffe16a}
+#pad {bottom:max(2%,env(safe-area-inset-bottom))}
+#turbo {bottom:max(3%,env(safe-area-inset-bottom))}

@@ -1,7 +1,9 @@
 import { studio } from './studio.ts'
 import { classica, conjuntos } from './conjuntos.ts'
 import { gateS } from './ambiente.ts'
-import { teach } from './guia.ts'
+import { criarGuia } from './guia.ts'
+import { Treino } from './treino.ts'
+import { registrarConquista } from './colecao.ts'
 import { world } from './world.ts'
 import { PhysicsClock, Run, choices, clamp, landingTime, finish, turboRule } from './run.ts'
 import { hud } from './hud.ts'
@@ -24,6 +26,12 @@ const turbo = get('turbo')
 const cells = Array.from(turbo.querySelectorAll('i'))
 const progress = turbo.querySelector('b')!
 const clock = new PhysicsClock()
+const wall = new PhysicsClock()
+const guia = criarGuia(nina)
+let treino = new Treino()
+let dragged = false
+let downX = 0
+const acceptLabel = get('accept').querySelector('span')!
 let r = new Run(),
   paused = false,
   started = false,
@@ -45,6 +53,7 @@ function announce(text: string, duration = 1) {
 const keys = new Set<string>()
 function release() {
   touch = -1
+  dragged = false
   keys.clear()
   r.input = 0
 }
@@ -53,11 +62,11 @@ btn('look').onclick = () => {
   btn('look').setAttribute('aria-pressed', String(inspect))
   btn('look').textContent = inspect ? 'Voltar à capa' : 'Ver a pista'
 }
-function tutorial() {
-  if (document.querySelector('#lesson') || btn('play').disabled) return
-  teach(nina, start)
-}
-function start() {
+function start(praticar = false) {
+  treino = new Treino()
+  if (!praticar) treino.dispensar()
+  wall.carry = 0
+  acceptLabel.textContent = 'Escolha uma foto'
   if (document.body.classList.contains('inspect')) btn('look').click()
   if (!audio)
     try {
@@ -84,6 +93,7 @@ function start() {
 function pause() {
   if (!started || r.done) return
   release()
+  treino.interromper()
   paused = !paused
   if (paused) {
     audio?.pause()
@@ -112,12 +122,15 @@ function sync() {
   if (!paused && embedded && get('exitGame').parentElement !== get('hud')) get('hud').append(get('exitGame'))
   get('exitGame').hidden = !embedded || (started && !paused && !r.done)
   get('ride').hidden = !started || waiting || r.done || r.flying || paused
+  guia(treino, r.s, r.boosting, !get('ride').hidden)
+  get('skip').hidden = !treino.ativo
+  get('praticar').hidden = treino.ativo
   get('question').hidden = !waiting || paused
   get('break').hidden = !paused
   get('finish').hidden = !r.done
   get('pause').hidden = !started
-  get('hint').hidden = r.t > 3.45 || r.t < 0.8 || r.touches > 0
-  turbo.hidden = !get('hint').hidden && !r.boosting
+  get('hint').hidden = treino.ativo || r.t > 3.45 || r.t < 0.8 || r.touches > 0
+  turbo.hidden = treino.esperando || (!get('hint').hidden && !r.boosting)
   const filled = r.boosting ? Math.ceil(r.turboTime / turboRule.seconds * cells.length) : Math.round(r.charge * cells.length)
   const status = r.boosting ? 'ATIVO' : filled + '/' + turboRule.chain
   if (progress.textContent !== status) {
@@ -142,6 +155,7 @@ function select(i: number) {
   if (!r.waiting || paused) return
   selected = i
   options.forEach((o, j) => o.setAttribute('aria-pressed', String(i === j)))
+  acceptLabel.textContent = 'Confirmar escolha'
   btn('accept').disabled = false
   audio?.chime(i)
 }
@@ -166,8 +180,15 @@ btn('exitGame').onclick = () => {
   audio?.pause()
   parent.postMessage({type:'altitude:sair', muted}, location.origin)
 }
-btn('play').onclick = tutorial
-btn('again').onclick = btn('restart').onclick = start
+btn('play').onclick = btn('praticar').onclick = () => start(true)
+btn('again').onclick = () => start()
+btn('restart').onclick = () => start(treino.ativo)
+btn('skip').onclick = () => {
+  if (paused && treino.ativo) {
+    treino.dispensar()
+    pause()
+  }
+}
 btn('pause').onclick = btn('resume').onclick = pause
 const playing = () => started && !paused && !r.done && !r.flying
 canvas.onpointerdown = (e) => {
@@ -176,12 +197,16 @@ canvas.onpointerdown = (e) => {
   const onPad = Math.hypot(e.clientX - pad.x - pad.width / 2, e.clientY - pad.y - pad.height / 2) <= pad.width * 0.6
   anchor = onPad ? pad.x + pad.width / 2 : e.clientX
   travel = onPad ? pad.width * 0.43 : Math.min(88, canvas.clientWidth * 0.14)
+  downX = e.clientX
+  dragged = false
   touch = e.pointerId
+  if (embedded) audio?.resume()
   canvas.setPointerCapture(touch)
   move(e)
 }
 function move(e: PointerEvent) {
   if (touch !== e.pointerId || !playing()) return
+  if (Math.abs(e.clientX - downX) >= 5) dragged = true
   r.input = clamp((e.clientX - anchor) / travel, -1, 1)
   if (Math.abs(r.input) > 0.12) r.touches++
 }
@@ -190,14 +215,17 @@ canvas.onlostpointercapture =
   canvas.onpointerup =
   canvas.onpointercancel =
     (e) => {
-      if (e.pointerId === touch) release()
+      if (e.pointerId !== touch) return
+      if (e.type === 'pointerup') treino.soltar(dragged ? r.input : 0)
+      else treino.interromper()
+      release()
     }
 function direction() {
   r.input =
     Number(keys.has('KeyD') || keys.has('ArrowRight')) - Number(keys.has('KeyA') || keys.has('ArrowLeft'))
 }
 window.addEventListener('keydown', (e) => {
-  if (atelier || e.repeat || document.querySelector('#lesson, #shelf[open]')) return
+  if (atelier || e.repeat || document.querySelector('#shelf[open]')) return
   if (e.code === 'Escape' || e.code === 'KeyP') {
     pause()
     return
@@ -210,13 +238,13 @@ window.addEventListener('keydown', (e) => {
   ) {
     e.preventDefault()
     if (r.done) start()
-    else tutorial()
+    else start(true)
     return
   }
   if (paused) {
     if (e.key === 'Tab') {
       e.preventDefault()
-      const controls = (embedded ? ['resume', 'restart', 'exitGame'] : ['resume', 'restart']).map(btn)
+      const controls = Array.from(get('break').querySelectorAll<HTMLButtonElement>('button:not([hidden])'))
       const i = controls.indexOf(document.activeElement as HTMLButtonElement)
       controls[(i + (e.shiftKey ? -1 : 1) + controls.length) % controls.length].focus()
     }
@@ -232,15 +260,23 @@ window.addEventListener('keydown', (e) => {
   }
   if (!playing()) return
   if (['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD'].includes(e.code)) {
+    e.preventDefault()
+    if (embedded) audio?.resume()
     keys.add(e.code)
     direction()
     r.touches++
   }
 })
 window.addEventListener('keyup', (e) => {
-  if (keys.delete(e.code)) direction()
+  if (keys.delete(e.code)) {
+    if (!keys.size) treino.soltar(r.input)
+    direction()
+  }
 })
-window.addEventListener('blur', release)
+window.addEventListener('blur', () => {
+  treino.interromper()
+  release()
+})
 document.addEventListener('visibilitychange', () => {
   if (!atelier && document.hidden && !paused) pause()
 })
@@ -276,12 +312,19 @@ function advance(dt: number) {
   if (before < 30 && r.done) {
     release()
     audio?.end()
+    if (!classica) registrarConquista(r.pick, r.score, r.best)
     const item = choices[r.pick]
     get('skin').textContent = classica ? item.name : conjuntos[r.pick].nome
     get('trophy').style.setProperty('--index', String(r.pick))
     get('impact').textContent = item.message
     get('result').textContent = r.score + ' de 30 coroas  ·  Melhor série de ' + r.best
   }
+}
+function step(dt: number) {
+  r.edge = treino.inclinar(dt, r.input, r.edge)
+  const sinal = treino.passo(dt, r.s, r.input, dragged || keys.size === 1)
+  if (sinal >= 0) audio?.learn(sinal)
+  clock.advance(dt * treino.taxa, advance)
 }
 async function main() {
   if (atelier) return studio(canvas)
@@ -291,7 +334,11 @@ async function main() {
   const render = await world(canvas)
   const play = btn('play')
   play.disabled = false
-  if (embedded) tutorial()
+  if (embedded) {
+    start(true)
+    canvas.tabIndex = -1
+    canvas.focus({ preventScroll: true })
+  }
   play.innerHTML = 'Jogar <b>➜</b>'
   let last = performance.now()
   let lastDraw = -Infinity,
@@ -315,13 +362,13 @@ async function main() {
     last = now
     const active = started && !paused && !r.done && !frozen
     if (active) {
-      clock.advance(dt, advance)
-      if (!r.done) audio?.update(r)
+      wall.advance(dt, step)
+      if (!r.done) audio?.update(r, treino.taxa)
       sync()
     } else if (!started) r.age += dt
-    const idle = paused || r.done || document.hidden
-    if (dirty || active || (shelf.open && now - lastDraw >= 32) || (!idle && !frozen && now - lastDraw > 65)) {
-      render(r, active ? dt : 0)
+    const idle = paused || r.done || document.hidden || (treino.taxa === 0 && Math.abs(r.edge - r.input) < .002)
+    if (dirty || (active && !idle) || (shelf.open && now - lastDraw >= 32) || (!idle && !frozen && now - lastDraw > 65)) {
+      render(r, active ? dt * treino.taxa : 0)
       lastDraw = now
       dirty = false
     }
@@ -341,13 +388,16 @@ async function main() {
           boosting: r.boosting,
           x: r.offset,
           energy: r.energy,
+          etapa: treino.etapa,
+          taxa: treino.taxa,
         }),
         freeze: (v: boolean) => {
           frozen = v
           dirty = true
         },
         skip: (n: number) => {
-          for (let i = 0; i < Math.round(n * 120); i++) advance(1 / 120)
+          if (paused || !started) return
+          for (let i = 0; i < Math.round(n * 120); i++) step(1 / 120)
           sync()
           dirty = true
         },
