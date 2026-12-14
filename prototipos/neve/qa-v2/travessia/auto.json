@@ -1,0 +1,31 @@
+{
+  "gpu": "ANGLE (Intel, Intel(R) Graphics (0x00007D45) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "width": 390,
+  "height": 844,
+  "quality": "auto",
+  "chrome": "159.0.8154.59",
+  "gpuSamples": 2024,
+  "gpuMedianMs": 4.58776,
+  "frames": 6203,
+  "elapsedMs": 84373.7,
+  "fps": 74.41,
+  "p50": 13.3,
+  "p95": 13.5,
+  "p99": 13.6,
+  "buffer": [
+    643,
+    1392
+  ],
+  "pistas": 3,
+  "escolhas": [
+    "Desenhar as projeções",
+    "Listar os pedidos",
+    "Filmar a entrada",
+    "Estudar os cristais",
+    "Conferir os kits",
+    "Calcular os custos",
+    "Fotografar o céu",
+    "Ilustrar a festa"
+  ],
+  "resultado": "34 de 90 coroas  ·  Melhor série de 3"
+}
