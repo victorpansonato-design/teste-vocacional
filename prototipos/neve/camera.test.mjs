@@ -3,16 +3,19 @@ import assert from 'node:assert/strict'
 import { Run } from './run.ts'
 import { shot, giro, Follow } from './enquadramento.ts'
 
-test('o giro da prancha e a câmera são contínuos até o pouso nas três escolhas', () => {
+test('a câmera da pista e o giro do estúdio são contínuos nas três escolhas', () => {
   for (const aspect of [320 / 720, 390 / 844, 9 / 16]) {
     for (const pick of [0, 1, 2]) {
       for (const reduced of [true, false]) {
         const run = new Run(), cam = new Follow()
+        const poses = new Set()
         let last = 0, lastH, maxSpin = 0
         for (let i = 0; i <= 3602 && !run.done; i++) {
           run.input = Math.sin(i / 96)
           run.tick(1 / 120)
           const v = shot(run, aspect, reduced)
+          poses.add(v.sheet + v.frame)
+          if (reduced) assert.equal(v.roll, 0)
           const camera = cam.sample(run, v, reduced, 1/120)
           assert.ok(Object.values(camera).every(Number.isFinite))
           assert.ok(v.y - v.h / 2 > 0.01 && v.y + v.h / 2 < 0.91)
@@ -23,10 +26,18 @@ test('o giro da prancha e a câmera são contínuos até o pouso nas três escol
           if (lastH) assert.ok(Math.abs(lastH-v.h)<.01)
           lastH = v.h
           last = angle
-          if (run.waiting) run.choose(pick)
+          if (run.waiting) {
+            assert.equal(v.sheet, 'voo')
+            assert.equal(v.frame, 2)
+            run.choose(pick)
+          }
         }
         assert.ok(run.done && maxSpin > 3.9)
         assert.equal(run.pick, pick)
+        assert.deepEqual([...poses], [
+          'partida0', 'voo0', 'voo1', 'voo2', 'troca' + pick, 'retorno' + pick, 'troca' + (3 + pick),
+        ])
+        assert.equal(shot(run, aspect, reduced).frame, pick)
       }
     }
   }
@@ -45,6 +56,9 @@ test('inverter o joystick mantém a altura e o deslocamento lateral da câmera c
       continue
     }
     if (previous) {
+      assert.equal(v.sheet, previous.sheet)
+      assert.equal(v.frame, previous.frame)
+      assert.ok(Math.abs(v.roll - previous.roll) < 0.025)
       assert.ok(Math.abs(v.h - previous.h) < 0.003)
       assert.ok(Math.abs(v.pan - previous.pan) < 0.025)
     }

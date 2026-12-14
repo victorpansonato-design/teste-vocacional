@@ -54,7 +54,7 @@ export function hud() {
  <div id="finish" class="screen bottom" hidden>
    <div id="trophy" class="patch"></div>
    <div class="eyebrow">DESCIDA COMPLETA</div><h2 id="skin"></h2>
-   <p id="pieces"></p><p id="impact"></p><div id="result"></div>
+   <p id="impact"></p><div id="result"></div>
    <button id="again" class="cta">Descer de novo <b>↻</b></button>
  </div>
  <div id="break" class="screen" role="dialog" aria-modal="true" aria-labelledby="pause-title" hidden>

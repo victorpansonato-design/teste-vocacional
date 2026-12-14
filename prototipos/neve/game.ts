@@ -1,7 +1,6 @@
 import { studio } from './studio.ts'
 import { gateS } from './ambiente.ts'
 import { teach } from './guia.ts'
-import { kits } from './arsenal.ts'
 import { world } from './world.ts'
 import { PhysicsClock, Run, choices, clamp, landingTime, finish } from './run.ts'
 import { hud } from './hud.ts'
@@ -139,7 +138,7 @@ btn('accept').onclick = () => {
   if (paused || !r.choose(selected)) return
   rewardFX.from(options[selected].querySelector('img')!, selected)
   audio?.reward(selected)
-  announce(kits[selected].nome, 1.64)
+  announce(choices[selected].name, 1.64)
   release()
   sync()
 }
@@ -265,8 +264,7 @@ function advance(dt: number) {
     release()
     audio?.end()
     const item = choices[r.pick]
-    get('skin').textContent = kits[r.pick].nome
-    get('pieces').textContent = kits[r.pick].pecas
+    get('skin').textContent = item.name
     get('trophy').style.setProperty('--index', String(r.pick))
     get('impact').textContent = item.message
     get('result').textContent = r.score + ' de 30 coroas  ·  Melhor série de ' + r.best
@@ -339,7 +337,7 @@ async function main() {
 main().catch((err) => {
   console.error(err)
 
-  btn('play').textContent = 'Erro ao abrir 3D · Recarregar'
+  btn('play').textContent = 'Erro ao abrir · Recarregar'
   btn('play').disabled = false
   btn('play').onclick = () => location.reload()
 })

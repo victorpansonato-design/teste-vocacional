@@ -24,6 +24,5 @@
 .preview img:nth-child(2){border:3px solid #ffca08;transform:translateY(-5px) skewY(-5deg)}
 #lesson .cta{margin-top:2.5dvh;min-width:100%}
 #exitGame{position:absolute;top:max(2.2dvh,env(safe-area-inset-top));left:4%;padding:10px 15px;min-height:44px;font:italic 800 16px Barlow;background:#061a4eeb;border:2px solid white;border-radius:9px;z-index:3}
-#pieces{font-size:min(4.1cqw,2.2dvh);color:#ffdb52;margin-top:1dvh}
 #finish #trophy{width:min(10dvh,20cqw)}
 @media(max-height:570px){#finish #trophy{display:none}#lesson .cta{padding:0 8px}}
