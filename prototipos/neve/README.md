@@ -1,6 +1,6 @@
 # Altitude · Rota Radical
 
-Abra **Altitude.html** em um navegador com WebGL 2. O arquivo contém o jogo, o modelo articulado da Lia, as fontes, a arte e o áudio sintetizado. Não precisa de servidor, conta ou conexão de rede. Também é possível entrar pelo quadro **Rota Radical** do teste. Não coleta informações nem grava respostas no histórico.
+Abra **Altitude.html** em um navegador com WebGL 2. O arquivo contém o jogo, as ilustrações aprovadas da Lia, as fontes, a arte e o áudio sintetizado. Não precisa de servidor, conta ou conexão de rede. Também é possível entrar pelo quadro **Rota Radical** do teste. Não coleta informações nem grava respostas no histórico.
 
 - Para dirigir, arraste para os lados, use o joystick ou as setas. A e D também funcionam.
 - A faixa ao lado do retrato indica o avanço da descida. Não há comandos de manobra ou impulso nesta versão.
@@ -14,19 +14,20 @@ Esta é uma prova com a Lia e uma decisão ilustrativa. Falta avaliar acabamento
 
 Na capa, **Ver a pista** mostra a câmera inicial. **Jogar** abre a orbe do guia e um treino de direção, que pode ser pulado. Na versão integrada, o treino começa logo depois da escolha da Lia. O botão **Jogos** na pausa ou no fim retorna à seleção. Há um único layout vertical que ocupa o celular, com largura máxima de 9/16 da altura. Em telas largas o jogo fica centralizado.
 
-A Lia é um único modelo 3D articulado em Three.js. Os pés ficam presos à prancha, os joelhos acompanham o quadril e as tranças respondem à direção. O mesmo modelo aparece na descida, no salto e na chegada. As três respostas equipam peças tridimensionais ligadas à cabeça, ao tronco e à prancha. Para inspecionar o modelo, abra [o estúdio](Altitude.html?atelier) e arraste a personagem. Também funciona com as setas.
+A partida usa a Lia ilustrada aprovada, com as folhas originais de descida, manobra, troca e retorno. As curvas animam o mesmo desenho de forma contínua. As escolhas liberam Chama solar, Aurora rosa ou Pulso polar. O modelo 3D com acessórios fica restrito ao [estúdio experimental](Altitude.html?atelier). Para mudar a personagem da pista, compare as capturas de [descida](qa-v2/aprovada/inicio.png) e [salto](qa-v2/aprovada/pergunta.png) com a nova proposta e obtenha aprovação visual antes de substituir as artes.
 
 A pintura do vale é uma textura projetada sobre uma malha com profundidade variável. As cristas, os bosques e o fundo do vale ganham distâncias próprias. A pista, os chalés, as cercas e as gôndolas têm posições em 3D. Os pinheiros e as camadas do arco são recortes. A versão de estudo anterior em Lia.html permanece isolada e não representa a atleta atual.
 
-[Lia 3D, escolha de jogo e tutorial](qa-v2/pista3d/README.md) · [Decisão com fotos, pausa e partida com som](qa-v2/decisao/README.md) · [Capturas anteriores](previa) · [Artes e prompts](arte-mobile.md) · [Broches e estudos anteriores](arte-lia.md)
+[Partida com a Lia aprovada](qa-v2/aprovada/partida.mp4) · [Histórico do estudo 3D, escolha de jogo e tutorial](qa-v2/pista3d/README.md) · [Decisão com fotos, pausa e partida com som](qa-v2/decisao/README.md) · [Capturas anteriores](previa) · [Artes e prompts](arte-mobile.md) · [Broches e estudos anteriores](arte-lia.md)
 
 ## Desenvolvimento
 
-Use Node 24 e execute `npm ci` na raiz e depois nesta pasta. O tutorial importa a orbe React do aplicativo. O comando `npm run dev` abre o servidor local na porta 5191. Execute `node empacotar.mjs` após alterar os PNGs para atualizar os WebP. O comando `npm test` simula o controle e verifica o giro nas três escolhas. Use `npm run build` nesta pasta para verificar os tipos e gerar dist/index.html e Altitude.html. A aplicação principal usa esse HTML sob demanda. Depois de atualizá-lo, rode `npm run build` na raiz para empacotar a nova versão.
+Use Node 24 e execute `npm ci` na raiz e depois nesta pasta. O tutorial importa a orbe React do aplicativo. O comando `npm run dev` abre o servidor local na porta 5191. Execute `node empacotar.mjs` após alterar os PNGs para atualizar os WebP. O comando `npm test` simula o controle e verifica as poses, a câmera e as três escolhas. Use `npm run build` nesta pasta para verificar os tipos e gerar dist/index.html e Altitude.html. A aplicação principal usa esse HTML sob demanda. Depois de atualizá-lo, rode `npm run build` na raiz para empacotar a nova versão.
 
 - `run.ts` simula a descida e as escolhas em passos de 1/120 s.
 - `enquadramento.ts` define os ângulos, a pose e a altura da atleta na tela.
-- `piloto.ts`, `lia.ts`, `trancas.ts`, `rosto.ts` e `arsenal.ts` montam e animam o modelo. `studio.ts` permite inspecionar as poses e acessórios.
+- `piloto.ts` anima a Lia na pista com as ilustrações `partida`, `voo`, `troca` e `retorno`. A exportação verifica se as quatro estão no HTML.
+- `studio.ts`, `lia.ts`, `trancas.ts`, `rosto.ts` e `arsenal.ts` são o estudo 3D separado.
 - `world.ts`, `ambiente.ts`, `serra.ts`, `coroas.ts` e `paint.ts` desenham a câmera, o relevo, as partículas e os objetos.
 - `game.ts`, `guia.ts`, `hud.ts`, `style.css`, `magia.ts` e `sound.ts` controlam interação, interface, transformação e áudio.
 
