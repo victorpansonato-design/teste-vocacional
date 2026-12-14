@@ -1,31 +1,32 @@
 # Altitude · Rota Radical
 
-Abra **Altitude.html** em um navegador com WebGL 2. O arquivo contém o jogo, as ilustrações aprovadas da Lia, as fontes, a arte e o áudio sintetizado. Não precisa de servidor, conta ou conexão de rede. Também é possível entrar pelo quadro **Rota Radical** do teste. Não coleta informações nem grava respostas no histórico.
+Abra **Altitude.html** em um navegador com WebGL 2. O arquivo contém o jogo, as ilustrações aprovadas da Lia, as fontes, a arte e o áudio sintetizado. Não precisa de servidor, conta ou conexão de rede. Também é possível entrar pelo quadro **Rota Radical** do teste. A coleção salva neste navegador os conjuntos conquistados e os recordes por conjunto, sem identificação pessoal. Cada conjunto corresponde a uma atividade. Use **Minha coleção 3D → Apagar histórico** para limpar esses dados. Se o navegador bloquear o armazenamento, as conquistas duram apenas enquanto o jogo estiver aberto.
 
 - Para dirigir, arraste para os lados, use o joystick ou as setas. A e D também funcionam.
 - A faixa ao lado do retrato indica o avanço da descida. Não há comandos de manobra ou impulso nesta versão.
 - A rampa principal é automática. Você pode soltar o controle e esperar pela pergunta. Toque na foto de uma atividade. Você pode trocar a seleção antes de confirmar, sem limite de tempo.
 - Use P ou Esc para pausar. Ao final, “Descer de novo” começa do zero.
-- A descida dura cerca de 20 a 23 segundos, fora a espera no salto. Siga a linha de 30 coroas. A cada cinco coletas seguidas, o turbo acelera a prancha em até 12% por dois segundos na neve. A barra dourada mostra o tempo restante. O salto e a pausa conservam o impulso. Perder uma coroa reinicia a contagem para o próximo turbo.
+- A descida dura cerca de 20 a 23 segundos, fora o treino e a espera no salto. Siga a linha de 30 coroas. A cada cinco coletas seguidas, o turbo acelera a prancha em até 12% por dois segundos na neve. A barra dourada mostra o tempo restante. O salto e a pausa conservam o impulso. Perder uma coroa reinicia a contagem para o próximo turbo.
 
 Esta é uma prova com a Lia e uma decisão ilustrativa. Falta avaliar acabamento da personagem, fluidez e ergonomia em celulares reais. Não há diagnóstico vocacional nesta etapa.
 
 ## Versão vertical
 
-Na capa, **Ver a pista** mostra a câmera inicial. **Jogar** abre a orbe do guia e um treino de direção, que pode ser pulado. Na versão integrada, o treino começa logo depois da escolha da Lia. O botão **Jogos** na pausa ou no fim retorna à seleção. Há um único layout vertical que ocupa o celular, com largura máxima de 9/16 da altura. Em telas largas o jogo fica centralizado.
+Na capa, **Ver a pista** mostra a câmera inicial. **Jogar** começa a descida. Na versão integrada, a pista abre após a escolha da Lia. A orbe pede para arrastar à direita, soltar o controle e virar à esquerda depois da quinta coroa. A pista desacelera até esperar pelo gesto certo, sem prazo. Use **Pausa → Sair do treino** para seguir sem dicas e **Pausa → Refazer treino** para recomeçar com a orbe. Repetir uma descida completa começa sem o treino. O botão **Jogos** na pausa ou no fim retorna à seleção. Há um único layout vertical que ocupa o celular, com largura máxima de 9/16 da altura. Em telas largas o jogo fica centralizado.
 
-A partida mantém a Lia ilustrada aprovada na descida e na manobra. Depois da confirmação, a roupa e a prancha mudam e surge um parceiro 3D. Cada uma das três atividades libera um conjunto na partida. Na chegada, toque em **Ver peças em 3D** e arraste para girar o parceiro, a prancha ou o acessório. A galeria também funciona pelas setas. Escolha **Resultado** ou pressione Esc para voltar.
+A partida mantém a Lia ilustrada aprovada na descida e na manobra. Depois da confirmação, a roupa e a prancha mudam e surge um parceiro 3D. Cada uma das três atividades libera um conjunto na partida. Na chegada, toque em **Minha coleção 3D** e arraste para girar o parceiro, a prancha ou o acessório. A galeria também funciona pelas setas. Escolha **Resultado** ou pressione Esc para voltar.
 
 Para comparar, [a opção clássica](Altitude.html?classica) usa Chama solar, Aurora rosa e Pulso polar. O modelo 3D experimental de corpo inteiro continua restrito ao [estúdio](Altitude.html?atelier). Para mudar a personagem da pista, compare as capturas de [descida](qa-v2/aprovada/inicio.png) e [salto](qa-v2/aprovada/pergunta.png) com a nova proposta e obtenha aprovação visual antes de substituir as artes.
 
 A pintura do vale é uma textura projetada sobre uma malha com profundidade variável. As cristas, os bosques e o fundo do vale ganham distâncias próprias. A pista, os chalés, as cercas e as gôndolas têm posições em 3D. Os pinheiros e as camadas do arco são recortes. A versão de estudo anterior em Lia.html permanece isolada e não representa a atleta atual.
 
-[Conjuntos e galeria 3D](qa-v2/conjuntos/README.md) · [Artes e prompts dos conjuntos](arte/conjuntos.md) · [Partida com turbo](qa-v2/turbo/partida.mp4) · [Partida anterior com a Lia aprovada](qa-v2/aprovada/partida.mp4) · [Histórico do estudo 3D, escolha de jogo e tutorial](qa-v2/pista3d/README.md) · [Decisão com fotos, pausa e partida com som](qa-v2/decisao/README.md) · [Capturas anteriores](previa) · [Artes e prompts](arte-mobile.md) · [Broches e estudos anteriores](arte-lia.md)
+[Treino, coleção e medições atuais](qa-v2/treino/README.md) · [Conjuntos e galeria 3D](qa-v2/conjuntos/README.md) · [Artes e prompts dos conjuntos](arte/conjuntos.md) · [Partida com turbo](qa-v2/turbo/partida.mp4) · [Partida anterior com a Lia aprovada](qa-v2/aprovada/partida.mp4) · [Histórico do estudo 3D, escolha de jogo e tutorial](qa-v2/pista3d/README.md) · [Decisão com fotos, pausa e partida com som](qa-v2/decisao/README.md) · [Capturas anteriores](previa) · [Artes e prompts](arte-mobile.md) · [Broches e estudos anteriores](arte-lia.md)
 
 ## Desenvolvimento
 
 Use Node 24 e execute `npm ci` na raiz e depois nesta pasta. O tutorial importa a orbe React do aplicativo. O comando `npm run dev` abre o servidor local na porta 5191. Execute `node empacotar.mjs` após alterar os PNGs para atualizar os WebP. O comando `npm test` simula o controle e verifica as poses, a câmera e as três escolhas. Use `npm run build` nesta pasta para verificar os tipos e gerar dist/index.html e Altitude.html. A aplicação principal usa esse HTML sob demanda. Depois de atualizá-lo, rode `npm run build` na raiz para empacotar a nova versão.
 
+- `treino.ts` reconhece gestos em tempo real enquanto o relógio da descida desacelera. `colecao.ts` guarda apenas o maior placar e a maior série de cada conjunto.
 - `run.ts` simula a descida e as escolhas em passos de 1/120 s.
 - `enquadramento.ts` define os ângulos, a pose e a altura da atleta na tela.
 - `piloto.ts` anima a Lia na pista com as ilustrações `partida`, `voo`, `troca` e `retorno`. As variantes usam `circuito`, `atelie` e `orbita`. A exportação verifica se as sete folhas estão no HTML.

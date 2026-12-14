@@ -3,6 +3,26 @@ import assert from 'node:assert/strict'
 import { clamp, PhysicsClock, Run, gems } from './run.ts'
 import { Treino } from './treino.ts'
 
+test('arrasto rápido no sentido certo registra curva e soltura, inclusive após espera', () => {
+  const guia = new Treino(), dt = 1/120
+  const tick = (s=0) => guia.passo(dt, s, 0, false)
+  for (let i=0;i<120;i++) tick()
+  guia.soltar(-1)
+  assert.equal(tick(),-1)
+  guia.soltar(.9)
+  assert.ok(guia.inclinar(dt,0,0) > .5)
+  assert.equal(tick(),0)
+  assert.equal(tick(),1)
+  assert.equal(guia.etapa,'coroas')
+  for (let i=0;i<120;i++) tick(63)
+  guia.soltar(-.9)
+  assert.ok(guia.inclinar(dt,0,0) < -.5)
+  assert.equal(tick(63),2)
+  assert.equal(guia.etapa,'livre')
+  for (let i=0;i<120;i++) tick(64)
+  assert.equal(guia.taxa,1)
+})
+
 test('toque parado, ruído, sentido errado e cancelamento não contam como manobra', () => {
   const guia = new Treino()
   function usar(eixo, gesto, n = 120) {
