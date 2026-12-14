@@ -1,6 +1,6 @@
 import { smooth, lerp, sin, abs, clamp, Run, bank, curve, grade, halfRoad, PI } from './run.ts'
 
-export type Folha = 'curva' | 'pista' | 'voo' | 'troca' | 'retorno' | 'partida' | 'ciclo'
+export type Folha = 'voo' | 'troca' | 'retorno' | 'partida'
 
 // Shot coordinates are fractions of the mobile viewport. Align poses at the tail
 // when riding, and at the centre of mass during a spin.
@@ -14,59 +14,33 @@ export function shot(r: Run, aspect: number, reduced: boolean) {
   const after = smooth(t, 19.35, 19.67) * (1 - smooth(t, 19.67, 20.7))
   const final = smooth(t, 29.17, 30)
   const lean = r.steer * 0.86 - bank(r.s) * 1.55
-  const arc = abs(lean)
+  const pressure = smooth(abs(lean), 0.02, 0.87)
   let sheet: Folha = 'partida',
     frame = 0
   const tail = 0.708 + 0.083 * begin + 0.042 * edge + 0.038 * after
-  let size =
+  const size =
     0.208 +
     0.093 * begin +
     0.041 * edge +
     0.042 * after -
     0.012 * smooth(r.forward, 16, 21) -
-    0.015 * r.compression
+    0.009 * pressure - 0.009 * r.compression
   let spin = 0
-  let anchor = 0.5
-  if (t < 14) {
-    if (t >= 13.55) {
-      sheet = 'pista'
-      frame = 3
-      size *= 0.89
-    } else if (arc > 0.51 && lean > 0) {
-      sheet = 'pista'
-      frame = 1
-      anchor = 0.336
-      size *= 0.92
-    } else if (t >= 12.94 || (t > 4.6 && t < 5.32) || lean < -0.54) {
-      sheet = 'pista'
-      frame = 2
-      size *= 1.12
-    } else if (t > 3.9 && t < 12.79 && sin(t * 4.5) > 0.1) {
-      sheet = 'ciclo'
-      frame = sin(t * 4.5) > 0.73 ? 3 : 2
-    }
-  } else if (t < 16.48) {
+  // Keep one board and one set of bindings per outfit while carving.
+  // Direction changes continuously through the rig, never via a pose threshold.
+  if (t >= 14 && t < 16.48) {
     sheet = 'voo'
     frame = t < 14.93 ? 0 : t < 15.27 ? 1 : 2
     spin = (1 - smooth(t, 14, 15.7)) * 0.21 + sin(r.age * 2.4) * 0.035
-  } else if (t < 17.94) {
+  } else if (t >= 16.48 && t < 17.94) {
     sheet = 'troca'
     frame = r.pick
     spin = 0.09 * (1 - smooth(t, 16.48, 17.32))
-  } else if (t < 19.84) {
+  } else if (t >= 17.94 && t < 19.48) {
     sheet = 'retorno'
-    frame = r.pick + (t >= 19.38 ? 3 : 0)
-    spin = 0.18 * sin((t - 17.94) * 3.9)
-  } else if (arc > 0.43 || (t > 24.2 && t < 24.98)) {
-    sheet = 'curva'
     frame = r.pick
-    anchor = 0.428
-    size *= 0.96
-  } else if (t < 20.36 || (t > 26.55 && t < 27.38) || t >= 28.89) {
-    sheet = 'curva'
-    frame = 3 + r.pick
-    size *= 1.07
-  } else {
+    spin = 0.18 * sin((t - 17.94) * 3.9)
+  } else if (t >= 19.48) {
     sheet = 'troca'
     frame = 3 + r.pick
   }
@@ -74,18 +48,17 @@ export function shot(r: Run, aspect: number, reduced: boolean) {
     sheet = 'troca'
     frame = r.pick
     spin = -0.04
-    anchor = 0.5
   }
   const airHeight = lerp(0.304, 0.41, trick) + change * 0.052
   const h = Math.min(lerp(lerp(size, airHeight, fly), 0.395, final), aspect * (0.8 + 0.09 * change))
-  const floating = 0.353 - 0.058 * trick + 0.133 * change + (reduced ? 0 : 0.006 * sin(r.age * 2.4))
+  const floating = 0.353 - 0.115 * trick + 0.187 * change + (reduced ? 0 : 0.006 * sin(r.age * 2.4))
   const y = lerp(lerp(tail - h * 0.5, floating, fly), 0.264, final)
-  const roll = reduced ? 0 : lerp(lerp(-lean * 0.165 + bank(r.s) * 0.75, spin, fly), -0.04, final)
+  const roll = reduced ? 0 : lerp(lerp(-lean * 0.225 + bank(r.s) * 0.75, spin, fly), -0.04, final)
   return {
     tail,
     sheet,
     frame,
-    anchor,
+    pressure,
     h,
     y,
     roll,
@@ -155,7 +128,7 @@ export class Follow {
       0.062 * final
     const kick = reduced ? 0 : -rig.kick * r.impulse
     const roll = reduced ? 0 : rig.roll * r.steer - 0.16 * bank(s) + 0.036 * fly - 0.063 * change
-    const fov = rig.fov + 4 * speed - 2.5 * begin - 4 * edge + 2 * fly - 7 * trick - 5 * change + 2 * after
+    const fov = rig.fov + 5 * speed + (reduced ? 0 : 4 * launch) - 2.5 * begin - 4 * edge + 2 * fly - 7 * trick - 5 * change + 2 * after
     const tail = lerp(v.tail, v.y + v.h * 0.5, Math.max(fly, final))
     const angle = aim + Math.atan((tail * 2 - 1) * Math.tan((fov * PI) / 360))
     const rise = Math.hypot(r.x - x, s - behind) * Math.tan(angle)

@@ -52,12 +52,12 @@ export const ice = (s: number) => smooth(s, 88, 101) * (1 - smooth(s, 111, 123))
 export const loose = (s: number, x: number) => smooth(abs(x) / halfRoad(s), 0.52, 0.91)
 
 export const handling = {
-  start: 14.1,
+  start: 15.9,
   gravity: 9.81,
-  drag: 0.009,
-  drive: 1.51,
+  drag: 0.008,
+  drive: 2.14,
   edgeBrake: 1.55,
-  limit: 21.7,
+  limit: 24,
   grip: 6.5,
 }
 const span = land - lift
@@ -100,7 +100,9 @@ export const choices = [
 ]
 export const gems = Array.from({ length: 30 }, (_, i) => {
   const s = i < 16 ? 9 + 13 * i : land + 6 + (i - 16) * 11.7
-  return { s, x: 3.6 * sin(s * 0.047 + 0.1), got: false }
+  // The collection line eases back into the corridor where steering is assisted.
+  const free = (1 - smooth(s, 186, 217) + smooth(s, land, land + 20)) * (1 - smooth(s, 413, 444))
+  return { s, x: 3.6 * sin(s * 0.047 + 0.1) * free, got: false }
 })
 // Feed the same fixed steps to gameplay, QA and high-refresh displays.
 export class PhysicsClock {
@@ -128,6 +130,7 @@ export class Run {
   velocity = 0
   input = 0
   steer = 0
+  braidLean = 0
   score = 0
   pick = -1
   hop = 0
@@ -176,6 +179,9 @@ export class Run {
   get y() {
     return this.flying ? flightY(this.air) : surface(this.s, this.offset) + this.jump * 1.18
   }
+  get assist() {
+    return smooth(this.s, 187, 217) * (1 - smooth(this.s, land, land + 15)) + smooth(this.s, 413, 447)
+  }
   get focus() {
     return smooth(this.t, 14.35, 15.96) * (1 - smooth(this.t, 17.38, 19.33))
   }
@@ -213,7 +219,7 @@ export class Run {
     // t is a cue clock linked to distance on snow and real time during the trick.
     const icy = ice(old),
       soft = loose(old, this.offset)
-    const assist = smooth(old, 187, 217) * (1 - smooth(old, land, land + 15)) + smooth(old, 413, 447)
+    const assist = this.assist
     const steer = clamp(this.input, -1, 1) * (1 - assist)
     const bend = -bank(old)
     const opposing = max(0, (-steer * this.velocity) / 7)
@@ -230,12 +236,16 @@ export class Run {
         gravity + handling.drive + (old >= land ? 0.34 : 0) - friction - handling.drag * this.forward ** 2
       this.forward = clamp(
         this.forward + acc * dt,
-        lerp(handling.start, 15.45, smooth(old, 0, 52)),
+        lerp(handling.start, 17.35, smooth(old, 0, 52)),
         handling.limit,
       )
     }
-    const rate =
-      prev < 14 ? this.forward / 17 : prev < landingTime ? 1 : (this.forward * 9.5) / (finish - land)
+    // Fast takeoff, ease into the decision. The held frame still has no time limit.
+    const flightRate = prev < peakTime
+      ? lerp(1.95, 1.18, smooth(prev, 14.8, peakTime))
+      : lerp(1.27, 1.74, smooth(prev, 17.3, 18.6))
+    const rate = prev < 14 ? this.forward / 17 :
+      prev < landingTime ? flightRate : (this.forward * 9.5) / (finish - land)
     const gate = prev < 14 ? 14 : prev < landingTime ? (this.pick < 0 ? peakTime : landingTime) : 30
     const next = prev + dt * rate * (1 + this.boost * 0.28)
     this.t = next >= gate - 1e-9 ? gate : next
@@ -272,6 +282,7 @@ export class Run {
       clamp(this.velocity * 0.084 + this.edge * 0.39, -1, 1),
       1 - Math.exp(-dt * 10),
     )
+    this.braidLean = lerp(this.braidLean, this.steer, 1 - Math.exp(-dt * 5.8))
     for (const c of this.coins) {
       if (c.got || old > c.s + 1 || s < c.s - 0.9) continue
       if (abs(c.x - this.offset) < 1.34) {

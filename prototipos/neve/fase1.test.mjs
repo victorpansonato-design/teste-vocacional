@@ -115,3 +115,27 @@ test('malha, colisão e tangente da rampa concordam no percurso', () => {
   assert.ok(Math.abs(surface(lift - 14, 0) - road(lift - 14, 0)) < 1e-6)
   geo.dispose()
 })
+
+test('a linha de 30 coroas é alcançável usando só a direção e uma confirmação', () => {
+  for (const fps of [30, 60, 120]) {
+    const r = new Run(), clock = new PhysicsClock()
+    let launch, wait, landing
+    for (let frame = 0; !r.done && frame < fps * 35; frame++) {
+      if (r.waiting) {
+        wait = r.age
+        r.choose(1)
+      }
+      const next = r.coins.find(c => !c.got && c.s + 1 > r.s)
+      r.input = next ? Math.max(-1, Math.min(1, (next.x - r.offset) * 1.2 - r.velocity * 0.16)) : 0
+      clock.advance(1 / fps, dt => {
+        r.tick(dt)
+        if (r.flying && !launch) launch = r.age
+        if (r.impulse === 1) landing = r.age
+      })
+    }
+    assert.ok(r.done)
+    assert.equal(r.best, 30)
+    assert.equal(r.score, 30)
+    assert.ok(wait - launch < 1.3 && landing - wait < 2.6)
+  }
+})

@@ -2,9 +2,6 @@ import * as T from 'three'
 import { type Folha, type shot } from './enquadramento.ts'
 import { Run, sin, smooth, clamp, gradients, surface } from './run.ts'
 import partida from './texturas/partida.webp'
-import ciclo from './texturas/ciclo.webp'
-import curva from './texturas/curva.webp'
-import pista from './texturas/pista.webp'
 import voo from './texturas/voo.webp'
 import troca from './texturas/troca.webp'
 import retorno from './texturas/retorno.webp'
@@ -12,17 +9,7 @@ import retorno from './texturas/retorno.webp'
 // Pixel bounds of the usable cels. Never sample neighbouring or rejected drawings.
 type Rect = [number, number, number, number]
 const frames: Record<Folha, (Rect | null)[]> = {
-  curva: [
-    [35, 2, 478, 502],
-    [542, 2, 984, 502],
-    [1050, 2, 1493, 502],
-    [35, 505, 487, 1022],
-    [548, 505, 1000, 1022],
-    [1063, 505, 1514, 1022],
-  ],
   partida: [[0, 0, 589, 860]],
-  ciclo: [null, null, [1046, 18, 1409, 466], [125, 525, 459, 981]],
-  pista: [null, [689, 65, 1236, 602], [59, 610, 606, 1254], [684, 749, 1215, 1254]],
   voo: [
     [138, 1, 660, 507],
     [870, 2, 1418, 498],
@@ -49,7 +36,7 @@ const frames: Record<Folha, (Rect | null)[]> = {
 type Shot = ReturnType<typeof shot>
 
 export async function rider(scene: T.Scene, loader: T.TextureLoader) {
-  const atlas = { curva, partida, ciclo, pista, voo, troca, retorno }
+  const atlas = { partida, voo, troca, retorno }
   const sheets = {} as Record<Folha, T.Texture>
   await Promise.all(
     (Object.keys(atlas) as Folha[]).map(async (key) => {
@@ -112,7 +99,7 @@ export async function rider(scene: T.Scene, loader: T.TextureLoader) {
   let previous = '',
     aspect = 1
   return (r: Run, cam: T.PerspectiveCamera, view: Shot, reduced: boolean) => {
-    const { sheet, frame, roll, anchor, h } = view
+    const { sheet, frame, roll, pressure, h } = view
     if (previous !== sheet + frame) {
       previous = sheet + frame
       const [l, t, bottomX, bottomY] = frames[sheet][frame]!
@@ -139,27 +126,30 @@ export async function rider(scene: T.Scene, loader: T.TextureLoader) {
       pos.needsUpdate = joints.needsUpdate = weights.needsUpdate = true
     }
     const bank = reduced ? 0 : view.lean
-    const flex = reduced ? 0 : (1 - view.fly) * (1 - view.final)
+    const flex = reduced || r.flying ? 0 : 1 - view.final
     const pulse = sin(r.age * 6.4)
-    hip.rotation.set(flex * (pulse * 0.076 - 0.22 * r.compression), flex * bank * 0.12, -flex * bank * 0.1)
+    const impact = smooth(r.impulse, 0, 0.76) * (1 - smooth(r.impulse, 0.76, 1))
+    const tuck = flex * (0.07 * pressure + 0.115 * (r.compression - r.impulse) + 0.135 * impact)
+    hip.position.y = -0.14 - tuck + flex * pulse * 0.006
+    hip.rotation.set(flex * pulse * 0.054 - 1.45 * tuck, flex * bank * 0.23, -flex * bank * 0.19)
     wind.rotation.set(
       flex * sin(r.age * 9) * 0.18,
       flex * 0.23 * sin(r.age * 7.7),
-      flex * (0.056 * sin(r.age * 12.5) + 0.038 * sin(r.age * 8) - bank * 0.12),
+      flex * (0.056 * sin(r.age * 12.5) + 0.038 * sin(r.age * 8) - r.braidLean * 0.24),
     )
-    shoulder.rotation.set(-flex * pulse * 0.13, flex * 0.18 * bank, flex * (pulse * 0.096 - 0.21 * bank))
+    shoulder.rotation.set(-flex * pulse * 0.13, flex * 0.18 * bank, flex * (pulse * 0.096 - 0.32 * bank))
     const centre = base.set(r.x, r.y, -r.s).applyMatrix4(cam.matrixWorldInverse)
     const span = (-2 * centre.z) / cam.projectionMatrix.elements[5]
     // Camera space position relative to the physical board contact point.
     const spanH = h * span
-    centre.x += spanH * ((0.5 - anchor) * aspect - Math.sin(roll) * 0.44 * (1 - view.fly) * (1 - view.final))
+    centre.x -= spanH * Math.sin(roll) * 0.44 * (1 - view.fly) * (1 - view.final)
     centre.y += spanH * 0.5
     figure.visible = r.t > 0 || document.body.classList.contains('inspect')
     figure.position.copy(centre).applyMatrix4(cam.matrixWorld)
     figure.quaternion.copy(cam.quaternion)
     figure.rotateZ(roll)
     figure.rotateY(-bank * 0.19 + (reduced ? 0 : sin(r.age * 3.8) * 0.037))
-    figure.rotateX(reduced ? 0 : 0.042 * sin(r.age * 5.4) - r.impulse * 0.16)
+    figure.rotateX(reduced ? 0 : 0.042 * sin(r.age * 5.4) - impact * 0.12)
     figure.scale.setScalar(spanH)
     const flash = 1 - smooth(Math.abs(r.t - 16.48), 0, 0.14)
     ink.color.setScalar(reduced ? 1 : 1 + flash * 6)
