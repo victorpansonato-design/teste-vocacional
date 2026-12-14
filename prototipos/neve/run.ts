@@ -63,6 +63,10 @@ export function gradients(s: number, x: number, chapter = 0) {
   return { dx, ds: ds + lip - dx * (curve(s + 0.05, chapter) - curve(s - 0.05, chapter)) * 10 }
 }
 export const ice = (s: number) => smooth(s, 88, 101) * (1 - smooth(s, 111, 123))
+export function iceAt(s: number, chapter: number) {
+  if (!chapter) return ice(s)
+  return chapter === 1 ? smooth(s, 115, 130) * (1 - smooth(s, 146, 165)) : 0
+}
 export const loose = (s: number, x: number) => smooth(abs(x) / halfRoad(s), 0.52, 0.91)
 
 export const handling = {
@@ -268,9 +272,7 @@ export class Run {
     const old = this.s,
       prev = this.t
     // t is a cue clock linked to distance on snow and real time during the trick.
-    const icy = this.chapter === 0 ? ice(old) : this.chapter === 1
-      ? smooth(old, 115, 130) * (1 - smooth(old, 146, 165))
-      : 0,
+    const icy = iceAt(old, this.chapter),
       soft = loose(old, this.offset)
     const assist = this.assist
     const steer = clamp(this.input, -1, 1) * (1 - assist)

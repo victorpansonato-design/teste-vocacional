@@ -5,8 +5,12 @@ import { criarGuia } from './guia.ts'
 import { Treino } from './treino.ts'
 import { registrarConquista } from './colecao.ts'
 import { world } from './world.ts'
-import { PhysicsClock, Run, choices, clamp, landingTime, finish, turboRule } from './run.ts'
-import { hud } from './hud.ts'
+import { PhysicsClock, choices, clamp, landingTime, finish, turboRule } from './run.ts'
+import { hud, foto } from './hud.ts'
+import { Travessia } from './travessia.ts'
+import { decisoes, lerInteresses } from './interesses.ts'
+import { abrirResultado } from './resultado.ts'
+import './travessia.css'
 import { synth } from './sound.ts'
 import './style.css'
 
@@ -32,7 +36,9 @@ let treino = new Treino()
 let dragged = false
 let downX = 0
 const acceptLabel = get('accept').querySelector('span')!
-let r = new Run(),
+let viagem = new Travessia()
+let intervalo = 0
+let r = viagem.atual,
   paused = false,
   started = false,
   muted = frameHost?.dataset.mudo === 'true',
@@ -76,7 +82,11 @@ function start(praticar = false) {
     }
   audio?.resume()
   audio?.mute(muted)
-  r = new Run()
+  viagem = new Travessia()
+  r = viagem.atual
+  intervalo = 0
+  get('stage').textContent = '1/3'
+  get('portrait').dataset.pista = '0'
   clock.carry = 0
   started = true
   paused = false
@@ -100,6 +110,7 @@ function pause() {
     if (embedded) get('break').append(get('exitGame'))
     get('break').hidden = false
     const progress = Math.floor(100 * r.s / finish) + '%'
+    get('trecho').textContent = 'Pista ' + (r.chapter + 1)
     get('progress').textContent = progress
     get('haul').textContent = String(r.score)
     get('break').style.setProperty('--progress', progress)
@@ -113,15 +124,18 @@ function pause() {
 function sync() {
   rewardFX.draw(r)
   const waiting = r.waiting
+  const mapa = get('mapa')
+  mapa.hidden = !intervalo
+  if (intervalo) mapa.style.setProperty('--restante', String(intervalo / 2.35))
   get('call').classList.toggle('reward', r.flying)
   get('pad').classList.toggle('assisted', r.assist > 0.5)
   get('hudbar').hidden = r.done || paused
-  get('hudbar').classList.toggle('lobby', !started || waiting)
+  get('hudbar').classList.toggle('lobby', !started || waiting || !!intervalo)
   get('portrait').style.setProperty('--skin', r.change > 0.47 ? choices[r.pick].color : '#ffca0a')
   get('start').hidden = started
   if (!paused && embedded && get('exitGame').parentElement !== get('hud')) get('hud').append(get('exitGame'))
   get('exitGame').hidden = !embedded || (started && !paused && !r.done)
-  get('ride').hidden = !started || waiting || r.done || r.flying || paused
+  get('ride').hidden = intervalo > 0 || !started || waiting || r.done || r.flying || paused
   guia(treino, r.s, r.boosting, !get('ride').hidden)
   get('skip').hidden = !treino.ativo
   get('praticar').hidden = treino.ativo
@@ -129,7 +143,7 @@ function sync() {
   get('break').hidden = !paused
   get('finish').hidden = !r.done
   get('pause').hidden = !started
-  get('hint').hidden = treino.ativo || r.t > 3.45 || r.t < 0.8 || r.touches > 0
+  get('hint').hidden = r.chapter > 0 || treino.ativo || r.t > 3.45 || r.t < 0.8 || r.touches > 0
   turbo.hidden = treino.esperando || (!get('hint').hidden && !r.boosting)
   const filled = r.boosting ? Math.ceil(r.turboTime / turboRule.seconds * cells.length) : Math.round(r.charge * cells.length)
   const status = r.boosting ? 'ATIVO' : filled + '/' + turboRule.chain
@@ -138,7 +152,8 @@ function sync() {
     turbo.classList.toggle('active', r.boosting)
   }
   cells.forEach((cell, i) => cell.classList.toggle('lit', i < filled))
-  const label = started && !waiting && !r.done && !paused && r.age < until && (!r.flying || r.t > 16.46) ? message : ''
+  const label = started && !intervalo && !waiting && !r.done && !paused && (!r.flying || r.t > 16.46)
+    ? r.aviso || (r.age < until ? message : '') : ''
   if (get('call').textContent !== label) get('call').textContent = label
   if (r.score !== lastScore) {
     lastScore = r.score
@@ -151,6 +166,24 @@ function sync() {
 
   bars.forEach((b, i) => b.classList.toggle('empty', i + 1 > Math.min(4, Math.floor(r.t / 7.5) + 1)))
 }
+function mostrarPergunta() {
+  selected = -1
+  release()
+  until = 0
+  const d = decisoes[r.indice]
+  get('mission').textContent = (r.indice + 1) + '/8  ·  ' + d.titulo
+  get('invite').textContent = d.pergunta
+  get('question').classList.toggle('no-chao', !r.flying)
+  options.forEach((o, i) => {
+    o.setAttribute('aria-pressed', 'false')
+    o.querySelector('img')!.src = foto(d.opcoes[i].foto)
+    o.querySelector('.caption')!.textContent = d.opcoes[i].texto
+  })
+  acceptLabel.textContent = 'Escolha uma foto'
+  btn('accept').disabled = true
+  get('question').hidden = false
+  get('invite').focus({ preventScroll: true })
+}
 function select(i: number) {
   if (!r.waiting || paused) return
   selected = i
@@ -161,10 +194,17 @@ function select(i: number) {
 }
 options.forEach((o, i) => (o.onclick = () => select(i)))
 btn('accept').onclick = () => {
+  const indice = r.indice
   if (paused || !r.choose(selected)) return
-  rewardFX.from(options[selected].querySelector('img')!, selected)
-  audio?.reward(selected)
-  announce(classica ? choices[selected].name : conjuntos[selected].nome, 1.54)
+  if (r.flying) {
+    rewardFX.from(options[selected].querySelector('img')!, selected)
+    audio?.reward(selected)
+    announce(classica ? choices[selected].name : conjuntos[selected].nome, 1.54)
+  } else {
+    audio?.learn(selected as 0 | 1 | 2)
+    announce(decisoes[indice].opcoes[selected].texto + '  ✓', 1.25)
+  }
+  btn('accept').blur()
   release()
   sync()
 }
@@ -181,6 +221,7 @@ btn('exitGame').onclick = () => {
   parent.postMessage({type:'altitude:sair', muted}, location.origin)
 }
 btn('play').onclick = btn('praticar').onclick = () => start(true)
+btn('perfil').onclick = () => { if (viagem.fim) abrirResultado(viagem.respostas) }
 btn('again').onclick = () => start()
 btn('restart').onclick = () => start(treino.ativo)
 btn('skip').onclick = () => {
@@ -190,7 +231,7 @@ btn('skip').onclick = () => {
   }
 }
 btn('pause').onclick = btn('resume').onclick = pause
-const playing = () => started && !paused && !r.done && !r.flying
+const playing = () => started && !paused && !intervalo && !r.done && !r.flying && !r.waiting
 canvas.onpointerdown = (e) => {
   if (!playing() || touch !== -1) return
   const pad = get('pad').getBoundingClientRect()
@@ -225,7 +266,7 @@ function direction() {
     Number(keys.has('KeyD') || keys.has('ArrowRight')) - Number(keys.has('KeyA') || keys.has('ArrowLeft'))
 }
 window.addEventListener('keydown', (e) => {
-  if (atelier || e.repeat || document.querySelector('#shelf[open]')) return
+  if (atelier || e.repeat || document.querySelector('dialog[open]')) return
   if (e.code === 'Escape' || e.code === 'KeyP') {
     pause()
     return
@@ -284,16 +325,50 @@ canvas.addEventListener('webglcontextlost', (e) => {
   e.preventDefault()
   if (!paused) pause()
 })
+function chegada() {
+  release()
+  if (!classica) registrarConquista(r.pick, r.score, r.best)
+  if (viagem.proximo()) {
+    const anterior = r
+    r = viagem.atual
+    treino.dispensar()
+    intervalo = 2.35
+    get('stage').textContent = (r.chapter + 1) + '/3'
+    get('portrait').dataset.pista = String(r.chapter)
+    get('etapa').textContent = 'PISTA 0' + (r.chapter + 1) + ' / 03'
+    get('destino').textContent = r.pista.nome
+    get('parcial').textContent = anterior.score + '/30 coroas  ·  ' + r.indice + '/8 escolhas'
+    audio?.passage(r.chapter)
+    until = flash = 0
+    return
+  }
+  audio?.end()
+  audio?.celebrate()
+  const perfil = lerInteresses(viagem.respostas)!
+  get('skin').textContent = 'Travessia completa!'
+  get('trophy').style.setProperty('--index', String(r.pick))
+  get('impact').textContent = perfil.destaques.length === 1
+    ? 'Você escolheu mais atividades de ' + perfil.destaques[0].nome.toLowerCase() + '.'
+    : 'Seus interesses se cruzam em ' + perfil.destaques.length + ' caminhos.'
+  get('result').textContent = viagem.coroas + ' de 90 coroas  ·  Melhor série de ' + viagem.melhor
+}
 function advance(dt: number) {
+  if (intervalo) return
+  const eventos = r.eventos.length, esperando = r.waiting
   const before = r.t, previousS = r.s, wasBoosting = r.boosting,
     score = r.score
   r.tick(dt)
+  if (eventos !== r.eventos.length) {
+    const ev = r.eventos[eventos]
+    audio?.obstacle(!ev.acertou)
+    announce(ev.acertou ? (r.boost ? 'Impulso!' : 'Passou limpo!') : 'Siga as coroas', .75)
+  }
   if (!wasBoosting && r.boosting) audio?.turbo()
   if (r.score > score) {
     audio?.coin(r.streak)
     flash = r.age + 0.14
   }
-  if (previousS < gateS && r.s >= gateS) {
+  if (!r.chapter && previousS < gateS && r.s >= gateS) {
     audio?.chime(4)
     if (!muted && !matchMedia('(prefers-reduced-motion:reduce)').matches) navigator.vibrate?.(12)
   }
@@ -301,26 +376,18 @@ function advance(dt: number) {
     release()
     audio?.launch()
   }
-  if (before < 16 && r.waiting) {
-    release()
-    until = 0
-  }
+  if (!esperando && r.waiting) mostrarPergunta()
   if (before < landingTime && r.t >= landingTime) {
     audio?.hit(true)
     announce('Pouso perfeito!', 1)
   }
-  if (before < 30 && r.done) {
-    release()
-    audio?.end()
-    if (!classica) registrarConquista(r.pick, r.score, r.best)
-    const item = choices[r.pick]
-    get('skin').textContent = classica ? item.name : conjuntos[r.pick].nome
-    get('trophy').style.setProperty('--index', String(r.pick))
-    get('impact').textContent = item.message
-    get('result').textContent = r.score + ' de 30 coroas  ·  Melhor série de ' + r.best
-  }
+  if (before < 30 && r.done) chegada()
 }
 function step(dt: number) {
+  if (intervalo) {
+    intervalo = Math.max(0, intervalo - dt)
+    return
+  }
   r.edge = treino.inclinar(dt, r.input, r.edge)
   const sinal = treino.passo(dt, r.s, r.input, dragged || keys.size === 1)
   if (sinal >= 0) audio?.learn(sinal)
@@ -363,7 +430,7 @@ async function main() {
     const active = started && !paused && !r.done && !frozen
     if (active) {
       wall.advance(dt, step)
-      if (!r.done) audio?.update(r, treino.taxa)
+      if (!r.done) audio?.update(r, intervalo ? 0 : treino.taxa * r.ritmo)
       sync()
     } else if (!started) r.age += dt
     const idle = paused || r.done || document.hidden || (treino.taxa === 0 && Math.abs(r.edge - r.input) < .002)
@@ -379,6 +446,8 @@ async function main() {
       neve: {
         state: () => ({
           t: r.t,
+          pista: r.chapter, intervalo, pergunta: r.waiting ? r.indice : -1,
+          respostas: viagem.respostas, total: viagem.coroas,
           s: r.s,
           pick: r.pick,
           paused,

@@ -1,0 +1,149 @@
+import * as T from 'three'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { desafios, centro, bonus, type Desafio } from './travessia.ts'
+import { PI, sin, cos, smooth, surface, gradients, type Run } from './run.ts'
+
+const navy = 0x172456, coral = 0xff4429, gold = 0xffc122, mint = 0x36ffe7, white = 0xfffaff
+
+// Bake highlights into the faces. A sign, wheel, aerial and flashing lights
+// share a single mesh. The only moving parts are the complete props.
+function modelo(d: Desafio) {
+  const parts: T.BufferGeometry[] = []
+  function add(g: T.BufferGeometry, cor: number, x:number,y:number,z:number,rz=0,rx=0) {
+    const p = g.index ? g.toNonIndexed() : g
+    p.rotateZ(rz).rotateX(rx).translate(x,y,z)
+    p.deleteAttribute('uv')
+    const n = p.getAttribute('normal'), c = new T.Color(cor)
+    const color = new Float32Array(n.count*3)
+    for(let i=0;i<n.count;i++){
+      const f = .61 + .49 * Math.max(0, -.52*n.getX(i) + .62*n.getY(i) + .57*n.getZ(i))
+      color.set([c.r*f,c.g*f,c.b*f],3*i)
+    }
+    p.setAttribute('color',new T.BufferAttribute(color,3))
+    parts.push(p)
+  }
+  const bar = (c:number,x:number,y:number,z:number,w:number,h:number,depth:number,roll=0) =>
+    add(new T.BoxGeometry(w,h,depth),c,x,y,z,roll)
+  const ball = (c:number,x:number,y:number,z:number,r:number) =>
+    add(new T.IcosahedronGeometry(r,1),c,x,y,z)
+  const hoop = (c:number,r:number,tube:number,z:number) =>
+    add(new T.TorusGeometry(r,tube,6,36),c,0,1.52,z)
+  if (bonus(d)) {
+    const tone = d.tipo === 'arco' ? mint : d.tipo === 'cometa' ? 0xff78df : gold
+    hoop(navy,2.03,.23,0)
+    hoop(tone,2.02,.13,.19)
+    hoop(white,1.86,.035,.2)
+    for(let i=0;i<9;i++) {
+      const a = i * PI / 8
+      if (d.tipo === 'arco') add(new T.OctahedronGeometry(.27),white,2.11*cos(a),1.52+2.11*sin(a),.2,a)
+      else ball(i%2 ? white : tone,2.1*cos(a),1.52+2.1*sin(a),.26,.14)
+    }
+    if (d.tipo==='cometa') {
+      ball(gold,0,3.72,0,.49)
+      for (let j=0;j<3;j++) bar(tone,.62+j*.28,3.92+j*.11,-.12,1.9,.1,.13,.32-j*.14)
+    } else if(d.tipo==='estrela'){
+      for(let j=0;j<5;j++){
+        const a=j*PI*.4
+        add(new T.ConeGeometry(.37,.93,4),gold,-.49*sin(a),3.65+.49*cos(a),.32,a)
+      }
+      ball(white,0,3.65,.45,.28)
+    }
+  } else if(d.tipo==='cavalete'){
+    for(const side of [-1,1]){
+      bar(navy,side, .61,0,.2,1.28,.24)
+      bar(gold,side, .13,0,.6,.26,.74)
+      ball(coral,side,1.5,0,.2)
+    }
+    bar(navy,0,1,0,2.85,.85,.21)
+    bar(coral,0,1,.12,2.69,.69,.12)
+    for (let i=-1;i<=1;i++) for(const side of [-1,1])
+      bar(white,i*.78,1+side*.13,.23,.44,.14,.1,-side*.72)
+  } else if(d.tipo==='trenó'){
+    for(const side of [-1,1]){
+      bar(navy,side*.6,.18,0,.19,.22,1.9)
+      bar(gold,side*.6,.33,0,.16,.35,1.22)
+    }
+    bar(coral,0,.56,0,1.66,.22,1.53)
+    bar(0xc81754,0,.85,.48,1.55,.52,.19)
+    for(let i=-1;i<=1;i++){
+      const h=i? .73:1.14
+      bar(i===0?coral:i<0?gold:0x5166dd,i*.53,.65+h/2,-.18,.49,h,.66)
+      bar(white,i*.53,.65+h/2,-.18,.11,h+.04,.68)
+      ball(gold,i*.53,h+.75,-.2,.14)
+    }
+  } else if(d.tipo==='quartzo'){
+    for(let i=-1;i<=1;i++){
+      const h=i ? 1.64:2.52
+      add(new T.OctahedronGeometry(1).scale(.77,h,.86),i===0?0xff3477:0x9533be,.74*i,.24,0,-.46*i)
+      add(new T.OctahedronGeometry(1).scale(.085,.51,.09),white,.88*i,h*.48,.52,-.46*i)
+    }
+  } else if(d.tipo==='fenda'){
+    for(let j=-1;j<=1;j++){
+      add(new T.OctahedronGeometry(1).scale(.74,.17,1.8),navy,.78*j,.03,0,j*.05)
+      for(let i=-1;i<=1;i+=2) add(new T.ConeGeometry(.37,.9+j*.21,5),i===1?0xff4942:mint,.88*j,.34,i*.79,-.2*j)
+    }
+  } else if(d.tipo==='bola'){
+    ball(0xb4d0ff,0,0,0,1.28)
+    for (let j=0;j<9;j++) ball(j%2?white:0x82bcf0,1.04*sin(j*2.4),1.04*cos(j*2.4),.32*sin(j*1.7),.36)
+    for(const side of [-1,1]) add(new T.TorusGeometry(1.17,.1,4,20),coral,.49*side,0,0,0,PI/2)
+  } else if(d.tipo==='meteoro'){
+    add(new T.DodecahedronGeometry(1.13),0x773364,0,0,0,.52)
+    for(let j=0;j<7;j++) ball(j%2?coral:gold,.82*sin(j*2.4),.82*cos(j*2.4),.59,.21)
+    for(const side of [-1,1]) add(new T.ConeGeometry(.39,1.36,5),side===1?gold:coral,.38*side,.94,0,-.36)
+  } else {
+    const rover = d.tipo==='rover'
+    bar(white,0,0,0,1.54,1.03,.94)
+    bar(navy,0,0,.48,1.39,.74,.15)
+    for (const k of [-1,1]) {
+      bar(coral,k*.33,.05,.59,.21,.32,.08)
+      if(rover) {
+        ball(navy,k*.77,-.44,0,.49)
+        ball(gold,k*.77,-.44,.35,.24)
+      } else {
+        bar(gold,k*1.16,0,0,.93,.82,.14)
+        for(let j=0;j<3;j++) bar(0x3740ba,k*(.92+.27*j),0,.09,.22,.72,.1)
+      }
+    }
+    bar(navy,0,.84,0,.11,.71,.16)
+    ball(coral,0,1.21,0,.23)
+  }
+  return mergeGeometries(parts)
+}
+
+export function montarObstaculos(scene:T.Scene, glow:T.Texture) {
+  const mat = new T.MeshBasicMaterial({vertexColors:true})
+  const shade = new T.MeshBasicMaterial({map:glow,color:0x273578,transparent:true,opacity:.75,depthWrite:false})
+  const plane = new T.PlaneGeometry(1,1)
+  const lista = desafios.flatMap((itens, chapter) => itens.map(d => {
+    const prop = new T.Mesh(modelo(d),mat), shadow = new T.Mesh(plane,shade)
+    scene.add(prop,shadow)
+    prop.visible=shadow.visible=false
+    return {d,chapter,prop,shadow,anel:bonus(d)}
+  }))
+  return (r:Run,reduced:boolean) => {
+    for(const {d,chapter,prop,shadow,anel} of lista) {
+      const dist=d.s-r.s
+      prop.visible=chapter===r.chapter && dist<92 && dist> -3
+      shadow.visible=prop.visible && !anel
+      if(!prop.visible) continue
+      const x=centro(d,r.s), y=surface(d.s,x), t=reduced?0:r.age
+      const {ds,dx}=gradients(d.s,x,chapter)
+      const scale=(1-smooth(dist,74,92))*smooth(dist,-3,0)
+      prop.position.set(r.center(d.s)+x,y,-d.s)
+      shadow.position.copy(prop.position)
+      shadow.position.y+=.082
+      shadow.rotation.set(-PI/2+Math.atan(ds),Math.atan(dx),0)
+      shadow.scale.set(4.2*d.raio*scale,3.5*scale,1)
+      prop.scale.setScalar(scale)
+      prop.rotation.set(Math.atan(ds),Math.atan((r.center(d.s-2)-r.center(d.s+2))/4),Math.atan(dx))
+      if (d.tipo==='bola') {
+        prop.position.y+=1.18
+        prop.rotation.z=reduced?0:dist*.12
+      } else if(d.tipo==='rover') prop.position.y+=.88+.035*sin(t*16)
+      else if(d.tipo==='satélite'||d.tipo==='meteoro'){
+        prop.position.y+=1.42+.15*sin(t*5)
+        prop.rotation.z=.35*sin(t*4)
+      }
+    }
+  }
+}

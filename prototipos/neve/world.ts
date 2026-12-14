@@ -17,13 +17,14 @@ import {
   PI,
   clamp,
   smooth,
-  ice,
+  iceAt,
   loose,
   gradients,
   surface,
   rampLength,
 } from './run.ts'
 import { spot, flag, texture, seedRandom, takeoff, crown } from './paint.ts'
+import { montarObstaculos } from './obstaculos.ts'
 import { coroas } from './coroas.ts'
 import { rastro, marco, vento } from './ambiente.ts'
 import landscape from './texturas/vale.webp'
@@ -597,11 +598,6 @@ function snow(
     cull(s)
   }
 }
-// Mirror the grip zones in Run.tick for the piste and the board spray.
-function iceAt(s: number, chapter: number) {
-  if (!chapter) return ice(s)
-  return chapter === 1 ? smooth(s, 115, 130) * (1 - smooth(s, 146, 165)) : 0
-}
 function powder(scene: T.Scene, glow: T.Texture) {
   const n = 500,
     rand = seedRandom(4321)
@@ -733,6 +729,7 @@ export async function world(canvas: HTMLCanvasElement) {
   )
   // Crown coins, pickup flight and sparkles live in coroas.ts.
   const crowns = coroas(scene, glow)
+  const obstacles = montarObstaculos(scene, glow)
   // Board groove, village checkpoint and speed lines.
   const groove = rastro(scene),
     checkpoint = marco(village, glow),
@@ -817,6 +814,7 @@ export async function world(canvas: HTMLCanvasElement) {
     lighting.update(s, chapter)
     drawLia(r, cam, view, reduced)
     parceiro?.(r, cam, view, reduced)
+    obstacles(r, reduced)
     crowns(r, cam, size, reduced)
     const normal = gradients(s, r.offset, chapter)
     shadow.position.set(r.x + 0.08, surface(s, r.offset) + 0.062, -s)

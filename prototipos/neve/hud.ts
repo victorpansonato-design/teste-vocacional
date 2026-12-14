@@ -1,12 +1,12 @@
-import { choices } from './run.ts'
+import { decisoes } from './interesses.ts'
+import mapa from './texturas/travessia.webp'
 import { classica } from './conjuntos.ts'
 import picture from './texturas/lia.webp'
-import assemble from '../../public/jogo/escolhas/d2-medir.webp'
-import illustrate from '../../public/jogo/escolhas/d8-manual.webp'
-import teach from '../../public/jogo/escolhas/d9-sala-de-aula.webp'
+
 
 // Original photos and credits live in public/jogo/escolhas/creditos.json.
-const photos = [assemble, illustrate, teach]
+const fotos = import.meta.glob<string>('../../public/jogo/escolhas/*.webp', { eager: true, import: 'default' })
+export const foto = (nome: string) => fotos['../../public/jogo/escolhas/' + nome + '.webp']
 const svg = (paths: string) => '<svg viewBox="0 0 48 48" aria-hidden="true">' + paths + '</svg>'
 const crown = svg(
   '<path fill="currentColor" d="M2 11l13 8L24 4l9 15 13-8-6 24c-11-3-21-3-32 0zM9 38q15-4 30 0v4q-15-4-30 0z"/>',
@@ -22,7 +22,7 @@ export function hud() {
   el.innerHTML = `
  <button id="exitGame" hidden>‹ Jogos</button>
  <div id="hudbar">
-  <div class="user"><img src="${picture}" alt=""><div class="badge">Lia<div class="meter"><i></i><i></i><i></i><i></i></div></div></div>
+  <div class="user"><img src="${picture}" alt=""><div class="badge"><span id="stage">Lia</span><div class="meter"><i></i><i></i><i></i><i></i></div></div></div>
   <div id="coins" class="badge">${crown} <b id="count">0</b><small>/ 30</small><span id="streak" hidden></span></div>
   <button id="sound" aria-label="Som">${volume}</button>
   <button id="pause" aria-label="Pausar">${svg('<path fill="currentColor" d="M12 10h9v28h-9zm15 0h9v28h-9z"/>')}</button>
@@ -47,22 +47,31 @@ export function hud() {
  </div>
  <div id="call" aria-live="polite"></div>
  <div id="question" class="screen bottom" hidden>
-  <div class="eyebrow"><span></span>FESTA DAS LUZES<span></span></div>
-  <h2 id="invite">A vila vai acender hoje.<br>Que parte você quer fazer?</h2>
-  <div class="answers" role="group" aria-labelledby="invite">${choices.map((c, i) => `
+  <div class="eyebrow"><span></span><b id="mission"></b><span></span></div>
+  <h2 id="invite" tabindex="-1" aria-live="polite"></h2>
+  <div class="answers" role="group" aria-labelledby="invite">${decisoes[0].opcoes.map((c) => `
     <button class="answer" aria-pressed="false">
-      <img src="${photos[i]}" alt="" draggable="false">
+      <img src="${foto(c.foto)}" alt="" draggable="false">
       <span class="choice-check">${check}</span>
-      <span class="caption">${c.title}</span>
+      <span class="caption">${c.texto}</span>
     </button>`).join('')}</div>
   <button id="accept" disabled class="cta action"><span>Escolha uma foto</span> ${chevrons}</button>
  </div>
+ <div id="mapa" class="screen" hidden>
+   <div class="eyebrow" id="etapa"></div>
+   <h2 id="destino"></h2>
+   <div class="rota"><img src="${mapa}" alt="Da vila à gruta de cristal e ao observatório">
+    <i>1</i><i>2</i><i>3</i></div>
+   <div id="parcial"></div>
+   <div class="contagem"></div>
+ </div>
  <div id="finish" class="screen bottom" hidden>
    <div id="trophy" class="patch" ${classica?'':'hidden'}></div>
-   <button id="pieces" ${classica?'hidden':''}>Ver peças em 3D <b>↗</b></button>
-   <div class="eyebrow">DESCIDA COMPLETA</div><h2 id="skin"></h2>
+   <div class="eyebrow">3 PISTAS · 8 ESCOLHAS</div><h2 id="skin"></h2>
    <p id="impact"></p><div id="result"></div>
-   <button id="again" class="cta">Descer de novo <b>↻</b></button>
+   <button id="perfil" class="cta">Ver meus interesses ${chevrons}</button>
+   <div class="mais"><button id="pieces" ${classica?'hidden':''}>Ver peças em 3D <b>↗</b></button>
+   <button id="again">Jogar de novo <b>↻</b></button></div>
  </div>
  <dialog id="shelf" aria-labelledby="collection-title">
    <button id="backToScore">‹ Resultado</button>
@@ -80,7 +89,7 @@ export function hud() {
       <div class="pass-title"><span>ALTITUDE</span><h2 id="pause-title">PAUSA</h2></div>
     </div>
     <div class="pass-body">
-      <div class="stats"><span>Descida <strong id="progress"></strong></span><span>${crown}<strong id="haul"></strong> / 30</span></div>
+      <div class="stats"><span><span id="trecho"></span> <strong id="progress"></strong></span><span>${crown}<strong id="haul"></strong> / 30</span></div>
       <div class="track"><i></i></div>
       <button id="resume" class="cta action">Continuar ${chevrons}</button>
       <button id="restart" class="action">${replay} Recomeçar</button>
