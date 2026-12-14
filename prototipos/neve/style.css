@@ -303,7 +303,7 @@ h1 {
   display: none;
 }
 #question {
-  background: linear-gradient(transparent 30%, #06184ada 47%, #051743 68%, #071239);
+  background: linear-gradient(transparent 37%, #06184ada 50%, #051743 68%, #071239);
   padding-bottom: var(--bottom);
 }
 h2 {

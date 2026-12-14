@@ -1,3 +1,7 @@
+import { studio } from './studio.ts'
+import { gateS } from './ambiente.ts'
+import { teach } from './guia.ts'
+import { kits } from './arsenal.ts'
 import { world } from './world.ts'
 import { PhysicsClock, Run, choices, clamp, landingTime, finish } from './run.ts'
 import { hud } from './hud.ts'
@@ -6,6 +10,10 @@ import './style.css'
 
 import { magic } from './magia.ts'
 hud()
+const frameHost = window.frameElement as HTMLIFrameElement | null
+const embedded = frameHost?.dataset.jogo === 'altitude'
+const atelier = !embedded && new URLSearchParams(location.search).has('atelier')
+const nina = frameHost?.dataset.guia === 'nina'
 const rewardFX = magic()
 const get = (id: string) => document.getElementById(id)!
 const btn = (id: string) => get(id) as HTMLButtonElement
@@ -16,10 +24,11 @@ const clock = new PhysicsClock()
 let r = new Run(),
   paused = false,
   started = false,
-  muted = false,
+  muted = frameHost?.dataset.mudo === 'true',
   selected = -1,
   touch = -1,
-  anchor = 0
+  anchor = 0,
+  travel = 1
 let audio: ReturnType<typeof synth> | undefined
 let frozen = false
 let message = '',
@@ -40,6 +49,10 @@ btn('look').onclick = () => {
   const inspect = document.body.classList.toggle('inspect')
   btn('look').setAttribute('aria-pressed', String(inspect))
   btn('look').textContent = inspect ? 'Voltar à capa' : 'Ver a pista'
+}
+function tutorial() {
+  if (document.querySelector('#lesson') || btn('play').disabled) return
+  teach(nina, start)
 }
 function start() {
   if (document.body.classList.contains('inspect')) btn('look').click()
@@ -71,6 +84,7 @@ function pause() {
   paused = !paused
   if (paused) {
     audio?.pause()
+    if (embedded) get('break').append(get('exitGame'))
     get('break').hidden = false
     const progress = Math.floor(100 * r.s / finish) + '%'
     get('progress').textContent = progress
@@ -92,6 +106,8 @@ function sync() {
   get('hudbar').classList.toggle('lobby', !started || waiting)
   get('portrait').style.setProperty('--skin', r.change > 0.47 ? choices[r.pick].color : '#ffca0a')
   get('start').hidden = started
+  if (!paused && embedded && get('exitGame').parentElement !== get('hud')) get('hud').append(get('exitGame'))
+  get('exitGame').hidden = !embedded || (started && !paused && !r.done)
   get('ride').hidden = !started || waiting || r.done || r.flying || paused
   get('question').hidden = !waiting || paused
   get('break').hidden = !paused
@@ -123,7 +139,7 @@ btn('accept').onclick = () => {
   if (paused || !r.choose(selected)) return
   rewardFX.from(options[selected].querySelector('img')!, selected)
   audio?.reward(selected)
-  announce(choices[selected].name, 1.64)
+  announce(kits[selected].nome, 1.64)
   release()
   sync()
 }
@@ -134,23 +150,28 @@ btn('sound').onclick = () => {
   btn('sound').setAttribute('aria-label', muted ? 'Ativar som' : 'Silenciar')
   btn('sound').blur()
 }
-btn('again').onclick = btn('restart').onclick = btn('play').onclick = start
+btn('exitGame').onclick = () => {
+  if (!embedded) return
+  audio?.pause()
+  parent.postMessage({type:'altitude:sair', muted}, location.origin)
+}
+btn('play').onclick = tutorial
+btn('again').onclick = btn('restart').onclick = start
 btn('pause').onclick = btn('resume').onclick = pause
 const playing = () => started && !paused && !r.done && !r.flying
 canvas.onpointerdown = (e) => {
   if (!playing() || touch !== -1) return
   const pad = get('pad').getBoundingClientRect()
-  anchor =
-    Math.hypot(e.clientX - pad.x - pad.width / 2, e.clientY - pad.y - pad.height / 2) < pad.width * 0.75
-      ? pad.x + pad.width / 2
-      : e.clientX
+  const onPad = Math.hypot(e.clientX - pad.x - pad.width / 2, e.clientY - pad.y - pad.height / 2) <= pad.width * 0.6
+  anchor = onPad ? pad.x + pad.width / 2 : e.clientX
+  travel = onPad ? pad.width * 0.43 : Math.min(88, canvas.clientWidth * 0.14)
   touch = e.pointerId
   canvas.setPointerCapture(touch)
   move(e)
 }
 function move(e: PointerEvent) {
   if (touch !== e.pointerId || !playing()) return
-  r.input = clamp((e.clientX - anchor) / Math.min(94, canvas.clientWidth * 0.155), -1, 1)
+  r.input = clamp((e.clientX - anchor) / travel, -1, 1)
   if (Math.abs(r.input) > 0.12) r.touches++
 }
 canvas.onpointermove = move
@@ -165,7 +186,7 @@ function direction() {
     Number(keys.has('KeyD') || keys.has('ArrowRight')) - Number(keys.has('KeyA') || keys.has('ArrowLeft'))
 }
 window.addEventListener('keydown', (e) => {
-  if (e.repeat) return
+  if (atelier || e.repeat || document.querySelector('#lesson')) return
   if (e.code === 'Escape' || e.code === 'KeyP') {
     pause()
     return
@@ -177,13 +198,16 @@ window.addEventListener('keydown', (e) => {
     (!started || r.done)
   ) {
     e.preventDefault()
-    start()
+    if (r.done) start()
+    else tutorial()
     return
   }
   if (paused) {
     if (e.key === 'Tab') {
       e.preventDefault()
-      btn(document.activeElement === btn('resume') ? 'restart' : 'resume').focus()
+      const controls = (embedded ? ['resume', 'restart', 'exitGame'] : ['resume', 'restart']).map(btn)
+      const i = controls.indexOf(document.activeElement as HTMLButtonElement)
+      controls[(i + (e.shiftKey ? -1 : 1) + controls.length) % controls.length].focus()
     }
     return
   }
@@ -207,19 +231,23 @@ window.addEventListener('keyup', (e) => {
 })
 window.addEventListener('blur', release)
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && !paused) pause()
+  if (!atelier && document.hidden && !paused) pause()
 })
 canvas.addEventListener('webglcontextlost', (e) => {
   e.preventDefault()
   if (!paused) pause()
 })
 function advance(dt: number) {
-  const before = r.t,
+  const before = r.t, previousS = r.s,
     score = r.score
   r.tick(dt)
   if (r.score > score) {
     audio?.coin(r.streak)
     flash = r.age + 0.14
+  }
+  if (previousS < gateS && r.s >= gateS) {
+    audio?.chime(4)
+    if (!muted && !matchMedia('(prefers-reduced-motion:reduce)').matches) navigator.vibrate?.(12)
   }
   if (before < 14 && r.t >= 14) {
     release()
@@ -237,17 +265,22 @@ function advance(dt: number) {
     release()
     audio?.end()
     const item = choices[r.pick]
-    get('skin').textContent = item.name
+    get('skin').textContent = kits[r.pick].nome
+    get('pieces').textContent = kits[r.pick].pecas
     get('trophy').style.setProperty('--index', String(r.pick))
     get('impact').textContent = item.message
-    get('result').textContent = r.score + ' de 30 coroas  ·  Melhor sequência de ' + r.best
+    get('result').textContent = r.score + ' de 30 coroas  ·  Melhor série de ' + r.best
   }
 }
 async function main() {
+  if (atelier) return studio(canvas)
+  get('sound').classList.toggle('muted', muted)
+  btn('sound').setAttribute('aria-label', muted ? 'Ativar som' : 'Silenciar')
   sync()
   const render = await world(canvas)
   const play = btn('play')
   play.disabled = false
+  if (embedded) tutorial()
   play.innerHTML = 'Jogar <b>➜</b>'
   let last = performance.now()
   let lastDraw = -Infinity,

@@ -19,6 +19,7 @@ const replay = svg('<path d="M9 19a16 16 0 1 1 1 13M9 7v13h13" fill="none" strok
 export function hud() {
   const el = document.querySelector('main')!
   el.innerHTML = `
+ <button id="exitGame" hidden>‹ Jogos</button>
  <div id="hudbar">
   <div class="user"><img src="${picture}" alt=""><div class="badge">Lia<div class="meter"><i></i><i></i><i></i><i></i></div></div></div>
   <div id="coins" class="badge">${crown} <b id="count">0</b><small>/ 30</small><span id="streak" hidden></span></div>
@@ -30,6 +31,7 @@ export function hud() {
    <div class="eyebrow"><span></span>ROTA RADICAL<span></span></div>
    <h1>ALTITUDE</h1>
    <button id="look" aria-pressed="false">Ver a pista</button>
+
    <button class="cta" id="play" disabled>Carregando…</button>
  </div>
  <div id="ride" class="screen" hidden>
@@ -52,7 +54,7 @@ export function hud() {
  <div id="finish" class="screen bottom" hidden>
    <div id="trophy" class="patch"></div>
    <div class="eyebrow">DESCIDA COMPLETA</div><h2 id="skin"></h2>
-   <p id="impact"></p><div id="result"></div>
+   <p id="pieces"></p><p id="impact"></p><div id="result"></div>
    <button id="again" class="cta">Descer de novo <b>↻</b></button>
  </div>
  <div id="break" class="screen" role="dialog" aria-modal="true" aria-labelledby="pause-title" hidden>

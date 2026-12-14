@@ -1,0 +1,29 @@
+#lesson {
+  position: fixed; inset: 0; margin: auto; padding: max(12px,env(safe-area-inset-top)) 5cqw max(12px,env(safe-area-inset-bottom));
+  width: min(100vw,56.25dvh); height: 100dvh; max-width: none; max-height: none;
+  background: linear-gradient(#0b358e42,#081c53bd 54%,#061441fa), url('./texturas/vale.webp') 48% center / cover;
+  color: white; border: none; text-align: center; pointer-events:auto;
+}
+#lesson[open]{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3dvh}
+#lesson header {position:absolute;top:max(2.6dvh,env(safe-area-inset-top));left:6%;right:6%;display:flex;align-items:center;justify-content:space-between;font:italic 800 min(4.6cqw,2.6dvh) Barlow;text-shadow:0 1px 4px #061441}
+#skip {padding:0 18px;min-height:44px;background:#071e57cf;border:1px solid #fff9;border-radius:9px}
+#skyOrb {margin-top:6dvh; filter:drop-shadow(0 0 18px #e0fbff7f)}
+.lesson-card {width:100%; max-width:min(88vw,49dvh);background:linear-gradient(153deg,#153986f5,#051441 76%);border:2px solid white;box-shadow:0 7px 0 #02113b99,0 15px 34px #08194980;border-radius:19px;padding:3.5dvh min(6vw,3.3dvh) 4dvh;position:relative}
+.lesson-card:before{content:'';position:absolute;top:-10px;left:calc(50% - 9px);width:16px;height:16px;transform:rotate(45deg);border:solid white;border-width:2px 0 0 2px;background:#143887}
+.marks {display:flex;gap:6px;justify-content:center;margin-bottom:2dvh}
+.marks i{height:5px;width:22px;background:#7991bf;border-radius:5px}
+.marks i.on{background:#ffd317}
+#topic{font:italic 900 min(8.9vw,5.1dvh)/1 'Barlow Condensed';text-transform:uppercase}
+#lesson p{margin:1.4dvh auto 0;font:700 min(4.45vw,2.45dvh)/1.29 Barlow;min-height:5.2em;text-wrap:balance}
+.try{height:10dvh;display:grid;place-items:center}
+#trail{position:relative;cursor:grab;display:flex;justify-content:space-between;align-items:center;border:2px solid #cee7ffac;background:#4468be85;width:90%;height:7.7dvh;border-radius:8dvh;font:italic 800 5dvh/1 Barlow;padding:0 7%}
+#trail span{position:absolute;left:calc(50% + var(--dx) * 32%);transform:translateX(-50%) rotate(calc(var(--dx) * 25deg));width:5.7dvh;aspect-ratio:1;border-radius:50%;background:linear-gradient(140deg,#fff,#90b2eb);box-shadow:0 3px 9px #11163b88;transition:transform .08s}
+.sample,.preview{display:flex;align-items:center;justify-content:center;gap:1.4vw}
+.sample svg{height:6dvh;width:min(11vw,6dvh);color:#ffca08;filter:drop-shadow(0 3px #c36a05)}
+.preview img{height:min(9dvh,19vw);aspect-ratio:1;object-fit:cover;border:2px solid #fff;border-radius:7px;transform:skewY(-5deg)}
+.preview img:nth-child(2){border:3px solid #ffca08;transform:translateY(-5px) skewY(-5deg)}
+#lesson .cta{margin-top:2.5dvh;min-width:100%}
+#exitGame{position:absolute;top:max(2.2dvh,env(safe-area-inset-top));left:4%;padding:10px 15px;min-height:44px;font:italic 800 16px Barlow;background:#061a4eeb;border:2px solid white;border-radius:9px;z-index:3}
+#pieces{font-size:min(4.1cqw,2.2dvh);color:#ffdb52;margin-top:1dvh}
+#finish #trophy{width:min(10dvh,20cqw)}
+@media(max-height:570px){#finish #trophy{display:none}#lesson .cta{padding:0 8px}}
