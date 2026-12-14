@@ -55,17 +55,20 @@ export const ice = (s: number) => smooth(s, 88, 101) * (1 - smooth(s, 111, 123))
 export const loose = (s: number, x: number) => smooth(abs(x) / halfRoad(s), 0.52, 0.91)
 
 export const handling = {
-  start: 17.2,
-  cruise: 18.75,
+  start: 18.05,
+  cruise: 19.7,
   gravity: 9.81,
-  drag: 0.0074,
-  drive: 2.48,
+  drag: 0.0071,
+  drive: 2.75,
   edgeBrake: 1.55,
-  limit: 26,
+  limit: 27.3,
   grip: 6.5,
   // Extra edge and grip rate while the stick opposes the current carve.
   reverse: 0.75,
 }
+// Every fifth coin in a row lights an automatic, gentle turbo. Seconds count only
+// on the snow: the jump and the held question pause them.
+export const turboRule = { chain: 5, seconds: 2, gain: 0.12, rise: 5, fall: 2.6 } as const
 const span = land - lift
 const launchY = surface(lift, 0),
   landingY = road(land, 0)
@@ -151,6 +154,17 @@ export class Run {
   trick = false
   touches = 0
   coins = gems.map((c) => ({ ...c }))
+  /** Smoothed turbo intensity, 0..1. Scales progression speed by up to +12%. */
+  turbo = 0
+  /** Seconds of turbo left on the snow. */
+  turboTime = 0
+  /** Fraction of the current chain towards the next turbo, 0..1. */
+  get charge() {
+    return (this.streak % turboRule.chain) / turboRule.chain
+  }
+  get boosting() {
+    return this.turboTime > 0
+  }
   get s() {
     return distance(this.t)
   }
@@ -196,7 +210,11 @@ export class Run {
   get speed() {
     return this.waiting || this.done
       ? 0
-      : (1 - smooth(this.t, 28, 30)) * (this.forward / 18) * (1 + this.boost * 0.28) * (1 - this.focus)
+      : (1 - smooth(this.t, 28, 30)) *
+          (this.forward / 18) *
+          (1 + this.boost * 0.28) *
+          (1 + turboRule.gain * this.turbo) *
+          (1 - this.focus)
   }
   choose(i: number) {
     if (!this.waiting || !choices[i]) return false
@@ -252,10 +270,13 @@ export class Run {
     }
     // Fast takeoff, ease into the decision. The held frame still has no time limit.
     const flightRate = prev < peakTime
-      ? lerp(1.95, 1.18, smooth(prev, 14.8, peakTime))
-      : lerp(1.27, 1.74, smooth(prev, 17.3, 18.6))
-    const rate = prev < 14 ? this.forward / 17 :
-      prev < landingTime ? flightRate : (this.forward * 9.5) / (finish - land)
+      ? lerp(2.48, 1.18, smooth(prev, 14.8, peakTime))
+      : lerp(1.27, 2.1, smooth(prev, 17.3, 18.6))
+    // The turbo only quickens the ride on snow; the jump keeps its authored timing.
+    const onSnow = prev < 14 || prev >= landingTime
+    const turbo = onSnow ? 1 + turboRule.gain * this.turbo : 1
+    const rate = prev < 14 ? (this.forward / 17) * turbo :
+      prev < landingTime ? flightRate : ((this.forward * 9.5) / (finish - land)) * turbo
     const gate = prev < 14 ? 14 : prev < landingTime ? (this.pick < 0 ? peakTime : landingTime) : 30
     const next = prev + dt * rate * (1 + this.boost * 0.28)
     this.t = next >= gate - 1e-9 ? gate : next
@@ -264,6 +285,13 @@ export class Run {
     this.boost = max(0, this.boost - dt * 0.65)
     this.impulse = max(0, this.impulse - dt * 2.5)
     this.sparks = max(0, this.sparks - dt * 0.65)
+    if (onSnow) {
+      this.turboTime = max(0, this.turboTime - dt)
+      const goal = this.turboTime > 0 ? 1 : 0
+      const k = goal > this.turbo ? turboRule.rise : turboRule.fall
+      this.turbo = lerp(this.turbo, goal, 1 - Math.exp(-dt * k))
+      if (this.turbo < 1e-4 && !goal) this.turbo = 0
+    }
     if (prev < landingTime && this.t >= landingTime) {
       this.forward *= 0.93
       this.impulse = 1
@@ -305,6 +333,7 @@ export class Run {
         this.energy = min(4, this.energy + 0.22)
         this.streak++
         this.best = max(this.streak, this.best)
+        if (this.streak % turboRule.chain === 0) this.turboTime = turboRule.seconds
       } else if (s > c.s + 1) this.streak = 0
     }
   }

@@ -252,13 +252,14 @@ export function vento(scene: T.Scene) {
     const s = r.s
     const strength =
       reduced || r.waiting || r.done ? 0 : smooth(r.forward, 19.5, 25) * (1 - r.focus) * (1 - smooth(r.t, 27, 29))
-    mat.opacity += (0.2 * strength - mat.opacity) * 0.12
+    const surge = r.turbo * (1 - smooth(r.t, 13.5, 14) + smooth(r.t, 19.5, 20))
+    mat.opacity += ((0.18 + 0.38 * surge) * strength - mat.opacity) * 0.12
     lines.visible = mat.opacity > 0.004
     if (!lines.visible) {
       for (const p of seeds) p.s = -1
       return
     }
-    const length = 0.8 + r.forward * 0.075
+    const length = 0.8 + r.forward * 0.075 + 2.6 * surge
     seeds.forEach((p, i) => {
       if (p.s < 0 || p.s < s - 9 || p.s > s + 60) spawn(p, s, p.s < 0)
       const x = curve(p.s) + p.x,

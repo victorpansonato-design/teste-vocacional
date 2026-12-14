@@ -138,6 +138,11 @@ export function synth() {
     note(1318.5, 0.06, 0.5, 'sine', t + 0.13, 1318.5, fx)
   }
   // Takeoff: compression pop, rising whoosh and an upward sweep.
+  function turbo() {
+    const t = ctx.currentTime
+    hiss(t, 0.72, 0.22, 'bandpass', 190, 2200, 1.2, fx, 0.06)
+    note(75, 0.21, 0.54, 'triangle', t, 196, fx, 0.035)
+  }
   function launch() {
     const t = ctx.currentTime
     dip(0.7, 0.3)
@@ -187,6 +192,7 @@ export function synth() {
   const clamp = (v: number, l = 0, h = 1) => Math.max(l, Math.min(h, v))
   function update(r: Run) {
     const t = ctx.currentTime
+    const surge = r.flying ? 0 : r.turbo
     const energy = clamp(r.speed, 0, 1.6)
     const air = r.flying || r.jump > 0.05 ? 1 : 0
     const combo = clamp(r.streak / 8)
@@ -195,7 +201,7 @@ export function synth() {
       gust = Math.random()
       gustAt = t + 0.45 + Math.random() * 1.3
     }
-    wind.filter.frequency.setTargetAtTime(260 + energy * 330 + air * 260 + gust * 120, t, 0.12)
+    wind.filter.frequency.setTargetAtTime(260 + energy * 330 + air * 260 + gust * 120 + surge * 630, t, 0.12)
     wind.volume.gain.setTargetAtTime(0.04 + energy * (0.26 + 0.1 * gust) + air * 0.1, t, 0.1)
     whistle.filter.frequency.setTargetAtTime(760 + energy * 520 + gust * 420 + air * 380, t, 0.25)
     whistle.volume.gain.setTargetAtTime((0.006 + energy * 0.03) * (0.4 + gust) + air * 0.035, t, 0.2)
@@ -255,6 +261,7 @@ export function synth() {
     hit,
     coin,
     launch,
+    turbo,
     mute: (m: boolean) => out.gain.setTargetAtTime(m ? 0 : 0.34, ctx.currentTime, 0.02),
     pause: () => ctx.suspend(),
     resume: () => ctx.resume(),

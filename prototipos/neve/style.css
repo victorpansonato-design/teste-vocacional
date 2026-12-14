@@ -237,6 +237,45 @@ h1 {
 #ride {
   bottom: var(--bottom);
 }
+#turbo {
+  position: absolute;
+  right: 6%;
+  bottom: 3%;
+  width: 32cqw;
+  padding: 1cqw 2cqw 1.6cqw 4cqw;
+  transform: skew(-10deg) rotate(-2deg);
+  background: linear-gradient(115deg,#163c87,#061744);
+  border: 2px solid white;
+  border-radius: 1.6cqw;
+  box-shadow: 0 3px 0 #071f59,0 5px 12px #09275d66;
+  font-size: 4cqw;
+  line-height: 1.15;
+  text-align: left;
+  color: white;
+}
+#turbo svg {
+  position: absolute;
+  left: -5cqw;
+  top: -1cqw;
+  width: 9cqw;
+  fill: #ffda26;
+  stroke: #fff;
+  stroke-linejoin: round;
+  stroke-width: 2;
+  filter: drop-shadow(0 2px 0 #132954);
+}
+#turbo b { float: right; color: #ffda26 }
+#turbo div { display: flex; gap: .8cqw; margin-top: .85cqw }
+#turbo i { flex: 1; height: 1.8cqw; background: #5874a8 }
+#turbo .lit { background: linear-gradient(#fff474,#ffb200) }
+#turbo.active {
+  background: linear-gradient(120deg,#ffef50,#ff9c00);
+  color: #061744;
+  box-shadow: 0 3px 0 #9f4500,0 0 5cqw #ffce2a;
+}
+#turbo.active b { color: inherit; font-size: 3.5cqw }
+#turbo.active i { background: #ad5c0c85 }
+#turbo.active .lit { background: #072768 }
 #pad {
   width: calc(17 * var(--u));
   aspect-ratio: 1;

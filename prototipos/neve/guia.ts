@@ -6,7 +6,7 @@ import './guia.css'
 
 const tips = [
   ['Faça sua curva', 'Arraste para os lados em qualquer ponto da pista. Solte para voltar ao centro.'],
-  ['Siga as coroas', 'Cada coroa sobe uma nota. Pegue cinco seguidas para ouvir um toque especial.'],
+  ['Carregue o turbo', 'Pegue cinco coroas seguidas para acelerar automaticamente. Se perder uma, a contagem recomeça.'],
   ['Escolha no ar', 'O salto é automático. Toque na foto que mais combina com você e confirme para mudar o visual da Lia.'],
 ]
 export function teach(nina: boolean, done: () => void) {

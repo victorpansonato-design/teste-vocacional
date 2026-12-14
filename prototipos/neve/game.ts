@@ -2,7 +2,7 @@ import { studio } from './studio.ts'
 import { gateS } from './ambiente.ts'
 import { teach } from './guia.ts'
 import { world } from './world.ts'
-import { PhysicsClock, Run, choices, clamp, landingTime, finish } from './run.ts'
+import { PhysicsClock, Run, choices, clamp, landingTime, finish, turboRule } from './run.ts'
 import { hud } from './hud.ts'
 import { synth } from './sound.ts'
 import './style.css'
@@ -19,6 +19,9 @@ const btn = (id: string) => get(id) as HTMLButtonElement
 const canvas = get('alps') as HTMLCanvasElement
 const options = Array.from(document.querySelectorAll<HTMLButtonElement>('.answer'))
 const bars = Array.from(document.querySelectorAll<HTMLElement>('.meter i'))
+const turbo = get('turbo')
+const cells = Array.from(turbo.querySelectorAll('i'))
+const progress = turbo.querySelector('b')!
 const clock = new PhysicsClock()
 let r = new Run(),
   paused = false,
@@ -113,6 +116,14 @@ function sync() {
   get('finish').hidden = !r.done
   get('pause').hidden = !started
   get('hint').hidden = r.t > 3.45 || r.t < 0.8 || r.touches > 0
+  turbo.hidden = !get('hint').hidden && !r.boosting
+  const filled = r.boosting ? Math.ceil(r.turboTime / turboRule.seconds * cells.length) : Math.round(r.charge * cells.length)
+  const status = r.boosting ? 'ATIVO' : filled + '/' + turboRule.chain
+  if (progress.textContent !== status) {
+    progress.textContent = status
+    turbo.classList.toggle('active', r.boosting)
+  }
+  cells.forEach((cell, i) => cell.classList.toggle('lit', i < filled))
   const label = started && !waiting && !r.done && !paused && r.age < until && (!r.flying || r.t > 16.46) ? message : ''
   if (get('call').textContent !== label) get('call').textContent = label
   if (r.score !== lastScore) {
@@ -121,7 +132,7 @@ function sync() {
     get('streak').textContent = r.streak + ' em série'
   }
   get('coins').classList.toggle('flash', flash > r.age)
-  get('streak').hidden = r.streak < 2 || r.age > flash + 0.85 || r.flying
+  get('streak').hidden = r.streak < 2 || r.age > flash + 0.85 || r.flying || r.waiting
   get('thumb').style.transform = 'translateX(' + r.input * 42 + '%)'
 
   bars.forEach((b, i) => b.classList.toggle('empty', i + 1 > Math.min(4, Math.floor(r.t / 7.5) + 1)))
@@ -237,9 +248,10 @@ canvas.addEventListener('webglcontextlost', (e) => {
   if (!paused) pause()
 })
 function advance(dt: number) {
-  const before = r.t, previousS = r.s,
+  const before = r.t, previousS = r.s, wasBoosting = r.boosting,
     score = r.score
   r.tick(dt)
+  if (!wasBoosting && r.boosting) audio?.turbo()
   if (r.score > score) {
     audio?.coin(r.streak)
     flash = r.age + 0.14
@@ -318,6 +330,9 @@ async function main() {
           pick: r.pick,
           paused,
           score: r.score,
+          turbo: r.turbo,
+          charge: r.charge,
+          boosting: r.boosting,
           x: r.offset,
           energy: r.energy,
         }),

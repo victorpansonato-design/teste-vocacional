@@ -35,6 +35,11 @@ export function hud() {
    <button class="cta" id="play" disabled>Carregando…</button>
  </div>
  <div id="ride" class="screen" hidden>
+   <div id="turbo">
+     <svg viewBox="0 0 30 44" aria-hidden="true"><path d="M14 2H28L17 18H27L4 42L11 24H2Z"/></svg>
+     <strong>TURBO</strong><b>0/5</b>
+     <div aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+   </div>
    <div id="hint">Arraste para fazer a curva</div>
    <div id="pad"><span id="thumb"></span></div>
 

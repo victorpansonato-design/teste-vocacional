@@ -19,7 +19,8 @@ export function shot(r: Run, aspect: number, reduced: boolean) {
   const change = smooth(t, 16, 16.68) * (1 - smooth(t, 17.3, 18.36))
   const after = smooth(t, 19.35, 19.67) * (1 - smooth(t, 19.67, 20.7))
   const final = smooth(t, 29.17, 30)
-  const lean = r.steer * 0.86 - bank(r.s) * 1.55
+  // Let the first edge movement lead the weight transfer on a reversal.
+  const lean = r.steer * 0.76 + r.edge * 0.13 - bank(r.s) * 1.55
   const pressure = smooth(abs(lean), 0.02, 0.87)
   let sheet: Folha = 'partida',
     frame = 0
@@ -97,7 +98,8 @@ export class Follow {
   sample(r: Run, v: ReturnType<typeof shot>, reduced: boolean, dt: number, rig = cameraRig) {
     const { s, t } = r
     const { begin, edge, fly, trick, change, after, final } = v
-    const speed = smooth(r.forward, 15, 21)
+    const speed = smooth(r.forward, 16, 25)
+    const surge = reduced ? 0 : r.turbo * (1 - Math.max(edge, fly, final))
     const ahead = rig.anticipation + speed * 6
     const bend = Math.atan2(curve(s + ahead) - curve(s), ahead)
     const tangent = Math.atan2(curve(s + 4) - curve(s - 4), 8)
@@ -109,10 +111,10 @@ export class Follow {
     this.yaw = lerp(this.yaw, heading, k)
     this.pitch = lerp(this.pitch, target, k)
     const yaw = this.yaw + v.pan * 0.38 + (reduced ? 0 : 0.085 * trick - 0.14 * change - 0.045 * fly)
-    const launch = smooth(t, 13.6, 14.55) * (1 - smooth(t, 14.55, 15.72))
+    const launch = smooth(t, 13.86, 14.48) * (1 - smooth(t, 14.48, 15.72))
     const d =
       rig.distance +
-      0.86 * speed -
+      0.86 * speed - 0.42 * surge -
       2.42 * begin -
       1.34 * edge -
       2.25 * fly -
@@ -127,14 +129,15 @@ export class Follow {
     const aim =
       lerp(this.pitch, 0.369, fly) -
       0.009 * begin -
-      0.137 * edge -
+      0.137 * edge - 0.032 * surge -
       0.036 * launch +
       0.016 * after -
       0.066 * trick +
       0.062 * final
     const kick = reduced ? 0 : -rig.kick * r.impulse
     const roll = reduced ? 0 : rig.roll * r.steer - 0.16 * bank(s) + 0.036 * fly - 0.063 * change
-    const fov = rig.fov + 5 * speed + (reduced ? 0 : 4 * launch) - 2.5 * begin - 4 * edge + 2 * fly - 7 * trick - 5 * change + 2 * after
+    const punch = reduced ? 0 : 8 * launch + 6 * surge - 2 * edge + 3 * r.impulse
+    const fov = rig.fov + 5 * speed + punch - 2.5 * begin - 4 * edge + 2 * fly - 7 * trick - 5 * change + 2 * after
     const tail = lerp(v.tail, v.y + v.h * 0.5, Math.max(fly, final))
     const angle = aim + Math.atan((tail * 2 - 1) * Math.tan((fov * PI) / 360))
     const rise = Math.hypot(r.x - x, s - behind) * Math.tan(angle)

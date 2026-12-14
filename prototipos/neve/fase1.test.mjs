@@ -170,3 +170,28 @@ test('rastro nasce no contato, segue a neve e não cruza o salto', async () => {
   }
   assert.ok(sawGap, 'o salto deve aparecer como junta invisível')
 })
+
+test('turbo, carga e coleta idênticos a 30, 60 e 120 Hz', () => {
+  const trace = (fps) => {
+    const r = new Run(), clock = new PhysicsClock()
+    const log = []
+    for (let frame = 0; !r.done && frame < fps * 35; frame++) {
+      // The stick is read at 30 Hz for every display rate, so inputs match step for step.
+      if (frame % (fps / 30) === 0) {
+        const next = r.coins.find(c => !c.got && c.s + 1 > r.s)
+        r.input = next ? Math.max(-1, Math.min(1, (next.x - r.offset) * 1.2 - r.velocity * 0.16)) : 0
+      }
+      clock.advance(1 / fps, dt => {
+        const was = r.boosting
+        if (r.waiting) r.choose(0)
+        r.tick(dt)
+        if (!was && r.boosting) log.push([r.s.toFixed(4), r.streak])
+      })
+    }
+    assert.equal(r.score, 30)
+    return { log, age: r.age.toFixed(4), turbo: r.turbo.toFixed(6) }
+  }
+  const expected = trace(120)
+  assert.equal(expected.log.length, 6)
+  for (const fps of [30, 60]) assert.deepEqual(trace(fps), expected)
+})

@@ -94,7 +94,7 @@ test('inversão de direção responde rápido, sem teleporte, e a largada é sua
   for (let i = 0; i < 120; i++) first.tick(1 / 120)
   assert.ok(first.offset > 2.5 && first.offset < 4.8, 'largada ' + first.offset)
 })
-test('velocidade média da descida entre 21,5 e 23,5 m/s sem passar do limite', async () => {
+test('velocidade média da descida entre 22,8 e 24,8 m/s sem passar do limite', async () => {
   const { handling } = await import('./run.ts')
   const r = new Run()
   let sum = 0,
@@ -108,5 +108,106 @@ test('velocidade média da descida entre 21,5 e 23,5 m/s sem passar do limite', 
       n++
     }
   }
-  assert.ok(sum / n > 21.5 && sum / n < 23.5, 'média ' + sum / n)
+  assert.ok(sum / n > 22.8 && sum / n < 24.8, 'média ' + sum / n)
+})
+
+// Steer towards the next coin: the same seeker the 30/30 test uses.
+function seek(r) {
+  const next = r.coins.find((c) => !c.got && c.s + 1 > r.s)
+  r.input = next ? Math.max(-1, Math.min(1, (next.x - r.offset) * 1.2 - r.velocity * 0.16)) : 0
+}
+test('cinco coroas seguidas acendem um turbo suave de 2 s com +12% e a carga acompanha a sequência', async () => {
+  const { turboRule } = await import('./run.ts')
+  assert.deepEqual([turboRule.chain, turboRule.seconds, turboRule.gain], [5, 2, 0.12])
+  const r = new Run()
+  assert.deepEqual([r.turbo, r.charge, r.boosting], [0, 0, false])
+  let lastCharge = 0,
+    lit = 0,
+    peak = 0,
+    onSnow = 0,
+    lastTurbo = 0,
+    firstAt = -1
+  while (!r.done) {
+    if (r.waiting) r.choose(0)
+    seek(r)
+    const before = r.streak,
+      t0 = r.t
+    r.tick(1 / 120)
+    assert.ok(r.turbo >= 0 && r.turbo <= 1 && r.charge >= 0 && r.charge < 1)
+    assert.ok(Math.abs(r.turbo - lastTurbo) < 0.05, 'turbo sem saltos')
+    lastTurbo = r.turbo
+    if (r.streak > before) {
+      if (r.streak % 5 === 0) {
+        lit++
+        assert.equal(r.charge, 0)
+        assert.ok(r.boosting && r.turboTime === 2)
+        if (firstAt < 0) firstAt = t0
+      } else assert.ok(r.charge > lastCharge)
+    }
+    lastCharge = r.charge
+    peak = Math.max(peak, r.turbo)
+    if (r.boosting && !r.flying && !r.waiting) onSnow += 1 / 120
+  }
+  assert.equal(lit, 6)
+  assert.ok(firstAt > 0 && firstAt < 6, 'primeiro turbo cedo ' + firstAt)
+  assert.ok(peak > 0.97)
+  // Six activations; overlaps only refresh the timer, never stack beyond 2 s each.
+  assert.ok(onSnow > 2 && onSnow <= 6 * 2 + 0.02, 'tempo de turbo ' + onSnow)
+})
+test('o turbo acelera só no chão em +12% e pausa durante o voo e a pergunta', async () => {
+  const { turboRule, peakTime } = await import('./run.ts')
+  const a = new Run(),
+    b = new Run()
+  for (let i = 0; i < 600; i++) {
+    a.tick(1 / 120)
+    b.tick(1 / 120)
+  }
+  b.turboTime = 2
+  b.turbo = 1
+  const sa = a.s,
+    sb = b.s
+  a.tick(1 / 120)
+  b.tick(1 / 120)
+  const gain = (b.s - sb) / (a.s - sa)
+  assert.ok(Math.abs(gain - (1 + turboRule.gain)) < 0.01, 'ganho ' + gain)
+  assert.ok(Math.abs(b.speed / a.speed - (1 + turboRule.gain)) < 0.01)
+  // Launch with turbo left: it holds through the air and the waiting question.
+  const r = new Run()
+  while (r.t < 13.9) r.tick(1 / 120)
+  r.turboTime = 1.5
+  r.turbo = 0.8
+  while (!r.flying) r.tick(1 / 120)
+  const held = [r.turboTime, r.turbo]
+  while (!r.waiting) r.tick(1 / 120)
+  for (let i = 0; i < 1200; i++) r.tick(1 / 120)
+  assert.equal(r.t, peakTime)
+  assert.deepEqual([r.turboTime, r.turbo], held)
+  r.choose(2)
+  while (r.flying) {
+    r.tick(1 / 120)
+    if (r.flying) assert.deepEqual([r.turboTime, r.turbo], held)
+  }
+  for (let i = 0; i < 300; i++) r.tick(1 / 120)
+  assert.ok(r.turboTime === 0 && r.turbo < 0.6 && !r.boosting)
+})
+test('perder uma coroa zera a carga e o reinício começa sem turbo', () => {
+  const r = new Run()
+  while (r.streak < 3) {
+    seek(r)
+    r.tick(1 / 120)
+  }
+  assert.ok(Math.abs(r.charge - 0.6) < 1e-9)
+  // Steer away from the next coin until it is missed.
+  const target = r.coins.find((c) => !c.got)
+  while (r.s <= target.s + 1.2) {
+    r.input = target.x > r.offset ? -1 : 1
+    r.tick(1 / 120)
+  }
+  assert.ok(!target.got)
+  assert.equal(r.streak, 0)
+  assert.equal(r.charge, 0)
+  r.turboTime = 1
+  r.turbo = 0.5
+  const again = new Run()
+  assert.deepEqual([again.turbo, again.turboTime, again.charge, again.boosting, again.streak], [0, 0, 0, false, 0])
 })

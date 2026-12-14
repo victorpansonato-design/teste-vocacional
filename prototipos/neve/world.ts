@@ -620,9 +620,9 @@ function powder(scene: T.Scene, glow: T.Texture) {
       p.x = r.x - 0.155 + (rand() - 0.5) * 0.32 + r.steer * 0.24
       p.y = surface(s - 0.28, r.offset) + 0.09
       p.z = -s + 0.28
-      p.vx = (rand() - 0.77) * 4.2 - r.steer * 3.1
+      p.vx = (rand() - 0.66) * (4.2 + 2 * r.turbo) - r.steer * 3.7
       p.vy = -0.72 + rand() * (2.22 + abs(r.steer) * 1.5 + r.impulse * 4)
-      p.vz = -r.forward * (0.42 + rand() * 0.29)
+      p.vz = -r.forward * (0.42 + rand() * 0.29 - 0.15 * r.turbo)
       p.t = p.max = 0.21 + rand() * 0.28
       p.r = 0.014 + rand() ** 3 * (0.144 - 0.055 * crust + .048 * powder)
     }
