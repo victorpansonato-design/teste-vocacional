@@ -1,0 +1,117 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import {
+  PhysicsClock,
+  Run,
+  curve,
+  road,
+  surface,
+  gradients,
+  halfRoad,
+  lift,
+  land,
+  finish,
+  flightY,
+  handling,
+} from './run.ts'
+import { Follow, shot } from './enquadramento.ts'
+import { pisteGeometry } from './neve.ts'
+
+function simulate(fps, style) {
+  const run = new Run(),
+    clock = new PhysicsClock(),
+    follow = new Follow()
+  let contact = 0,
+    peak = 0,
+    lo = 1,
+    hi = 0,
+    previous,
+    delta = 0
+  const positions = []
+  for (let frame = 0; frame < fps * 36; frame++) {
+    const second = Math.floor(frame / fps)
+    run.input = style === 0 ? 0 : style === 1 ? 1 : [1, -1, 0, -1, 1, 0][second % 6]
+    if (second >= 18 && run.waiting) assert.ok(run.choose(style))
+    clock.advance(1 / fps, (dt) => {
+      const airborne = run.flying
+      run.tick(dt)
+      if (!airborne && run.flying) {
+        peak = run.age
+        assert.ok(Math.abs(run.offset) < 0.03)
+        assert.ok(Math.abs(run.y - surface(lift, 0)) < 0.001)
+      }
+      if (airborne && !run.flying) {
+        contact++
+        assert.equal(run.s, land)
+        assert.ok(Math.abs(run.y - flightY(1)) < 0.001)
+        assert.equal(run.impulse, 1)
+      }
+      assert.ok(run.forward <= handling.limit && Math.abs(run.offset) <= halfRoad(run.s) - 1.84)
+      if (run.flying) assert.ok(run.y >= road(run.s, run.offset) - 0.001)
+      else assert.equal(run.y, surface(run.s, run.offset))
+    })
+    const pose = shot(run, 390 / 844, false)
+    const cam = follow.sample(run, pose, false, 1 / fps)
+    assert.ok(cam.y > surface(cam.behind, cam.x - curve(cam.behind)) + 0.6)
+    if (previous) delta = Math.max(delta, Math.abs(cam.aim - previous.aim), Math.abs(cam.yaw - previous.yaw))
+    previous = cam
+    if (run.t > 4 && run.t < 12) {
+      lo = Math.min(pose.h, lo)
+      hi = Math.max(pose.h, hi)
+    }
+    if ((frame + 1) % fps === 0) positions.push([run.s, run.offset, run.y, run.score, run.pick])
+  }
+  assert.equal(contact, 1)
+  assert.equal(run.s, finish)
+  assert.equal(run.pick, style)
+  assert.ok(lo >= 0.18 && hi <= 0.24)
+  assert.ok(delta < 0.07, 'camera delta ' + delta)
+  return { positions, peak }
+}
+test('mesma trajetória, coleta e pouso a 30, 60, 90, 120 e 144 Hz', () => {
+  for (const style of [0, 1, 2]) {
+    const expected = simulate(120, style)
+    for (const fps of [30, 60, 90, 144]) assert.deepEqual(simulate(fps, style), expected)
+  }
+})
+test('aceleração, troca de borda, inércia, assistência e recuperação da lateral', () => {
+  const r = new Run()
+  for (let i = 0; i < 100; i++) r.tick(1 / 120)
+  assert.ok(r.forward > handling.start)
+  r.input = 1
+  for (let i = 0; i < 48; i++) r.tick(1 / 120)
+  assert.ok(r.velocity > 4 && r.edge > 0.8)
+  r.input = -1
+  r.tick(1 / 120)
+  assert.ok(r.velocity > 0 && r.braking > 0)
+  for (let i = 0; i < 90; i++) r.tick(1 / 120)
+  assert.ok(r.velocity < 0 && r.edge < 0)
+  r.offset = halfRoad(r.s)
+  r.velocity = 3
+  r.tick(1 / 120)
+  assert.ok(r.velocity < 0)
+  r.input = 0
+  for (let i = 0; i < 540; i++) r.tick(1 / 120)
+  assert.ok(Math.abs(r.offset) < 0.55)
+})
+test('malha, colisão e tangente da rampa concordam no percurso', () => {
+  const { geo } = pisteGeometry()
+  const { position, uv, normal } = geo.attributes
+  let error = 0
+  for (let i = 0; i < position.count; i++) {
+    const s = uv.getY(i),
+      x = uv.getX(i)
+    const y = position.getY(i)
+    assert.ok(Math.abs(road(s, x) - y) < 0.0001 && normal.getY(i) > 0)
+    if (i % 81 === 80 || s >= finish || Math.abs(x) > 5.5) continue
+    const mx = (x + uv.getX(i + 1)) / 2
+    const my = (position.getY(i + 1) + position.getY(i + 81)) / 2
+    error = Math.max(error, Math.abs(my - road(s + 0.5, mx)))
+  }
+  assert.ok(error < 0.025, 'erro da malha ' + error)
+  assert.ok(
+    Math.abs((flightY(0.00001) - flightY(0)) / (0.00001 * (land - lift)) - gradients(lift, 0).ds) < 0.0001,
+  )
+  assert.ok(Math.abs(surface(lift - 14, 0) - road(lift - 14, 0)) < 1e-6)
+  geo.dispose()
+})

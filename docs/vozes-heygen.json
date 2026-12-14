@@ -1,0 +1,231 @@
+{
+  "privadas": [
+    {
+      "created_at": 1796755508,
+      "language": "pt",
+      "mode": "instant",
+      "name": "Feminina ofc",
+      "preview_audio_url": "https://resource2.heygen.ai/text_to_speech/67e3cb8bd92d42ef956bc925f8ac7e03/2add4ffcf857457a85811091d4825b1c/id=b31b0a4d-9352-4f93-85ae-7534c9c07bf0.mp3",
+      "status": "ACTIVE",
+      "voice_id": "2add4ffcf857457a85811091d4825b1c"
+    },
+    {
+      "created_at": 1796726791,
+      "language": "pt",
+      "mode": "instant",
+      "name": "Alciney Lourenço Cautela Junior",
+      "preview_audio_url": "https://resource2.heygen.ai/voice_preview/tDy3booQ4vEl57HzBeRm.mp3",
+      "status": "ACTIVE",
+      "voice_id": "2879294b091448ce936b034afc6b14ce"
+    },
+    {
+      "created_at": 1796233920,
+      "language": "pt",
+      "mode": "instant",
+      "name": "d3ba5f1b-1158-c248-ecea-4a1055f79938",
+      "preview_audio_url": "https://resource2.heygen.ai/text_to_speech/67e3cb8bd92d42ef956bc925f8ac7e03/53ae6dc424d34c7b915bd1aca22b72c1/id=3b5f01b9-007b-4839-abd7-c39bcf7a9a1f.mp3",
+      "status": "ACTIVE",
+      "voice_id": "53ae6dc424d34c7b915bd1aca22b72c1"
+    },
+    {
+      "created_at": 1795783323,
+      "language": "pt",
+      "mode": "instant",
+      "name": "MASCULINO MP3 OFC",
+      "preview_audio_url": "https://resource2.heygen.ai/text_to_speech/67e3cb8bd92d42ef956bc925f8ac7e03/37510f86980945878e5b5e2c254cc5f2/id=d2becd3c-1d85-4890-a14b-57f2a339d1f3.mp3",
+      "status": "ACTIVE",
+      "voice_id": "37510f86980945878e5b5e2c254cc5f2"
+    },
+    {
+      "created_at": 1795725320,
+      "language": "pt",
+      "mode": "instant",
+      "name": "MP3 Feminina OFC",
+      "preview_audio_url": "https://resource2.heygen.ai/text_to_speech/67e3cb8bd92d42ef956bc925f8ac7e03/713ea38322aa4b5699bc9975c5b6ad49/id=5c88ea1f-8dbd-427d-9172-04da2bf37b91.mp3",
+      "status": "ACTIVE",
+      "voice_id": "713ea38322aa4b5699bc9975c5b6ad49"
+    },
+    {
+      "created_at": 1795723848,
+      "language": "pt",
+      "mode": "instant",
+      "name": "MP3 Feminina 1",
+      "preview_audio_url": "https://resource2.heygen.ai/text_to_speech/67e3cb8bd92d42ef956bc925f8ac7e03/ff5ae81a767244beb762252e81fe4de4/id=6bfb8955-0d65-4808-9941-5548cd18becd.mp3",
+      "status": "ACTIVE",
+      "voice_id": "ff5ae81a767244beb762252e81fe4de4"
+    },
+    {
+      "created_at": 1795702068,
+      "language": "pt",
+      "mode": "instant",
+      "name": "Alciney Lourenço Cautela Junior",
+      "preview_audio_url": "https://resource2.heygen.ai/voice_preview/APAn4xXVUIjXW6u0abst.mp3",
+      "status": "ACTIVE",
+      "voice_id": "cfc8b6e149814d90a2d3d642e5a7fe19"
+    },
+    {
+      "created_at": 1795610640,
+      "language": "pt",
+      "mode": "instant",
+      "name": "Riza Amaral Lemos",
+      "preview_audio_url": "https://resource2.heygen.ai/voice_preview/HEeKtXW072xUJYDZ7yYR.mp3",
+      "status": "ACTIVE",
+      "voice_id": "ea1004f692604f2e824d7f90d40d9ce1"
+    },
+    {
+      "created_at": 1795605774,
+      "language": "pt",
+      "mode": "instant",
+      "name": "Tiago Zaniquelli",
+      "preview_audio_url": "https://resource2.heygen.ai/voice_preview/yLkjYf1ylhyjjVM2QYsv.mp3",
+      "status": "ACTIVE",
+      "voice_id": "913d81570ba346b08049b7e2d3e45815"
+    },
+    {
+      "created_at": 1795120538,
+      "language": "pt",
+      "mode": "instant",
+      "name": "Ana",
+      "preview_audio_url": "https://resource2.heygen.ai/text_to_speech/67e3cb8bd92d42ef956bc925f8ac7e03/679127b45fd545cf86c01117742b8bec/id=a2bf7da9-70c5-4c91-aef5-86112d984963.mp3",
+      "status": "ACTIVE",
+      "voice_id": "679127b45fd545cf86c01117742b8bec"
+    }
+  ],
+  "femininas": [
+    {
+      "created_at": 1795566454,
+      "gender": "female",
+      "language": "pt",
+      "locale": "pt-BR",
+      "mode": "instant",
+      "name": "Lourdes - Warm & Kind",
+      "preview_audio_url": "https://resource2.heygen.ai/voice_preview/mwfPMTc1rKOtnFb1K5Pb.mp3",
+      "status": "ACTIVE",
+      "tags": [
+        "Old",
+        "Warm",
+        "Mellow",
+        "Smooth"
+      ],
+      "voice_id": "8514c9f3863c454d80cb32d1488d4e63"
+    },
+    {
+      "created_at": 1792542209,
+      "gender": "female",
+      "language": "pt",
+      "locale": "pt-BR",
+      "mode": "instant",
+      "name": "Lucilene - Clear & Trustworthy",
+      "preview_audio_url": "https://resource2.heygen.ai/voice_preview/TCdWaNVZjwYds8hop36r.mp3",
+      "status": "ACTIVE",
+      "tags": [
+        "Mature",
+        "Clear",
+        "Smooth",
+        "Crisp"
+      ],
+      "voice_id": "e808da2329754929803c8bd98dc36857"
+    },
+    {
+      "created_at": 1792542209,
+      "gender": "female",
+      "language": "pt",
+      "locale": "pt-BR",
+      "mode": "instant",
+      "name": "Thaís - Energetic & Punchy",
+      "preview_audio_url": "https://resource2.heygen.ai/voice_preview/upofFV94ohMu5Q4w9zPY.mp3",
+      "status": "ACTIVE",
+      "tags": [
+        "Young",
+        "Crisp",
+        "Bright"
+      ],
+      "voice_id": "a8c7b58e38c44719b3ab36342f080e95"
+    },
+    {
+      "created_at": 1795628074,
+      "gender": "female",
+      "language": "pt",
+      "locale": "pt-PT",
+      "mode": "instant",
+      "name": "Matilde - Clear & Friendly",
+      "preview_audio_url": "https://resource2.heygen.ai/voice_preview/xa1qIqP1V00NcQl4ST2u.mp3",
+      "status": "ACTIVE",
+      "tags": [
+        "Young",
+        "Clear",
+        "Smooth",
+        "Bright"
+      ],
+      "voice_id": "430e94bfa9d141ab9f688953aa7ba892"
+    }
+  ],
+  "masculinas": [
+    {
+      "created_at": 1792542512,
+      "gender": "male",
+      "language": "pt",
+      "locale": "pt-BR",
+      "mode": "instant",
+      "name": "Afonso - Warm & Resonant",
+      "preview_audio_url": "https://resource2.heygen.ai/voice_preview/xx0reTOyunOIWIY1ghDr.mp3",
+      "status": "ACTIVE",
+      "tags": [
+        "Old",
+        "Warm",
+        "Resonant",
+        "Smooth"
+      ],
+      "voice_id": "9ce5f601f9e04382bb26141d5a3f839d"
+    },
+    {
+      "created_at": 1792542210,
+      "gender": "male",
+      "language": "pt",
+      "locale": "pt-BR",
+      "mode": "instant",
+      "name": "Murilo - Bright & Articulate",
+      "preview_audio_url": "https://resource2.heygen.ai/voice_preview/wzvW3dnWbpwHSkZFUKo9.mp3",
+      "status": "ACTIVE",
+      "tags": [
+        "Young",
+        "Bright"
+      ],
+      "voice_id": "d703f08d1ef34302a36945aa3efc7b3f"
+    },
+    {
+      "created_at": 1795551120,
+      "gender": "male",
+      "language": "pt",
+      "locale": "pt-BR",
+      "mode": "instant",
+      "name": "Rogerio - Smooth & Measured",
+      "preview_audio_url": "https://resource2.heygen.ai/voice_preview/qzkSOIXp5ABLFQtseVB8.mp3",
+      "status": "ACTIVE",
+      "tags": [
+        "Mature",
+        "Smooth",
+        "Clear",
+        "Full"
+      ],
+      "voice_id": "e53736ed385f4b9f9dc8635a4eef3b4f"
+    },
+    {
+      "created_at": 1795627441,
+      "gender": "male",
+      "language": "pt",
+      "locale": "pt-PT",
+      "mode": "instant",
+      "name": "Duarte - Rich & Measured",
+      "preview_audio_url": "https://resource2.heygen.ai/voice_preview/e0KR5ABUA2G2lQB40wUA.mp3",
+      "status": "ACTIVE",
+      "tags": [
+        "Mature",
+        "Rich",
+        "Clear",
+        "Smooth"
+      ],
+      "voice_id": "f4ca62d905da4765a7b57aac56241a22"
+    }
+  ]
+}

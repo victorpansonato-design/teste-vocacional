@@ -1,0 +1,293 @@
+/* Interações das salas: segurar, close-up de pista e a Dona Cida. Identidade da HQ. */
+
+/* alarme: a sala pisca em vermelho enquanto o protótipo apita */
+.hq[data-alarme='true'] .hq-palco::after {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: radial-gradient(circle at 20% 48%, #ff2a2a66, #ff000022 45%, transparent 70%);
+  content: '';
+  pointer-events: none;
+  animation: it-alarme 700ms steps(2, jump-none) infinite;
+  mix-blend-mode: screen;
+}
+@keyframes it-alarme { 50% { opacity: .15; } }
+
+.it-segurar {
+  position: absolute;
+  z-index: 7;
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #07162f66;
+  color: #fff;
+  translate: -50% -50%;
+  /* dentro da arte (que tem zoom): desfaz a escala para o anel ter sempre o mesmo tamanho na tela */
+  transform: scale(calc(1 / var(--z, 1)));
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  animation: it-segurar-pulso 1.1s ease-in-out infinite;
+}
+.it-segurar[data-carga] { animation: none; scale: 1.08; }
+.it-segurar svg { position: absolute; inset: 0; width: 100%; height: 100%; rotate: -90deg; }
+.it-segurar-fundo { fill: none; stroke: #ffffff55; stroke-width: 6; }
+.it-segurar-carga { fill: none; stroke: #ffd23f; stroke-width: 7; stroke-linecap: round; filter: drop-shadow(0 0 6px #ffd23f); }
+.it-segurar-rotulo { position: relative; font-size: 14px; font-style: italic; font-weight: 850; text-shadow: 0 1px 4px #000; }
+@keyframes it-segurar-pulso { 50% { scale: 1.1; box-shadow: 0 0 0 10px #ff2a2a33; } }
+
+/* close-up da pista */
+.it-inspecao {
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 14px;
+  padding: 80px 18px calc(env(safe-area-inset-bottom) + 20px);
+  background: #000000a6;
+  animation: it-fade 260ms ease both;
+}
+.it-inspecao-quadro {
+  position: relative;
+  width: min(100%, 420px);
+  margin: 0;
+  overflow: hidden;
+  border: 3px solid #f4f2ed;
+  background: #07162f;
+  box-shadow: 7px 8px 0 #000a;
+  rotate: -1.5deg;
+  animation: it-quadro 520ms cubic-bezier(.34, 1.4, .64, 1) both;
+}
+.it-inspecao-quadro img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
+.it-inspecao-quadro figcaption { display: grid; gap: 4px; padding: 12px 14px 14px; background: #f4f2ed; color: #07162f; }
+.it-inspecao-quadro strong { font-size: 13px; font-weight: 850; letter-spacing: .06em; text-transform: uppercase; color: #1249da; }
+.it-inspecao-quadro span { font-size: clamp(17px, 4.8vw, 20px); font-style: italic; font-weight: 800; line-height: 1.2; letter-spacing: -.02em; }
+.it-voltar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 46px;
+  padding: 0 18px;
+  border: 2px solid #f4f2ed;
+  border-radius: 999px;
+  background: #07162f;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 800;
+}
+@keyframes it-quadro { from { opacity: 0; scale: .7; rotate: 6deg; } }
+@keyframes it-fade { from { opacity: 0; } }
+
+/* pista já vista: o anel do objeto fica marcado */
+.hq-alvo[data-visto='true'] .hq-alvo-anel { border-color: #ffd23f; animation: none; }
+.hq-alvo[data-visto='true'] .hq-alvo-anel::after { background: #ffd23f; box-shadow: 0 0 10px #ffd23f; }
+
+/* botão "Já sei o que fazer" e contador de pistas */
+.it-pistas {
+  position: absolute;
+  inset: auto 16px calc(env(safe-area-inset-bottom) + 18px);
+  z-index: 7;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  animation: it-fade 300ms ease both;
+}
+.it-pistas-conta { padding: 6px 12px; background: #07162fcc; color: #fff; font-size: 14px; font-weight: 800; border-radius: 999px; }
+.it-pistas-pronto {
+  min-height: 50px;
+  padding: 0 18px;
+  border: 2.5px solid #07162f;
+  border-radius: 4px;
+  background: #ffd23f;
+  color: #07162f;
+  font-size: 16px;
+  font-style: italic;
+  font-weight: 850;
+  box-shadow: 0 4px 0 #07162f;
+}
+
+/* a Dona Cida em quadrinho */
+.it-cida {
+  position: absolute;
+  inset: auto 12px calc(env(safe-area-inset-bottom) + 16px);
+  z-index: 9;
+  display: grid;
+  grid-template-columns: 104px 1fr;
+  align-items: end;
+  gap: 10px;
+  animation: it-cida-entra 520ms cubic-bezier(.34, 1.4, .64, 1) both;
+}
+.it-cida-quadro {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  padding: 8px 6px 6px;
+  border: 3px solid #07162f;
+  background: #fbe3c8;
+  box-shadow: 5px 6px 0 #000a;
+  rotate: -2deg;
+}
+.it-cida-quadro .jg-cida-retrato { width: 86px; height: 86px; border-radius: 0; border: 0; background: transparent; object-fit: contain; }
+.it-cida-chamada { position: absolute; top: -14px; left: 50%; display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; translate: -50% 0; background: #14b38a; color: #fff; font-size: 10.5px; font-weight: 850; white-space: nowrap; animation: it-toca 900ms ease-in-out infinite; }
+.it-cida-nome { margin-top: 2px; padding: 1px 6px; background: #07162f; color: #fff; font-size: 12px; font-style: italic; font-weight: 850; }
+.it-cida-balao {
+  position: relative;
+  margin: 0 0 10px;
+  padding: 12px 14px 13px;
+  border: 2.5px solid #07162f;
+  background: #fffdf6;
+  color: #07162f;
+  font-size: clamp(16px, 4.5vw, 19px);
+  font-style: italic;
+  font-weight: 800;
+  line-height: 1.22;
+  letter-spacing: -.02em;
+  box-shadow: 4px 5px 0 #07162f55;
+  rotate: 1deg;
+}
+.it-cida-balao::before { position: absolute; bottom: 14px; left: -13px; width: 13px; height: 16px; background: #07162f; clip-path: polygon(100% 0, 0 60%, 100% 100%); content: ''; }
+@keyframes it-cida-entra { from { opacity: 0; translate: -40px 30px; } }
+@keyframes it-toca { 50% { scale: 1.08; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .hq[data-alarme='true'] .hq-palco::after { animation: none; opacity: .5; }
+  .it-segurar, .it-cida-chamada { animation: none; }
+}
+
+/* pistas: etiqueta curta embaixo do anel (três objetos lado a lado não cabem com etiqueta ao lado) */
+.hq-alvo[data-lado='baixo'] .hq-alvo-rotulo {
+  top: calc(100% - 2px);
+  left: 50%;
+  padding: 4px 11px 5px 12px;
+  font-size: 14px;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.hq-alvo[data-visto='true'] .hq-alvo-rotulo::before { background: linear-gradient(102deg, #b88a00, #e0a800); }
+
+/* o personagem entrando na sala: de costas, em primeiro plano, e sai de cena quando a ação começa */
+.hq-costas {
+  position: absolute;
+  bottom: -12vh;
+  left: -6vw;
+  z-index: 3;
+  width: auto;
+  height: 78vh;
+  max-width: none;
+  opacity: 0;
+  filter: brightness(.55) saturate(.9) drop-shadow(0 0 30px #0008);
+  translate: -30% 8%;
+  pointer-events: none;
+  transition: opacity 500ms ease, translate 900ms cubic-bezier(.2, .78, .24, 1);
+}
+.hq-costas[data-em-cena='true'] { opacity: 1; translate: 0 0; }
+
+/* sapinho escondido: sem anel (é segredo); um toque e ele é seu */
+.hq-sapo {
+  position: absolute;
+  z-index: 1;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  transform: translate(-50%, -50%) scale(calc(1 / var(--z, 1)));
+  cursor: pointer;
+}
+.hq-sapo-achou {
+  position: absolute;
+  top: 40%;
+  left: 50%;
+  z-index: 10;
+  padding: 8px 16px 9px;
+  background: #7bd389;
+  color: #07162f;
+  font-size: 20px;
+  font-style: italic;
+  font-weight: 850;
+  box-shadow: 4px 5px 0 #07162f;
+  translate: -50% 0;
+  pointer-events: none;
+  animation: it-sapo 1800ms cubic-bezier(.34, 1.56, .64, 1) both;
+}
+@keyframes it-sapo { 0% { opacity: 0; scale: .3; rotate: -12deg; } 15% { opacity: 1; scale: 1.1; rotate: 3deg; } 25% { scale: 1; rotate: -2deg; } 80% { opacity: 1; } 100% { opacity: 0; translate: -50% -60px; } }
+
+/* grade final: o aviso de "já escolheu o máximo" treme no lugar do contador */
+.hq-escolhas-aviso { display: inline-block; color: #ffd23f; font-weight: 800; animation: it-treme 380ms ease both; }
+@keyframes it-treme { 20%, 60% { translate: -5px 0; } 40%, 80% { translate: 5px 0; } }
+
+/* a Dona Cida em quadro grande (janela): a arte em cima, o retrato e o balão embaixo */
+.it-cida[data-quadro] { grid-template-rows: auto auto; }
+.it-cida-grande {
+  grid-column: 1 / -1;
+  justify-self: center;
+  width: min(78vw, 330px);
+  margin: 0 0 4px;
+  overflow: hidden;
+  border: 3px solid #f4f2ed;
+  box-shadow: 7px 8px 0 #000a;
+  rotate: 1.5deg;
+  animation: it-quadro 560ms cubic-bezier(.34, 1.4, .64, 1) both;
+}
+.it-cida-grande img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; object-position: 50% 30%; }
+
+/* o final na casa da Dona Cida: quadro em tela cheia com zoom lento */
+.it-final { position: absolute; inset: 0; z-index: 8; overflow: hidden; background: #07162f; animation: it-fade 600ms ease both; }
+.it-final-moldura { position: absolute; inset: 0; }
+.it-final-arte { width: 100%; height: 100%; object-fit: cover; animation: it-final-zoom 9s linear both; }
+/* close do pingente: quadro quadrado no meio da tela, com o pingente na posição do desenhado */
+.it-final[data-quadrado] { display: grid; place-items: center; background: #07162f; }
+.it-final[data-quadrado] .it-final-moldura { position: relative; inset: auto; width: min(100vw, 72vh); aspect-ratio: 1; border-block: 4px solid #f4f2ed; overflow: hidden; }
+.it-final[data-quadrado] .it-final-arte { animation: none; }
+@keyframes it-final-zoom { from { scale: 1.12; } to { scale: 1; } }
+.it-final-legenda {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 16px);
+  left: 16px;
+  max-width: 78%;
+  margin: 0;
+  padding: 8px 12px 9px;
+  border: 2.5px solid #07162f;
+  background: #ffd23f;
+  color: #07162f;
+  font-size: clamp(15px, 4.4vw, 18px);
+  font-style: italic;
+  font-weight: 850;
+  line-height: 1.2;
+  box-shadow: 4px 5px 0 #000a;
+  rotate: -1.5deg;
+  animation: it-quadro 480ms cubic-bezier(.34, 1.4, .64, 1) both;
+}
+.it-final-personagem { position: absolute; bottom: -2%; right: -6%; height: 78%; width: auto; max-width: none; filter: drop-shadow(-8px 10px 0 #07162f66); animation: it-chega 900ms cubic-bezier(.2, .78, .24, 1) both; }
+@keyframes it-chega { from { translate: 60% 0; opacity: 0; } }
+.it-final-pingente {
+  position: absolute;
+  top: 54%;
+  left: 57.5%;
+  display: grid;
+  place-items: center;
+  width: 19%;
+  min-width: 64px;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffd23f66, transparent 68%);
+  translate: -50% -50%;
+  animation: it-pingente 1.3s ease-in-out infinite;
+}
+.it-final-pingente img { width: 78%; height: 78%; object-fit: contain; filter: drop-shadow(0 6px 10px #0008); }
+.it-final-pingente[data-apertou] { animation: it-apertou 700ms ease-out both; }
+@keyframes it-pingente { 50% { scale: 1.08; box-shadow: 0 0 0 16px #ffd23f22; } }
+@keyframes it-apertou { 0% { scale: .82; } 40% { scale: 1.1; box-shadow: 0 0 60px 30px #ff3b3b88; } 100% { scale: 1; box-shadow: 0 0 0 0 #ff3b3b00; } }
+/* sem o ícone do pingente (arte ainda não pronta): um botão vermelho desenhado */
+.it-final-pingente::before { position: absolute; width: 42%; aspect-ratio: 1; border: 5px solid #07162f; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ff8a8a, #d61f2c 60%); content: ''; z-index: -1; }

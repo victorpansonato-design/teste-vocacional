@@ -1,0 +1,65 @@
+{
+  "olhos": {
+    "cx": 551,
+    "cy": 487,
+    "rx": 209,
+    "ry": 91
+  },
+  "resolucao": [
+    941,
+    1672
+  ],
+  "verificacao": {
+    "unidade": "Diferença absoluta média por canal RGB de 8 bits (0 a 255).",
+    "deslocamento": "Translação aplicada à geração em pixels, x positivo para a direita e y positivo para baixo.",
+    "busca_px": [
+      -12,
+      12
+    ],
+    "janela_do_rosto": {
+      "x_min": 252,
+      "y_min": 292,
+      "x_max_exclusivo": 871,
+      "y_max_exclusivo": 882
+    },
+    "metodo": "Pillow e NumPy. Normaliza a edição para a resolução do novo close e mede os 625 deslocamentos inteiros na janela facial fora da elipse. Alinha a partir do menor erro e funde duas máscaras esfumadas sobre as pálpebras limitadas pela elipse. A métrica fora da região abrange a imagem inteira. A métrica realinhada precede a fusão.",
+    "arquivos": {
+      "olhos-meio.png": {
+        "regiao": "olhos",
+        "tentativa_selecionada": 2,
+        "resolucao_gerada": [
+          941,
+          1671
+        ],
+        "dx": 0,
+        "dy": 1,
+        "pixels_fora_regiao": 1513659,
+        "diferenca_media_fora_regiao": 0.0,
+        "diferenca_maxima_fora_regiao": 0,
+        "diferenca_media_geracao_fora_regiao": 3.547052,
+        "diferenca_media_realinhada_fora_regiao": 3.762025,
+        "diferenca_media_rosto_fora_regiao_antes": 4.538968,
+        "diferenca_media_rosto_fora_regiao_depois": 4.376784,
+        "diferenca_media_dentro_regiao": 9.731722
+      },
+      "olhos-fechados.png": {
+        "regiao": "olhos",
+        "tentativa_selecionada": 2,
+        "resolucao_gerada": [
+          941,
+          1670
+        ],
+        "dx": 0,
+        "dy": 0,
+        "pixels_fora_regiao": 1513659,
+        "diferenca_media_fora_regiao": 0.0,
+        "diferenca_maxima_fora_regiao": 0,
+        "diferenca_media_geracao_fora_regiao": 3.449246,
+        "diferenca_media_realinhada_fora_regiao": 3.449246,
+        "diferenca_media_rosto_fora_regiao_antes": 4.264543,
+        "diferenca_media_rosto_fora_regiao_depois": 4.264543,
+        "diferenca_media_dentro_regiao": 10.751272
+      }
+    }
+  }
+}

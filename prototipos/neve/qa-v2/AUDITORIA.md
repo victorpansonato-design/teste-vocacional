@@ -1,0 +1,23 @@
+# Altitude · retomada e auditoria anterior à v2
+
+Escopo do COMECE_AQUI e do plano, fase 1, prompts 01 a 04. Melhorar do pico ao pouso e atravessar a volta completa sem regressões. Não ampliar biomas. Codex é responsável por prototipos/neve. Claude foi chamado no Orca em leitura para revisão, bloqueada por expiração da sessão OAuth. Não há raiz Git local. Cópia dos fontes planos, configurações e HTML autônomo em antes/. Os diretórios de arte compartilhados permanecem intactos.
+
+## Três bases diferentes
+
+- O vídeo do pack (444 × 832, 30 fps, 30,37 s) mostra o modelo anterior. Na abertura Lia ocupa perto de um terço do quadro. Aos 5,71 s as marcas longas da pista convergem no horizonte. Entre 8,57 e 11,50 s a rampa toma o quadro. Aos 12,33 s a prancha já gira. De 13,17 a 14,83 s aparece a face frontal com pouca articulação, depois a pergunta. Aos 15,67 s chega o broche. Aos 16,50 s vem a roupa rosa, aos 18,17 s o retorno. Aos 19 s já há contato e faixa magenta. De 22,86 a 28,57 s o rastro permanece e o HUD chega a 22. Análise por amostragem visual, incluindo a janela de voo em maior frequência.
+- A versão que recebemos já tem outro rosto, malha com poses e um arco de gelo. A gravação de controle em antes/ usa a versão exportada local com o mesmo comando de direção usado para a v2. O percurso tem tempo e coleta diferentes do vídeo do pacote.
+- A referência de identidade é lia_referencia_aprovada.webp junto de gameplay_e_personagem_aprovados.webp. O rosto original, as tranças castanhas, argolas e lentes, jaqueta amarela, creme, roxo e contorno são prioritários. gameplay_vertical_alvo.png guia a abertura. As variações de cabelo rosa informam profundidade, dimensão em cruzeiro, curva e salto. O recorte 02 guia materiais e o 05 guia rampa. Não importar cronômetro, ranking, botões extras ou perguntas das pranchas.
+
+## Mapa técnico e causas confirmadas
+
+- A aplicação principal usa React, Vite, TS e testes Vitest. Em src/jogo há abertura, jogador, salas, teste e final. A Rota mantém conteúdo e decisões separados. A prévia Altitude é isolada, não lê cadastro nem grava diagnóstico. Só guarda a opção em memória. As 30 coroas medem a partida. Conservar os três caminhos da Festa das Luzes e a história.
+- prototipos/neve usa TypeScript, Three.js 0.186.1, WebGL2, Vite e exportar.mjs. npm test usa node:test, três testes passam na entrada. npm run build verifica TS, empacota e exporta Altitude.html. empacotar.mjs prepara WebP com Sharp. HUD em DOM, CSS vertical, eventos de ponteiro, teclado, pausa e áudio Web Audio em game.ts, hud.ts e sound.ts. magia.ts anima o broche. O relógio do jogo usa passos de 1/120 s.
+- piloto.ts aplica sete folhas de poses sobre uma malha rasa com pesos de ossos. O resultado preserva melhor a face. Roupa, volume, pés e silhueta mudam nos cortes. O modelo antigo em lia.ts e Lia.html não é o piloto ativo. Fase 2 exige modelagem, rig e movimento completos. Não aprovar como 3D final.
+- world.ts já possui instâncias, cercas, chalés, gôndolas e partículas reaproveitadas. serra.ts projeta pintura em profundidades variáveis. Há paralaxe, mas as serras ainda compartilham uma projeção. Árvores e entrada do arco são planos recortados. Nas capturas entre 4,5 e 6 s há galhos invadindo o quadro. O afastamento precisa levar em conta essa oclusão.
+- A câmera usa oscilação por tempo e altura calculada a partir da pose em enquadramento.ts. A variação brusca de tamanho entre poses muda a posição da câmera. A distância cresce 8,6 m em meio segundo no salto. Corrigir primeiro a continuidade e leitura.
+- run.ts avança 17 m/s até o salto. A inclinação não afeta o avanço. O limite lateral corta posição mesmo com velocidade apontando para fora. A altura do salto acompanha as ondulações do terreno. Rampa, sombra e contato são calculados separadamente.
+- A faixa de neve usa largura normalizada, ruído até 11 × 0,43 e faixas de sombra sem ligação com a geometria. O corte da pista tem seção quase constante e inclinação lateral mínima. Criar relevo, contato e normais compartilhados, separar escala de material da largura e medir a carga.
+
+## Ordem de validação
+
+Comparar a mesma entrada em antes e depois. Testar contato e salto sob taxas distintas, leitura em tela estreita, escolha tardia, três skins, retomada e reinício. Gravar a página inteira. Medir a cadência fora da gravação. Só depois discutir fase 2, seguida de ambiente, orbes e áudio e, por último, dispositivos e expansão.

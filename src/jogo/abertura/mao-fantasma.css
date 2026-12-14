@@ -1,0 +1,37 @@
+/* Mãozinha fantasma: o ponto do gesto é a ponta do indicador (13px, 4px do desenho). */
+.mf-mao {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 90;
+  margin: -4px 0 0 -13px;
+  transform-origin: 13px 4px;
+  pointer-events: none;
+  opacity: 0;
+  filter: drop-shadow(2px 4px 0 rgb(0 0 0 / 0.35));
+}
+.mf-toque {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 89;
+  width: 40px;
+  height: 40px;
+  margin: -20px 0 0 -20px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.22);
+  box-shadow: 0 0 0 2px rgb(7 22 47 / 0.35);
+  pointer-events: none;
+  opacity: 0;
+}
+.mf-copia {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 88;
+  pointer-events: none;
+  opacity: 0;
+  filter: drop-shadow(0 8px 14px rgb(0 0 0 / 0.45));
+}
+.mf-mao[data-fim], .mf-toque[data-fim], .mf-copia[data-fim] { display: none; }

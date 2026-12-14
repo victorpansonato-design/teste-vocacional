@@ -1,0 +1,38 @@
+{
+  "nina": {
+    "voice_id": "2add4ffcf857457a85811091d4825b1c",
+    "nome_heygen": "Feminina ofc",
+    "seed": 2026,
+    "speed": 1
+  },
+  "theo": {
+    "voice_id": "37510f86980945878e5b5e2c254cc5f2",
+    "nome_heygen": "MASCULINO MP3 OFC",
+    "seed": 2026,
+    "speed": 1
+  },
+  "lia": {
+    "voice_id": "XSfoMn2r6ypKgHOvu4Gs",
+    "nome_heygen": "Warm Brazilian Sophie",
+    "seed": 2026,
+    "speed": 1
+  },
+  "caio": {
+    "voice_id": "76871e46d378492da991201842cbe8b2",
+    "nome_heygen": "Lucas - Bright & Energetic",
+    "seed": 2026,
+    "speed": 1
+  },
+  "victor": {
+    "voice_id": "193e4059e3024727ae0973572c440d33",
+    "nome_heygen": "Rafael",
+    "seed": 2026,
+    "speed": 1
+  },
+  "cida": {
+    "voice_id": "8514c9f3863c454d80cb32d1488d4e63",
+    "nome_heygen": "Lourdes - Warm & Kind",
+    "seed": 2026,
+    "speed": 1
+  }
+}

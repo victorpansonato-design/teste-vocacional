@@ -1,0 +1,65 @@
+{
+  "olhos": {
+    "cx": 493,
+    "cy": 560,
+    "rx": 239,
+    "ry": 102
+  },
+  "resolucao": [
+    941,
+    1672
+  ],
+  "verificacao": {
+    "unidade": "Diferenca absoluta media por canal RGB de 8 bits (0 a 255)",
+    "deslocamento": "Pixels aplicados a geracao, com x positivo para direita e y positivo para baixo",
+    "busca_px": [
+      -12,
+      12
+    ],
+    "janela_do_rosto": {
+      "x_min": 213,
+      "y_min": 310,
+      "x_max_exclusivo": 832,
+      "y_max_exclusivo": 939
+    },
+    "metodo": "Pillow e NumPy. Normaliza a geracao para a resolucao do novo close, testa as 625 translacoes inteiras na janela facial fora da elipse e funde as palpebras com mascara esfumada, restrita ao interior das lentes e da elipse. A metrica realinhada e anterior a fusao.",
+    "arquivos": {
+      "olhos-meio.png": {
+        "regiao": "olhos",
+        "tentativa_selecionada": 1,
+        "resolucao_gerada": [
+          941,
+          1671
+        ],
+        "dx": 0,
+        "dy": 1,
+        "pixels_fora_regiao": 1496805,
+        "diferenca_media_fora_regiao": 0.0,
+        "diferenca_maxima_fora_regiao": 0,
+        "diferenca_media_geracao_fora_regiao": 3.077122,
+        "diferenca_media_realinhada_fora_regiao": 3.114445,
+        "diferenca_media_rosto_fora_regiao_antes": 3.720099,
+        "diferenca_media_rosto_fora_regiao_depois": 3.537617,
+        "diferenca_media_dentro_regiao": 10.144447
+      },
+      "olhos-fechados.png": {
+        "regiao": "olhos",
+        "tentativa_selecionada": 2,
+        "resolucao_gerada": [
+          941,
+          1671
+        ],
+        "dx": 0,
+        "dy": 0,
+        "pixels_fora_regiao": 1496805,
+        "diferenca_media_fora_regiao": 0.0,
+        "diferenca_maxima_fora_regiao": 0,
+        "diferenca_media_geracao_fora_regiao": 3.028107,
+        "diferenca_media_realinhada_fora_regiao": 3.028107,
+        "diferenca_media_rosto_fora_regiao_antes": 4.088975,
+        "diferenca_media_rosto_fora_regiao_depois": 4.088975,
+        "diferenca_media_dentro_regiao": 10.563096
+      }
+    }
+  }
+}
