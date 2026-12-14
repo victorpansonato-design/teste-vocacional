@@ -14,11 +14,13 @@ Esta é uma prova com a Lia e uma decisão ilustrativa. Falta avaliar acabamento
 
 Na capa, **Ver a pista** mostra a câmera inicial. **Jogar** abre a orbe do guia e um treino de direção, que pode ser pulado. Na versão integrada, o treino começa logo depois da escolha da Lia. O botão **Jogos** na pausa ou no fim retorna à seleção. Há um único layout vertical que ocupa o celular, com largura máxima de 9/16 da altura. Em telas largas o jogo fica centralizado.
 
-A partida usa a Lia ilustrada aprovada, com as folhas originais de descida, manobra, troca e retorno. As curvas animam o mesmo desenho de forma contínua. As escolhas liberam Chama solar, Aurora rosa ou Pulso polar. O modelo 3D com acessórios fica restrito ao [estúdio experimental](Altitude.html?atelier). Para mudar a personagem da pista, compare as capturas de [descida](qa-v2/aprovada/inicio.png) e [salto](qa-v2/aprovada/pergunta.png) com a nova proposta e obtenha aprovação visual antes de substituir as artes.
+A partida mantém a Lia ilustrada aprovada na descida e na manobra. Depois da confirmação, a roupa e a prancha mudam e surge um parceiro 3D. Cada uma das três atividades libera um conjunto na partida. Na chegada, toque em **Ver peças em 3D** e arraste para girar o parceiro, a prancha ou o acessório. A galeria também funciona pelas setas. Escolha **Resultado** ou pressione Esc para voltar.
+
+Para comparar, [a opção clássica](Altitude.html?classica) usa Chama solar, Aurora rosa e Pulso polar. O modelo 3D experimental de corpo inteiro continua restrito ao [estúdio](Altitude.html?atelier). Para mudar a personagem da pista, compare as capturas de [descida](qa-v2/aprovada/inicio.png) e [salto](qa-v2/aprovada/pergunta.png) com a nova proposta e obtenha aprovação visual antes de substituir as artes.
 
 A pintura do vale é uma textura projetada sobre uma malha com profundidade variável. As cristas, os bosques e o fundo do vale ganham distâncias próprias. A pista, os chalés, as cercas e as gôndolas têm posições em 3D. Os pinheiros e as camadas do arco são recortes. A versão de estudo anterior em Lia.html permanece isolada e não representa a atleta atual.
 
-[Partida com turbo](qa-v2/turbo/partida.mp4) · [Partida anterior com a Lia aprovada](qa-v2/aprovada/partida.mp4) · [Histórico do estudo 3D, escolha de jogo e tutorial](qa-v2/pista3d/README.md) · [Decisão com fotos, pausa e partida com som](qa-v2/decisao/README.md) · [Capturas anteriores](previa) · [Artes e prompts](arte-mobile.md) · [Broches e estudos anteriores](arte-lia.md)
+[Conjuntos e galeria 3D](qa-v2/conjuntos/README.md) · [Artes e prompts dos conjuntos](arte/conjuntos.md) · [Partida com turbo](qa-v2/turbo/partida.mp4) · [Partida anterior com a Lia aprovada](qa-v2/aprovada/partida.mp4) · [Histórico do estudo 3D, escolha de jogo e tutorial](qa-v2/pista3d/README.md) · [Decisão com fotos, pausa e partida com som](qa-v2/decisao/README.md) · [Capturas anteriores](previa) · [Artes e prompts](arte-mobile.md) · [Broches e estudos anteriores](arte-lia.md)
 
 ## Desenvolvimento
 
@@ -26,7 +28,8 @@ Use Node 24 e execute `npm ci` na raiz e depois nesta pasta. O tutorial importa 
 
 - `run.ts` simula a descida e as escolhas em passos de 1/120 s.
 - `enquadramento.ts` define os ângulos, a pose e a altura da atleta na tela.
-- `piloto.ts` anima a Lia na pista com as ilustrações `partida`, `voo`, `troca` e `retorno`. A exportação verifica se as quatro estão no HTML.
+- `piloto.ts` anima a Lia na pista com as ilustrações `partida`, `voo`, `troca` e `retorno`. As variantes usam `circuito`, `atelie` e `orbita`. A exportação verifica se as sete folhas estão no HTML.
+- `transicao.ts` e `reliquias.ts` animam a troca e os parceiros. `pecas.ts` e `vitrine.ts` montam os modelos de inspeção no mesmo renderizador da pista.
 - `studio.ts`, `lia.ts`, `trancas.ts`, `rosto.ts` e `arsenal.ts` são o estudo 3D separado.
 - `world.ts`, `ambiente.ts`, `serra.ts`, `coroas.ts` e `paint.ts` desenham a câmera, o relevo, as partículas e os objetos.
 - `game.ts`, `guia.ts`, `hud.ts`, `style.css`, `magia.ts` e `sound.ts` controlam interação, interface, transformação e áudio.
