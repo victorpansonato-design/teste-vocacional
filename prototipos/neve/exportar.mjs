@@ -11,7 +11,7 @@ if (unique.size !== images.length) throw new Error('WebP duplicado na exporta√ß√
 // The approved sheets, the studio and the scenery must survive byte for byte.
 for (const key of [
   'partida', 'voo', 'troca', 'retorno', 'circuito', 'atelie', 'orbita',
-  'vale', 'pins', 'rosto', 'capa', 'lia', 'arco', 'pinheiro',
+  'prisma', 'cosmos', 'travessia', 'vale', 'pins', 'rosto', 'capa', 'lia', 'arco', 'pinheiro',
 ]) {
   const art = await readFile(`texturas/${key}.webp`, 'base64')
   if (!unique.has(art)) throw new Error(`Falta a arte aprovada em ${key}.webp`)

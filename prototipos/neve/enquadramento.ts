@@ -37,9 +37,9 @@ export function shot(r: Run, aspect: number, reduced: boolean) {
   const spin = giroNoAr(r)
   // Keep one board and one set of bindings per outfit while carving.
   // Direction changes continuously through the rig, never via a pose threshold.
-  if (t < 14 && r.heranca >= 0) {
-    sheet = 'troca'
-    frame = 3 + r.heranca
+  if (t < 16.48 && r.heranca >= 0) {
+    sheet = t >= 14 && t < 15.08 ? 'retorno' : 'troca'
+    frame = t < 14 ? 3 + r.heranca : r.heranca
   } else if (t >= 14 && t < 16.48) {
     sheet = 'voo'
     frame = t < 14.93 ? 0 : t < 15.27 ? 1 : 2
@@ -61,7 +61,7 @@ export function shot(r: Run, aspect: number, reduced: boolean) {
   const h = Math.min(lerp(lerp(size, airHeight, fly), 0.395, final), aspect * (0.8 + 0.09 * change))
   const floating = 0.353 - 0.115 * trick + 0.187 * change + (reduced ? 0 : 0.006 * Math.sin(r.age * 2.4))
   const y = lerp(lerp(tail - h * 0.5, floating, fly), 0.264, final)
-  const roll = reduced ? 0 : lerp(lerp(-lean * 0.225 + bank(r.s) * 0.75, spin, fly), -0.04, final)
+  const roll = reduced ? 0 : lerp(lerp(-lean * 0.225 + bank(r.s) * 0.75, spin, fly), -0.04, final) + (reduced ? 0 : r.jump * .15)
   return {
     tail,
     sheet,

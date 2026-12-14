@@ -1,5 +1,7 @@
 import { Run, clamp, peakTime, smooth } from './run.ts'
 
+// Companion index by airborne choice. The original answer stays untouched.
+const parceiros = [[0,1,2],[0,2,1],[2,1,0]]
 export const pistas = [
   { nome: 'Vila das Luzes', marcos: [peakTime, 24.6], inicio: 0, cor: '#ffca0a' },
   { nome: 'Gruta de Cristal', marcos: [6.1, peakTime, 24.1], inicio: 2, cor: '#74fff8' },
@@ -11,16 +13,16 @@ export const pistas = [
 export const desafios = [
   [
     { s: 154, x: -0.6, raio: 1.63, tipo: 'cavalete', dica: 'Desvie pela direita' },
-    { s: 327, x: -2.6, raio: 1.08, tipo: 'trenó', dica: 'Passe pelo trenó' },
+    { s: 327, x: -2.6, raio: 1.08, tipo: 'trenó', dica: 'Desvie do trenó' },
   ],
   [
     { s: 54, x: 0.7, raio: 1.7, tipo: 'quartzo', dica: 'Contorne o cristal' },
     { s: 177, x: 0, raio: 1.52, tipo: 'bola', dica: 'Cuidado com a neve' },
-    { s: 312, x: 0.45, raio: 1.67, tipo: 'fenda', dica: 'Gelo fino à direita' },
+    { s: 312, x: 0.45, raio: 1.67, tipo: 'fenda', dica: 'Contorne a fenda' },
     { s: 397, x: 3.2, raio: 2.05, tipo: 'arco', dica: 'Atravesse o anel' },
   ],
   [
-    { s: 37, x: 3.3, raio: 2, tipo: 'cometa', dica: 'Voe pelo cometa' },
+    { s: 37, x: 3.3, raio: 2, tipo: 'cometa', dica: 'Mire no arco rosa' },
     { s: 145, x: -0.6, raio: 1.45, tipo: 'rover', dica: 'Passe pelo robô' },
     { s: 190, x: 0.3, raio: 1.3, tipo: 'meteoro', dica: 'Meteorito na pista' },
     { s: 349, x: 0, raio: 1.35, tipo: 'satélite', dica: 'Desvie do satélite' },
@@ -62,7 +64,8 @@ export class Trecho extends Run {
   }
   choose(i: number) {
     if (!this.waiting || !Number.isInteger(i) || i < 0 || i > 2) return false
-    if (this.marco === peakTime && !super.choose(i)) return false
+    if (this.marco === peakTime && !super.choose(parceiros[this.chapter][i])) return false
+    if (!this.flying) this.assinatura = this.indice * 3 + i
     this.respostas.push(i)
     return true
   }
@@ -88,7 +91,10 @@ export class Trecho extends Run {
     const acertou = bonus(d) ? dentro : !dentro
     this.eventos.push({ desafio: d, acertou })
     if (acertou) {
-      if (bonus(d)) this.boost = 1
+      if (bonus(d)) {
+        this.boost = 1
+        if (d.tipo === 'cometa') this.pop()
+      }
       else this.forward = Math.min(27.3, this.forward + 1.25)
     } else if (!bonus(d)) {
       // A soft bump, never a missed decision, lost answer or forced restart.
@@ -108,7 +114,9 @@ export class Travessia {
   proximo() {
     const r = this.atual
     if (!r.done || this.fim || r.respostas.length !== r.pista.marcos.length) return false
-    this.trechos.push(new Trecho(r.chapter + 1, r.pick))
+    const seguinte = new Trecho(r.chapter + 1, r.pick)
+    seguinte.assinatura = r.assinatura
+    this.trechos.push(seguinte)
     return true
   }
 }

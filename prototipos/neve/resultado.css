@@ -120,6 +120,22 @@
   color: var(--tinta);
   clip-path: polygon(0 18px, 100% 0, 100% 100%, 0 100%);
 }
+#resultado-neve .outra-area {
+  margin: 26px 0;
+  padding: 20px 0 10px;
+  border-block: 2px solid #b8d1ed;
+}
+#resultado-neve .outra-area summary { color: #0b418d }
+#resultado-neve select {
+  margin: 8px 0 12px;
+  display: block; width: 100%;
+  font: inherit;
+  color: var(--tinta);
+  background: white;
+  border: 2px solid var(--tinta);
+  border-radius: 10px;
+  padding: 12px;
+}
 #resultado-neve article h2 {
   font-size: clamp(1.8rem, 8.5vw, 2.7rem);
   text-shadow: none;

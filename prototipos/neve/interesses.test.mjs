@@ -2,7 +2,26 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import catalogo from '../../src/jogo/teste/cursos.gerados.json' with { type: 'json' }
-import { decisoes, lerInteresses } from './interesses.ts'
+import { areas, decisoes, explorarArea, lerInteresses } from './interesses.ts'
+
+test('exploração opcional por área mantém todas as ofertas e não altera o perfil', () => {
+  const respostas = [0,2,0,1,2,1,0,2]
+  const antes = lerInteresses(respostas)
+  const ids = new Set()
+  for (const area of Object.keys(areas)) {
+    const lista = explorarArea(area,respostas)
+    assert.ok(lista.length)
+    for (const [i,item] of lista.entries()) {
+      assert.equal(item.curso.area,area)
+      if(i) assert.ok(lista[i-1].mencoes >= item.mencoes)
+      ids.add(item.curso.id)
+    }
+  }
+  assert.deepEqual(lerInteresses(respostas), antes)
+  assert.equal(ids.size, catalogo.length)
+  assert.deepEqual(explorarArea('outra', respostas), [])
+  assert.deepEqual(explorarArea('saude', []), [])
+})
 
 const tipos = [...'RIASEC']
 const opcoes = decisoes.flatMap(d => d.opcoes)

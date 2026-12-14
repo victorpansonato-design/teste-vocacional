@@ -8,6 +8,8 @@ import retorno from './texturas/retorno.webp'
 import circuito from './texturas/circuito.webp'
 import atelie from './texturas/atelie.webp'
 import orbita from './texturas/orbita.webp'
+import prisma from './texturas/prisma.webp'
+import cosmos from './texturas/cosmos.webp'
 import { classica, conjuntos } from './conjuntos.ts'
 import { envolver } from './transicao.ts'
 import { postura } from './poses.ts'
@@ -46,10 +48,12 @@ const skins: Rect[][] = [
   [[43,4,602,621],[660,4,1232,623],[62,628,602,1252]],
   [[23,2,620,611],[639,3,1206,611],[47,629,565,1253]],
   [[37,0,605,619],[670,1,1221,624],[59,629,586,1253]],
+  [[15,3,602,623],[640,0,1243,628],[42,625,596,1254]],
+  [[34,1,617,622],[668,12,1238,626],[54,628,596,1254]],
 ]
 
 export async function rider(scene: T.Scene, loader: T.TextureLoader) {
-  const atlas = classica ? [partida, voo, troca, retorno] : [partida, voo, circuito, atelie, orbita]
+  const atlas = classica ? [partida, voo, troca, retorno] : [partida, voo, circuito, atelie, orbita, prisma, cosmos]
   const sheets = await Promise.all(atlas.map(async url => {
     const map = await loader.loadAsync(url)
     map.colorSpace = T.SRGBColorSpace
@@ -111,9 +115,13 @@ export async function rider(scene: T.Scene, loader: T.TextureLoader) {
     aspect = 1
   return (r: Run, cam: T.PerspectiveCamera, view: Shot, reduced: boolean) => {
     const { sheet, frame, roll, pressure, h } = view
-    const model = r.t < 14 ? r.heranca : r.pick
-    if (previous !== sheet + frame) {
-      previous = sheet + frame
+    const old = r.t < 16.48 && r.heranca >= 0
+    const pick = old ? r.heranca : r.pick
+    const stage = classica ? 0 : r.chapter - Number(old)
+    const model = stage > 0 ? stage + 2 : pick
+    const key = sheet + frame + '/' + model
+    if (previous !== key) {
+      previous = key
       const custom = !classica && (sheet === 'troca' || sheet === 'retorno')
       const pose = sheet === 'retorno' ? 1 : frame >= 3 ? 2 : 0
       const [l, t, bottomX, bottomY] = custom ? skins[model][pose] : frames[sheet][frame]!
@@ -163,7 +171,7 @@ export async function rider(scene: T.Scene, loader: T.TextureLoader) {
     figure.rotateY(-bank * 0.19 + (reduced ? 0 : sin(r.age * 3.8) * 0.037))
     figure.rotateX(reduced ? 0 : 0.042 * sin(r.age * 5.4) - impact * 0.12)
     figure.scale.setScalar(spanH)
-    transform(figure, r.t, conjuntos[r.pick], reduced)
+    transform(figure, r.t, conjuntos[pick], reduced, stage, pick)
     const s = r.s
     const { ds: pitch, dx } = gradients(s, r.offset, r.chapter)
     shadow.visible = figure.visible && !r.flying && r.t < 29.58

@@ -282,14 +282,16 @@ export function criarReliquias(crew: ReturnType<typeof montarParceiros>) {
   const side = 1
 
   return (r: Run, cam: T.PerspectiveCamera, view: ReturnType<typeof shot>, reduced: boolean) => {
-    const active = r.pick >= 0 && r.t >= START
-    crew.forEach((c, i) => (c.root.visible = active && i === r.pick))
+    const inherited = r.t < 13.65 && r.heranca >= 0
+    const kit = inherited ? r.heranca : r.pick
+    const active = inherited || (r.pick >= 0 && r.t >= START)
+    crew.forEach((c, i) => (c.root.visible = active && i === kit))
     if (!active) {
       ready = false
       lastAge = -1
       return
     }
-    const c = crew[r.pick]
+    const c = crew[kit]
     const dt = lastAge < 0 ? 0 : clamp(r.age - lastAge, 0, 0.1)
     lastAge = r.age
     // Lia's screen box from the board contact and the shot's height and centre.
@@ -300,7 +302,7 @@ export function criarReliquias(crew: ReturnType<typeof montarParceiros>) {
       bottom = centre - h
     const halfWide = (0.44 * 2 * h) / cam.aspect
     const air = Math.max(view.fly, view.final)
-    const size = lerp(0.055, 0.067, air) * (r.pick === 0 ? .88 : 1)
+    const size = lerp(0.055, 0.067, air) * (kit === 0 ? .88 : 1)
     const sizeX = (size * 2) / cam.aspect
     // Always on Lia's right: shoulder height on the snow, by the lower edge of
     // her figure in the air. When her figure fills the width (the final pose),
@@ -314,7 +316,7 @@ export function criarReliquias(crew: ReturnType<typeof montarParceiros>) {
     y = clamp(y, -0.62, 0.6)
     slot.set(x, y)
     // Entrance: from Lia's edge, small and spinning, out to the slot.
-    const e = smooth(r.t, START, SETTLE)
+    const e = inherited ? 1 - smooth(r.t, 12.95, 13.65) : smooth(r.t, START, SETTLE)
     from.set(contact.x + side * halfWide * 0.9, (top + bottom) / 2)
     const target = aim.copy(slot).lerp(from, 1 - e)
     if (!ready) {
@@ -326,7 +328,7 @@ export function criarReliquias(crew: ReturnType<typeof montarParceiros>) {
     local.copy(contact).unproject(cam).applyMatrix4(cam.matrixWorldInverse)
     const depth = clamp(-local.z * 0.6, 2, 14)
     const p = cam.projectionMatrix.elements
-    const bob = reduced ? 0 : 0.012 * sin(r.age * 2.3 + r.pick)
+    const bob = reduced ? 0 : 0.012 * sin(r.age * 2.3 + kit)
     local.set(((eased.x + p[8]) * depth) / p[0], ((eased.y + bob) * depth) / p[5], -depth)
     c.root.position.copy(local.applyMatrix4(cam.matrixWorld))
     const pop = reduced ? e : e < 1 ? Math.min(1.12, 1.7 * e) - Math.max(0, e - 0.66) * 0.35 : 1
@@ -334,12 +336,12 @@ export function criarReliquias(crew: ReturnType<typeof montarParceiros>) {
     c.root.scale.setScalar(scale)
     // Faces the camera with a slow sway; enters with a full 3D spin.
     c.root.quaternion.copy(cam.quaternion)
-    const spin = reduced ? 0 : (1 - smooth(r.t, START, 17.55)) ** 2 * 2 * PI
-    const sway = reduced ? 0 : 0.32 * sin(r.age * 1.1 + r.pick)
+    const spin = reduced || inherited ? 0 : (1 - smooth(r.t, START, 17.55)) ** 2 * 2 * PI
+    const sway = reduced ? 0 : 0.32 * sin(r.age * 1.1 + kit)
     c.root.rotateY(spin + sway - side * 0.35)
     c.root.rotateZ(reduced ? 0 : 0.08 * sin(r.age * 1.7))
     // Blink every few seconds.
-    const blink = reduced ? 1 : 1 - 0.9 * smooth(0.12 - Math.abs(((r.age + r.pick) % 3.4) - 0.12), 0, 0.12)
+    const blink = reduced ? 1 : 1 - 0.9 * smooth(0.12 - Math.abs(((r.age + kit) % 3.4) - 0.12), 0, 0.12)
     c.eye.scale.set(1, blink, 1)
     c.animate(c.parts, r.age, reduced)
   }

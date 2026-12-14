@@ -172,6 +172,7 @@ export class Run {
   score = 0
   pick = -1
   heranca = -1
+  assinatura = -1
   encontro = 0
   hop = 0
   boost = 0

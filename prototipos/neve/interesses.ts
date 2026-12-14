@@ -92,6 +92,26 @@ const nomes = {
 
 const cursos = catalogo.filter(curso => /^https:\/\/anchieta\.br\/graduacao\/[a-z0-9-]+\/$/.test(curso.url))
 
+// Optional exploration after the finish. The chosen area is never added to
+// the profile and never used to resolve a tie between interests.
+export const areas = {
+  comunicacao: 'Comunicação e criação', direito: 'Direito', educacao: 'Educação',
+  engenharias: 'Engenharias', humanas: 'Humanas', negocios: 'Negócios',
+  saude: 'Saúde', tecnologia: 'Tecnologia',
+}
+
+export function explorarArea(area: string, respostas: number[]) {
+  const perfil = lerInteresses(respostas)
+  if (!perfil || !Object.hasOwn(areas, area)) return []
+  const grupos = [...perfil.destaques, ...perfil.outros]
+  const evidencias = (codigo: string) => grupos.filter(g => g.escolhas.length && codigo.includes(g.tipo))
+  return cursos.filter(c => c.area === area).map(curso => {
+    const relacoes = evidencias(curso.codigo)
+    const mencoes = relacoes.reduce((n, g) => n + g.escolhas.length, 0)
+    return { curso, mencoes }
+  }).sort((a,b) => b.mencoes - a.mencoes || a.curso.nome.localeCompare(b.curso.nome, 'pt-BR'))
+}
+
 export function lerInteresses(respostas: number[]) {
   if (respostas.length !== decisoes.length) return null
   const grupos = tipos.map(tipo => ({ tipo, nome: nomes[tipo], escolhas: [] as string[] }))

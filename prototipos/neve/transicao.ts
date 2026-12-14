@@ -6,12 +6,25 @@ import type { conjuntos } from './conjuntos.ts'
 // The two halves of each ribbon pass behind and in front of the ink silhouette.
 export function envolver(scene:T.Scene, ink:T.MeshBasicMaterial) {
   const phase = { value: -1 }
+  const fabric = { value: new T.Vector2(0, 0) }
   const dye = { value: new T.Color() }
   ink.onBeforeCompile = shader => {
-    Object.assign(shader.uniforms, { phase, dye })
+    Object.assign(shader.uniforms, { phase, dye, fabric })
     shader.vertexShader = 'varying vec2 cel;\n' + shader.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\ncel=uv;')
-    shader.fragmentShader = 'varying vec2 cel; uniform float phase; uniform vec3 dye;\n' +
+    shader.fragmentShader = 'varying vec2 cel; uniform float phase; uniform vec3 dye; uniform vec2 fabric;\n' +
       shader.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      // Mask the saturated cyan and violet fabric in linear light. Warm
+      // skin, gold braid rings and the ink keyline remain the original art.
+      vec3 c = diffuseColor.rgb;
+      if (fabric.x > .5 && fabric.x < 1.5 && fabric.y != 0.) {
+        float mask = smoothstep(.015,.16,min(c.g,c.b)-c.r);
+        vec3 tint = fabric.y == 1. ? vec3(c.b,c.r,c.g*.76) : vec3(c.r,c.b*1.04,c.g*.34);
+        diffuseColor.rgb = mix(c,tint,mask*.92);
+      } else if (fabric.x > 1.5 && fabric.y != 1.) {
+        float mask = smoothstep(.008,.11,c.b-c.g);
+        vec3 tint = fabric.y == 0. ? vec3(c.b,c.r*.55,c.g) : vec3(c.g,c.b*.89,c.r*.39+c.b);
+        diffuseColor.rgb = mix(c,tint,mask*.95);
+      }
       if(phase >= 0.0){
         float d = abs(cel.y - .32*(cel.x-.5) - (phase*1.6-.3));
         float gleam = 1.0-smoothstep(.0,.22,d);
@@ -57,7 +70,8 @@ export function envolver(scene:T.Scene, ink:T.MeshBasicMaterial) {
     band.renderOrder=front?13:11
     orbit.add(band)
   }
-  return (figure:T.Mesh,t:number,kit:typeof conjuntos[number] | undefined,reduced:boolean)=>{
+  return (figure:T.Mesh,t:number,kit:typeof conjuntos[number] | undefined,reduced:boolean,stage:number,pick:number)=>{
+    fabric.value.set(stage,pick)
     orbit.visible=!!kit && !reduced && t>16.15 && t<16.91
     if(!orbit.visible || !kit){ phase.value=-1; return }
     phase.value=smooth(t,16.15,16.91)

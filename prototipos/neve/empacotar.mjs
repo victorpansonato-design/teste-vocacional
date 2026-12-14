@@ -19,6 +19,8 @@ for (const name of [
   'arte/circuito',
   'arte/atelie',
   'arte/orbita',
+  'arte/prisma',
+  'arte/cosmos',
 ]) {
   const key = name.split('/').pop()
   if (process.argv.length > 2 && !process.argv.slice(2).includes(key)) continue

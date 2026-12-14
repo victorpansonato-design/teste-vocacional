@@ -1,3 +1,4 @@
+import { agruparLuzes } from './festa.ts'
 import { atmosphere } from './luz.ts'
 import { forestShadows, pisteGeometry, snowMaterial } from './neve.ts'
 import * as T from 'three'
@@ -536,6 +537,9 @@ function decorate(
     billboard(stars, glow, x, y, -362, 3, 3)
     mesh(stars, ball, lightMat, x, y, -362).scale.setScalar(0.27)
   }
+  parties.forEach(agruparLuzes)
+  agruparLuzes(stars)
+  const acender = agruparLuzes(lights)
   return (r: Run) => {
     for (const { end, obj } of sections) obj.visible = end > r.s - 40
     for (const [i, g] of lifts.entries()) {
@@ -551,10 +555,7 @@ function decorate(
     if (lights.visible) {
       const color = choices[r.pick].color
       lightMat.color.set(choices[r.pick].light)
-      for (const [i, o] of lights.children.entries()) {
-        if (o instanceof T.Sprite) o.material.color.set(color)
-        o.visible = r.pick !== 2 || r.t > 17 + (i % 52) * 0.08
-      }
+      acender(color, r.pick === 2 ? smooth(r.t, 17, 20.9) : 1)
     }
   }
 }
@@ -636,6 +637,7 @@ function powder(scene: T.Scene, glow: T.Texture) {
     const t = r.t,
       s = r.s
     const grounded = !r.flying && r.jump < 0.1
+    particles.visible = t < 29.58
     if (s < last || t === 0) for (const p of data) p.t = 0
     last = s
     const speed = r.speed
@@ -817,6 +819,7 @@ export async function world(canvas: HTMLCanvasElement) {
     obstacles(r, reduced)
     crowns(r, cam, size, reduced)
     const normal = gradients(s, r.offset, chapter)
+    shadow.visible = r.t < 29.58
     shadow.position.set(r.x + 0.08, surface(s, r.offset) + 0.062, -s)
     shadow.rotation.set(-PI / 2 + Math.atan(normal.ds), Math.atan(normal.dx), -turn - 0.25, 'XYZ')
     shadow.scale.set(1.06 + abs(r.steer) * 0.47, 2.85, 1)

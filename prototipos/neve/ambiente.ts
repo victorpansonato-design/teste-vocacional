@@ -17,6 +17,15 @@ import {
 } from './run.ts'
 import { texture, crown } from './paint.ts'
 
+// A different rhythm and three inks for each choice on the ground.
+const cores = [
+  '#2185ff','#ff4b99','#883cdf', '#ed2169','#116cf0','#1dbaa4',
+  '#b134fc','#ea3853','#f59507', '#087ebf','#ca306a','#674bfd',
+  '#009c95','#ea367d','#ff831c',
+].map(hex=>new T.Color(hex))
+const timbres = [-1,0,1,-1,2,3,-1,4]
+const sulco = new T.Color('#8193d6')
+
 // Board groove. One ribbon per run, cut into the snow at the real contact
 // point. It narrows on a hard edge, widens in a skid, fades with age and
 // breaks cleanly in the air with collapsed (zero-area) joints.
@@ -35,7 +44,7 @@ export function rastro(scene: T.Scene) {
   const groove = new T.Mesh(
     geo,
     new T.MeshBasicMaterial({
-      color: '#8193d6',
+      color: '#ffffff',
       vertexColors: true,
       transparent: true,
       depthWrite: false,
@@ -52,13 +61,14 @@ export function rastro(scene: T.Scene) {
     last = -1,
     gap = false,
     lastPoint = new T.Vector3()
-  const push = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, k: number) => {
+  const push = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, k: number, cor = sulco) => {
     pos.array.copyWithin(6, 0, -6)
     col.array.copyWithin(8, 0, -8)
     strength.copyWithin(1, 0, -1)
     pos.setXYZ(0, x0, y0, z0)
     pos.setXYZ(1, x1, y1, z1)
     strength[0] = k
+    for (let i=0;i<2;i++) col.setXYZW(i,cor.r,cor.g,cor.b,k)
     count = Math.min(n, count + 1)
   }
   return (r: Run) => {
@@ -78,7 +88,13 @@ export function rastro(scene: T.Scene) {
       const lx = 1 / len,
         lz = slope / len
       const edge = abs(r.edge)
-      const half = 0.075 + 0.075 * (1 - edge) + 0.11 * r.braking + 0.05 * r.impulse
+      const timbre = timbres[Math.floor(r.assinatura / 3)] ?? -1
+      const faixa = cores[timbre*3 + r.assinatura % 3]
+      const pulso = timbre === 0 ? .5+.5*sin(s*3) :
+        timbre === 1 ? Number(s%3 > 1) :
+        timbre === 2 ? Math.abs(sin(s*2)) :
+        timbre === 3 ? .5+.5*sin(s*1.2) : .72+.28*cos(s*4)
+      const half = (faixa ? .04 + .073 * pulso : 0) + 0.075 + 0.075 * (1 - edge) + 0.11 * r.braking + 0.05 * r.impulse
       const rail = (side: number) => {
         const dx = side * half * lx,
           ds = -side * half * lz
@@ -96,14 +112,15 @@ export function rastro(scene: T.Scene) {
         push(cx, cy, cz, cx, cy, cz, 0)
         gap = false
       }
-      push(ax, ay, az, bx, by, bz, k)
+      push(ax, ay, az, bx, by, bz, faixa ? .36 + .25 * pulso : k, faixa)
       lastPoint.set((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2)
       last = s
     }
+    groove.material.opacity = 1 - smooth(r.t, 28.8, 29.9)
     for (let i = 0; i < count; i++) {
       const fade = (1 - i / n) ** 1.35 * smooth(i, 0, 3)
       const a = strength[i] * fade
-      for (const j of [0, 1]) col.setXYZW(2 * i + j, 1, 1, 1, a)
+      for (const j of [0, 1]) col.setW(2 * i + j, a)
     }
     pos.needsUpdate = col.needsUpdate = true
     geo.setDrawRange(0, Math.max(0, count - 1) * 6)

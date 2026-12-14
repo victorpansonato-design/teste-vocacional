@@ -407,7 +407,6 @@ function beacons(
   { cast, shoulder }: Course,
   lights: T.Vector3[],
 ) {
-  const color = night ? gold : mint
   for (const side of [-1, 1]) {
     const point = (s: number) => shoulder(s, side * (halfRoad(s) + 0.66))
     for (let s = start; s < end; s += 6) {

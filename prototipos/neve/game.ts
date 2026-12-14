@@ -1,5 +1,5 @@
 import { studio } from './studio.ts'
-import { classica, conjuntos } from './conjuntos.ts'
+import { classica, variantes } from './conjuntos.ts'
 import { gateS } from './ambiente.ts'
 import { criarGuia } from './guia.ts'
 import { Treino } from './treino.ts'
@@ -197,9 +197,9 @@ btn('accept').onclick = () => {
   const indice = r.indice
   if (paused || !r.choose(selected)) return
   if (r.flying) {
-    rewardFX.from(options[selected].querySelector('img')!, selected)
-    audio?.reward(selected)
-    announce(classica ? choices[selected].name : conjuntos[selected].nome, 1.54)
+    rewardFX.from(options[selected].querySelector('img')!, r.pick)
+    audio?.reward(r.pick)
+    announce(classica ? choices[r.pick].name : variantes[r.chapter][r.pick], 1.54)
   } else {
     audio?.learn(selected as 0 | 1 | 2)
     announce(decisoes[indice].opcoes[selected].texto + '  ✓', 1.25)
