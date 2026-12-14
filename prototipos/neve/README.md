@@ -6,7 +6,7 @@ Abra **Altitude.html** em um navegador com WebGL 2. O arquivo contém o jogo, as
 - A faixa ao lado do retrato indica o avanço da descida. Não há comandos de manobra ou impulso nesta versão.
 - A rampa principal é automática. Você pode soltar o controle e esperar pela pergunta. Toque na foto de uma atividade. Você pode trocar a seleção antes de confirmar, sem limite de tempo.
 - Use P ou Esc para pausar. Ao final, “Descer de novo” começa do zero.
-- A descida dura cerca de 22 a 24 segundos, fora a espera no salto. Siga a linha de 30 coroas. A cada cinco coletas consecutivas há uma variação no som e nas partículas.
+- A descida dura cerca de 20 a 23 segundos, fora a espera no salto. Siga a linha de 30 coroas. A cada cinco coletas seguidas, o turbo acelera a prancha em até 12% por dois segundos na neve. A barra dourada mostra o tempo restante. O salto e a pausa conservam o impulso. Perder uma coroa reinicia a contagem para o próximo turbo.
 
 Esta é uma prova com a Lia e uma decisão ilustrativa. Falta avaliar acabamento da personagem, fluidez e ergonomia em celulares reais. Não há diagnóstico vocacional nesta etapa.
 
@@ -18,7 +18,7 @@ A partida usa a Lia ilustrada aprovada, com as folhas originais de descida, mano
 
 A pintura do vale é uma textura projetada sobre uma malha com profundidade variável. As cristas, os bosques e o fundo do vale ganham distâncias próprias. A pista, os chalés, as cercas e as gôndolas têm posições em 3D. Os pinheiros e as camadas do arco são recortes. A versão de estudo anterior em Lia.html permanece isolada e não representa a atleta atual.
 
-[Partida com a Lia aprovada](qa-v2/aprovada/partida.mp4) · [Histórico do estudo 3D, escolha de jogo e tutorial](qa-v2/pista3d/README.md) · [Decisão com fotos, pausa e partida com som](qa-v2/decisao/README.md) · [Capturas anteriores](previa) · [Artes e prompts](arte-mobile.md) · [Broches e estudos anteriores](arte-lia.md)
+[Partida com turbo](qa-v2/turbo/partida.mp4) · [Partida anterior com a Lia aprovada](qa-v2/aprovada/partida.mp4) · [Histórico do estudo 3D, escolha de jogo e tutorial](qa-v2/pista3d/README.md) · [Decisão com fotos, pausa e partida com som](qa-v2/decisao/README.md) · [Capturas anteriores](previa) · [Artes e prompts](arte-mobile.md) · [Broches e estudos anteriores](arte-lia.md)
 
 ## Desenvolvimento
 

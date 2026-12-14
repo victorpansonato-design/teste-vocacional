@@ -7,6 +7,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import assert from 'node:assert/strict'
+import { gems } from '../run.ts'
 
 const dir = resolve('qa-v2', process.argv[2] || 'previa-local')
 // Optional measured offset for sessions with a delayed first video frame.
@@ -49,7 +50,8 @@ try {
       return connect.apply(this, args)
     }
   })
-  await page.goto(pathToFileURL(resolve('Altitude.html')).href)
+  const trace = process.argv.includes('--guiada')
+  await page.goto(trace ? 'http://127.0.0.1:5191/' : pathToFileURL(resolve('Altitude.html')).href)
   await page.locator('#play:enabled').waitFor()
   await page.evaluate(() => document.fonts.ready)
   const cdp = await page.context().newCDPSession(page)
@@ -62,9 +64,20 @@ try {
     await page.mouse.move(195, 570)
     await page.mouse.down()
     const start = performance.now()
+    let last
     while (performance.now() - start < duration) {
       const t = (performance.now() - start) / 1000
-      await page.mouse.move(195 + 28 * Math.cos(t * frequency + 0.15), 570)
+      let turn = Math.cos(t * frequency + .15) * .51
+      if (trace) {
+        // Read the route and steer only through pointer events.
+        const state = await page.evaluate(()=>window.neve.state())
+        if (state.t >= 14 && state.t < 19.5) break
+        const target = gems.find(c=>c.s > state.s + 1)
+        const vx = last ? (state.x-last.x)/Math.max(.025,t-last.time) : 0
+        turn = target ? Math.max(-1,Math.min(1,(target.x-state.x)*.95-vx*.13)) : 0
+        last = {...state,time:t}
+      }
+      await page.mouse.move(195 + 54.6 * turn, 570)
       await page.waitForTimeout(25)
     }
     await page.mouse.up()
@@ -84,6 +97,7 @@ try {
   recorded = await page.evaluate(() => window.endRecording())
   await cdp.send('Page.stopScreencast')
   console.log(await page.locator('#result').innerText(), frames.length, 'quadros capturados')
+  if (trace) assert.ok(Number((await page.locator('#result').innerText()).split(' ').at(-1)) >= 5)
   assert.deepEqual(errors, [])
   assert.ok(frames.length > 100 && recorded.audio.length > 1000)
 } finally {
