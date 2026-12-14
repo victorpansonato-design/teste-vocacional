@@ -26,6 +26,7 @@ import { spot, flag, texture, seedRandom, takeoff, crown } from './paint.ts'
 import { coroas } from './coroas.ts'
 import { rastro, marco, vento } from './ambiente.ts'
 import landscape from './texturas/vale.webp'
+import pins from './texturas/pins.webp'
 import tunnel from './texturas/arco.webp'
 import tree from './texturas/pinheiro.webp'
 import { mountainRange } from './serra.ts'
@@ -34,6 +35,13 @@ import { criarReliquias, montarParceiros } from './reliquias.ts'
 import { vitrine } from './vitrine.ts'
 import { classica } from './conjuntos.ts'
 import { Follow, shot } from './enquadramento.ts'
+
+// The offline CSS reuses these URLs instead of embedding the textures again.
+if (import.meta.env.PROD) {
+  const style = document.documentElement.style
+  style.setProperty('--altitude-vale', `url("${landscape}")`)
+  style.setProperty('--altitude-pins', `url("${pins}")`)
+}
 
 const V = T.Vector3
 const unit = new T.BoxGeometry()
@@ -80,7 +88,11 @@ function decorate(
   const dummy = new T.Object3D()
   const plain = new T.MeshLambertMaterial(),
     flat = new T.MeshBasicMaterial()
-  const batches = new Map<T.Material, Map<T.BufferGeometry, { mat: T.Matrix4; c: T.Color }[]>>()
+  // Store the final instance data directly, grouped by distance. No temporary
+  // Matrix4, Color or second sorting pass per tree, fence rail or roof tile.
+  type Slice = { matrices: number[]; colors: number[] }
+  const batches = new Map<T.Material, Map<T.BufferGeometry, Map<number, Slice>>>()
+  const palette = new Map<string, T.Color>()
   function piece(
     geo: T.BufferGeometry,
     m: T.Material,
@@ -102,8 +114,14 @@ function decorate(
     dummy.updateMatrix()
     if (!batches.has(m)) batches.set(m, new Map())
     const batch = batches.get(m)!
-    if (!batch.has(geo)) batch.set(geo, [])
-    batch.get(geo)!.push({ mat: dummy.matrix.clone(), c: new T.Color(color) })
+    if (!batch.has(geo)) batch.set(geo, new Map())
+    const slices = batch.get(geo)!
+    const end = Math.ceil(-z / 104) * 104
+    if (!slices.has(end)) slices.set(end, { matrices: [], colors: [] })
+    const { matrices, colors } = slices.get(end)!
+    dummy.matrix.toArray(matrices, matrices.length)
+    if (!palette.has(color)) palette.set(color, new T.Color(color))
+    palette.get(color)!.toArray(colors, colors.length)
   }
   const box = (
     color: string,
@@ -118,9 +136,11 @@ function decorate(
     rz = 0,
     m: T.Material = plain,
   ) => piece(unit, m, color, x, y, z, w, h, d, rx, ry, rz)
+  const mid = new V(), v = new V(), railStart = new V(), railEnd = new V()
   function beam(a: T.Vector3, b: T.Vector3, width: number, height: number, color: string, mat = plain) {
-    const mid = a.clone().lerp(b, 0.5),
-      v = b.clone().sub(a)
+    mid.copy(a).lerp(b, 0.5)
+    v.subVectors(b, a)
+    const length = v.length()
     box(
       color,
       mid.x,
@@ -128,8 +148,8 @@ function decorate(
       mid.z,
       width,
       height,
-      v.length() + 0.04,
-      -Math.asin(v.y / v.length()),
+      length + 0.04,
+      -Math.asin(v.y / length),
       Math.atan2(v.x, v.z),
       0,
       mat,
@@ -189,9 +209,9 @@ function decorate(
       box(timber, x, y + 0.43, -s, 0.22, 1.36, 0.22)
       box(whiteSnow, x, y + 1.125, -s, 0.24, 0.085, 0.245)
       for (const a of [0.34, 0.78]) {
-        beam(new V(x, y + a, -s), new V(x2, y2 + a, -next), 0.14, 0.145, '#c4723e')
+        beam(railStart.set(x, y + a, -s), railEnd.set(x2, y2 + a, -next), 0.14, 0.145, '#c4723e')
         if (a > 0.7)
-          beam(new V(x, y + a + 0.091, -s), new V(x2, y2 + a + 0.091, -next), 0.17, 0.06, whiteSnow)
+          beam(railStart.set(x, y + a + 0.091, -s), railEnd.set(x2, y2 + a + 0.091, -next), 0.17, 0.06, whiteSnow)
       }
       if (i % 6 === (side > 0 ? 4 : 1)) {
         box(metal, x, y + 2.5, -s, 0.091, 5.1, 0.09)
@@ -421,19 +441,11 @@ function decorate(
   // whole village and forest on every frame, even after they leave the view.
   const sections: { end: number; obj: T.InstancedMesh }[] = []
   for (const [mat, geos] of batches)
-    for (const [geo, items] of geos) {
-      const slices = new Map<number, typeof items>()
-      for (const item of items) {
-        const end = Math.ceil(-item.mat.elements[14] / 104) * 104
-        if (!slices.has(end)) slices.set(end, [])
-        slices.get(end)!.push(item)
-      }
-      for (const [end, list] of slices) {
-        const obj = new T.InstancedMesh(geo, mat, list.length)
-        list.forEach(({ mat, c }, i) => {
-          obj.setMatrixAt(i, mat)
-          obj.setColorAt(i, c)
-        })
+    for (const [geo, slices] of geos) {
+      for (const [end, { matrices, colors }] of slices) {
+        const obj = new T.InstancedMesh(geo, mat, matrices.length / 16)
+        obj.instanceMatrix.array.set(matrices)
+        obj.instanceColor = new T.InstancedBufferAttribute(new Float32Array(colors), 3)
         scene.add(obj)
         sections.push({ end, obj })
       }
@@ -543,8 +555,14 @@ function decorate(
     }
   }
 }
-function snow(scene: T.Scene, mask: T.Texture, light: boolean, tint: T.Vector3) {
-  const { geo, cull } = pisteGeometry()
+function snow(
+  scene: T.Scene,
+  mask: T.Texture,
+  light: boolean,
+  tint: T.Vector3,
+  piste: ReturnType<typeof pisteGeometry>,
+) {
+  const { geo, cull } = piste
   mesh(scene, geo, snowMaterial(mask, light, tint))
   // Curved lip and skirt use the same samples as the physical surface.
   const deck = new T.PlaneGeometry(8.2, rampLength, 24, 40)
@@ -665,21 +683,25 @@ function powder(scene: T.Scene, glow: T.Texture) {
 }
 
 export async function world(canvas: HTMLCanvasElement) {
+  const scene = new T.Scene(),
+    cam = new T.PerspectiveCamera(58, 1, 0.14, 6900)
+  const loader = new T.TextureLoader()
+  const assets = Promise.all([
+    loader.loadAsync(landscape),
+    loader.loadAsync(tree),
+    rider(scene, loader),
+    loader.loadAsync(tunnel),
+  ])
+  // Generate the track and initialize WebGL while the images load.
+  await Promise.resolve() // Let the browser schedule the Image.src requests first.
   const renderer = new T.WebGLRenderer({
     canvas,
     alpha: false,
     antialias: true,
     powerPreference: 'high-performance',
   })
-  const scene = new T.Scene(),
-    cam = new T.PerspectiveCamera(58, 1, 0.14, 6900)
-  const loader = new T.TextureLoader()
-  const [sky, fir, drawLia, ice] = await Promise.all([
-    loader.loadAsync(landscape),
-    loader.loadAsync(tree),
-    rider(scene, loader),
-    loader.loadAsync(tunnel),
-  ])
+  const piste = pisteGeometry()
+  const [sky, fir, drawLia, ice] = await assets
   ice.colorSpace = sky.colorSpace = fir.colorSpace = T.SRGBColorSpace
   const lighting = atmosphere(scene, mountainRange(scene, sky))
   const crew = classica ? null : montarParceiros(scene)
@@ -688,7 +710,7 @@ export async function world(canvas: HTMLCanvasElement) {
   const shadows = forestShadows(fir)
   const glow = spot(true),
     updateDecor = decorate(scene, fir, glow, ice, shadows.cast)
-  const cullSnow = snow(scene, shadows.texture, light, lighting.snow)
+  const cullSnow = snow(scene, shadows.texture, light, lighting.snow, piste)
   const fx = powder(scene, glow)
   const shadow = mesh(
     scene,

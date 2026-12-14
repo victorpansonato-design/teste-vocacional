@@ -1,9 +1,20 @@
 import { copyFile, readFile } from 'node:fs/promises'
 
-// Never overwrite the playable export with a build missing the approved Lia.
-const html = await readFile('dist/index.html', 'utf8')
-for (const pose of ['partida', 'voo', 'troca', 'retorno', 'circuito', 'atelie', 'orbita']) {
-  const art = await readFile(`texturas/${pose}.webp`, 'base64')
-  if (!html.includes(art)) throw new Error(`Falta a arte aprovada da Lia em ${pose}.webp`)
+// Audit an experimental Vite output without replacing the playable export.
+const checkOnly = process.argv[2] === '--check'
+const input = (checkOnly && process.argv[3]) || 'dist/index.html'
+const html = await readFile(input, 'utf8')
+const images = Array.from(html.matchAll(/data:image\/webp;base64,([\w+/=]+)/g), m => m[1])
+const unique = new Set(images)
+if (unique.size !== images.length) throw new Error('WebP duplicado na exportação offline')
+
+// The approved sheets, the studio and the scenery must survive byte for byte.
+for (const key of [
+  'partida', 'voo', 'troca', 'retorno', 'circuito', 'atelie', 'orbita',
+  'vale', 'pins', 'rosto', 'capa', 'lia', 'arco', 'pinheiro',
+]) {
+  const art = await readFile(`texturas/${key}.webp`, 'base64')
+  if (!unique.has(art)) throw new Error(`Falta a arte aprovada em ${key}.webp`)
 }
-await copyFile('dist/index.html', 'Altitude.html')
+console.log(`Altitude · ${unique.size} WebP únicos · ${Buffer.byteLength(html)} bytes`)
+if (!checkOnly) await copyFile(input, 'Altitude.html')
