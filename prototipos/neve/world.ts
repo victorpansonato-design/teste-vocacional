@@ -15,6 +15,8 @@ import {
   abs,
   PI,
   clamp,
+  ice,
+  loose,
   gradients,
   surface,
   rampLength,
@@ -456,19 +458,22 @@ function decorate(
   const cyan = new T.MeshBasicMaterial({ color: '#5bffff' })
   for (const s of [316, 350, 390, 423]) {
     const arch = mesh(parties[2], new T.TorusGeometry(6, 0.113, 8, 45, PI), cyan, curve(s), grade(s), -s)
-    for (let j = 0; j < 17; j++) {
-      const a = (j * PI) / 16
+    for (let j = 0; j <= 10; j++) {
+      const a = (j * PI) / 10
       billboard(
         parties[2],
         glow,
         arch.position.x + cos(a) * 6,
         arch.position.y + sin(a) * 6,
         -s,
-        2.4,
-        2.4,
+        1.5,
+        1.5,
         '#27faff',
       )
     }
+  }
+  for (const group of parties) {
+    for (const node of group.children) if (node instanceof T.Sprite) node.material.opacity = .54
   }
   const lights = new T.Group()
   scene.add(lights)
@@ -583,7 +588,9 @@ function powder(scene: T.Scene, glow: T.Texture) {
     if (s < last || t === 0) for (const p of data) p.t = 0
     last = s
     const speed = r.speed
-    acc += dt * (grounded ? 740 + abs(r.edge) * 550 + r.slip * 260 + r.impulse * 1600 : 0) * speed
+    const crust = ice(s), powder = loose(s, r.offset)
+    acc += dt * (grounded ? 600 + abs(r.edge) * 550 + r.slip * 260 + r.impulse * 1600 + 450*r.braking : 0) *
+      speed * (1 - 0.45 * crust + 0.4 * powder)
     while (acc >= 1) {
       acc--
       const p = data[cursor++ % n]
@@ -594,7 +601,7 @@ function powder(scene: T.Scene, glow: T.Texture) {
       p.vy = -0.72 + rand() * (2.22 + abs(r.steer) * 1.5 + r.impulse * 4)
       p.vz = -r.forward * (0.42 + rand() * 0.29)
       p.t = p.max = 0.21 + rand() * 0.28
-      p.r = 0.014 + rand() ** 3 * 0.144
+      p.r = 0.014 + rand() ** 3 * (0.144 - 0.055 * crust + .048 * powder)
     }
     for (let i = 0; i < n; i++) {
       const p = data[i]
@@ -612,7 +619,7 @@ function powder(scene: T.Scene, glow: T.Texture) {
       sizes.setX(i, (p.r * p.t) / p.max)
     }
     material.uniforms.ratio.value = ratio
-    material.uniforms.color.value.set('#ffffff')
+    material.uniforms.color.value.setRGB(1 - .34 * crust, 1 - .09 * crust, 1)
     sizes.needsUpdate = true
     pos.needsUpdate = true
     burst.forEach((o, i) => {
@@ -626,7 +633,7 @@ function powder(scene: T.Scene, glow: T.Texture) {
         -s + sin(a) * (0.36 + h),
       )
       o.material.color.set(choices[r.pick].light)
-      o.scale.setScalar(0.38 * r.sparks)
+      o.scale.setScalar(0.25 * r.sparks)
     })
   }
 }

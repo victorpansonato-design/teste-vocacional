@@ -1,41 +1,38 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Run } from './run.ts'
-import { shot } from './enquadramento.ts'
+import { shot, giro, Follow } from './enquadramento.ts'
 
-test('poses válidas, sem cortes verticais, em cada roupa e proporção', () => {
+test('o giro da prancha e a câmera são contínuos até o pouso nas três escolhas', () => {
   for (const aspect of [320 / 720, 390 / 844, 9 / 16]) {
     for (const pick of [0, 1, 2]) {
-      const run = new Run()
-      const seen = new Set()
-      for (let i = 0; i <= 3602; i++) {
-        run.input = Math.sin(i / 96)
-        run.tick(1 / 120)
-        const v = shot(run, aspect, false)
-        seen.add(v.sheet)
-        const allowed = {
-          partida: [0],
-          voo: [0, 1, 2],
-          troca: [pick, pick + 3],
-          retorno: [pick],
+      for (const reduced of [true, false]) {
+        const run = new Run(), cam = new Follow()
+        let last = 0, lastH, maxSpin = 0
+        for (let i = 0; i <= 3602 && !run.done; i++) {
+          run.input = Math.sin(i / 96)
+          run.tick(1 / 120)
+          const v = shot(run, aspect, reduced)
+          const camera = cam.sample(run, v, reduced, 1/120)
+          assert.ok(Object.values(camera).every(Number.isFinite))
+          assert.ok(v.y - v.h / 2 > 0.01 && v.y + v.h / 2 < 0.91)
+          if (reduced) assert.equal(camera.roll, 0)
+          const angle = giro(run, reduced)
+          maxSpin = Math.max(maxSpin, angle)
+          assert.ok(Math.abs(last-angle)<.1)
+          if (lastH) assert.ok(Math.abs(lastH-v.h)<.01)
+          lastH = v.h
+          last = angle
+          if (run.waiting) run.choose(pick)
         }
-        assert.ok(allowed[v.sheet].includes(v.frame))
-        assert.ok(v.y - v.h / 2 > 0.01 && v.y + v.h / 2 < 0.91)
-        assert.equal(shot(run, aspect, true).roll, 0)
-        if (run.waiting) {
-          assert.equal(v.sheet, 'voo')
-          assert.equal(v.frame, 2)
-          run.choose(pick)
-        }
+        assert.ok(run.done && maxSpin > 3.9)
+        assert.equal(run.pick, pick)
       }
-      assert.ok(run.done)
-      assert.deepEqual([...seen], ['partida', 'voo', 'troca', 'retorno'])
-      assert.equal(shot(run, aspect, false).frame, pick)
     }
   }
 })
 
-test('inverter o joystick não troca o desenho nem dá um salto de altura no chão', () => {
+test('inverter o joystick mantém a altura e o deslocamento lateral da câmera contínuos', () => {
   const r = new Run()
   let previous, left = false, right = false
   while (!r.done) {
@@ -48,10 +45,8 @@ test('inverter o joystick não troca o desenho nem dá um salto de altura no ch�
       continue
     }
     if (previous) {
-      assert.equal(v.sheet, previous.sheet)
-      assert.equal(v.frame, previous.frame)
       assert.ok(Math.abs(v.h - previous.h) < 0.003)
-      assert.ok(Math.abs(v.roll - previous.roll) < 0.025)
+      assert.ok(Math.abs(v.pan - previous.pan) < 0.025)
     }
     if (v.lean < -0.54) left = true
     if (v.lean > 0.51) right = true

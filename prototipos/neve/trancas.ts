@@ -18,6 +18,7 @@ export function plaits(head: T.Group, hair: T.Material, gold: T.Material) {
     set.instanceMatrix.setUsage(T.DynamicDrawUsage)
     head.add(set)
   }
+  const windPlane = new T.Quaternion()
   const p = new T.Vector3(),
     prev = p.clone(),
     axis = p.clone(),
@@ -27,6 +28,8 @@ export function plaits(head: T.Group, hair: T.Material, gold: T.Material) {
     o = new T.Object3D()
   const bandIndex = Array.from({ length: strands }, (_, i) => 3 + ((i * 7) % 12))
   return (r: Run, inverse: T.Quaternion, lean: number, air: number) => {
+    // Keep strands behind the cheek plane in head space, including mid-spin.
+    windPlane.setFromAxisAngle(up, -1.32 * r.focus)
     for (let i = 0; i < strands; i++) {
       const a = (i - (strands - 1) / 2) * 0.259
       const x = 0.166 * sin(a),
@@ -39,13 +42,13 @@ export function plaits(head: T.Group, hair: T.Material, gold: T.Material) {
         const wind = r.age * 5 - u * 5 + a * 2
         p.set(
           u * (-0.53 - lean * 0.24 + sin(a) * 0.29 + 0.052 * sin(wind)),
-          u * (-0.21 + 0.085 * sin(i * 3) + 0.084 * sin(wind * 0.68) + 0.21 * air + 0.154 * sin(i * 1.8)) -
+          u * (-0.21 + 0.085 * sin(i * 3) + 0.084 * sin(wind * 0.68) + 0.12 * air + 0.154 * sin(i * 1.8)) -
             0.085 * sin(PI * u),
           (len + air * 0.15) * u + 0.039 * u * cos(wind),
-        ).applyQuaternion(inverse)
-        p.x += x
+        ).applyQuaternion(windPlane).applyQuaternion(inverse)
+        p.x = x + p.x * (1 - .17 * air)
         p.y += y
-        p.z += z
+        p.z = Math.min(z + p.z, z - .2 * Math.sin(u * PI * .76) - .14 * u * air)
         axis.subVectors(p, prev)
         const L = axis.length()
         axis.normalize()

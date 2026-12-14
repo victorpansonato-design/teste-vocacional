@@ -251,7 +251,7 @@ export function coroas(scene: T.Scene, glow: T.Texture) {
     const s = r.s,
       age = r.age
     const dt = lastAge < 0 || age < lastAge ? 0 : clamp(age - lastAge, 0, 0.1)
-    if (age < lastAge || r.t === 0) {
+    if (age < lastAge || age - lastAge > 0.5 || r.t === 0) {
       flights = []
       for (const p of motes) p.life = 0
       for (const ring of rings) ring.age = -1
@@ -259,7 +259,7 @@ export function coroas(scene: T.Scene, glow: T.Texture) {
     lastAge = age
     // Coins that turned collected since the last frame start their flight.
     r.coins.forEach((c, i) => {
-      if (c.got && !seen[i] && r.t > 0) {
+      if (c.got && !seen[i] && r.t > 0 && s - c.s < 3) {
         const x = curve(c.s) + c.x,
           y = surface(c.s, c.x) + LIFT,
           z = -c.s

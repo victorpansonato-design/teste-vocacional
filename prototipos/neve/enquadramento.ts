@@ -1,6 +1,10 @@
 import { smooth, lerp, sin, abs, clamp, Run, bank, curve, grade, halfRoad, PI } from './run.ts'
 
-export type Folha = 'voo' | 'troca' | 'retorno' | 'partida'
+// The rig and the camera share a continuous cue clock. Keep angles unwrapped through the landing.
+export function giro(r: Run, reduced:boolean) {
+  const spin = reduced ? PI * r.focus : PI * (smooth(r.t,14,15.95) + smooth(r.t,17.38,19.47))
+  return spin + 0.94 * r.focus + 4.16 * smooth(r.t, 28.65, 30)
+}
 
 // Shot coordinates are fractions of the mobile viewport. Align poses at the tail
 // when riding, and at the centre of mass during a spin.
@@ -15,8 +19,6 @@ export function shot(r: Run, aspect: number, reduced: boolean) {
   const final = smooth(t, 29.17, 30)
   const lean = r.steer * 0.86 - bank(r.s) * 1.55
   const pressure = smooth(abs(lean), 0.02, 0.87)
-  let sheet: Folha = 'partida',
-    frame = 0
   const tail = 0.708 + 0.083 * begin + 0.042 * edge + 0.038 * after
   const size =
     0.208 +
@@ -25,43 +27,14 @@ export function shot(r: Run, aspect: number, reduced: boolean) {
     0.042 * after -
     0.012 * smooth(r.forward, 16, 21) -
     0.009 * pressure - 0.009 * r.compression
-  let spin = 0
-  // Keep one board and one set of bindings per outfit while carving.
-  // Direction changes continuously through the rig, never via a pose threshold.
-  if (t >= 14 && t < 16.48) {
-    sheet = 'voo'
-    frame = t < 14.93 ? 0 : t < 15.27 ? 1 : 2
-    spin = (1 - smooth(t, 14, 15.7)) * 0.21 + sin(r.age * 2.4) * 0.035
-  } else if (t >= 16.48 && t < 17.94) {
-    sheet = 'troca'
-    frame = r.pick
-    spin = 0.09 * (1 - smooth(t, 16.48, 17.32))
-  } else if (t >= 17.94 && t < 19.48) {
-    sheet = 'retorno'
-    frame = r.pick
-    spin = 0.18 * sin((t - 17.94) * 3.9)
-  } else if (t >= 19.48) {
-    sheet = 'troca'
-    frame = 3 + r.pick
-  }
-  if (t >= 29.58) {
-    sheet = 'troca'
-    frame = r.pick
-    spin = -0.04
-  }
   const airHeight = lerp(0.304, 0.41, trick) + change * 0.052
   const h = Math.min(lerp(lerp(size, airHeight, fly), 0.395, final), aspect * (0.8 + 0.09 * change))
-  const floating = 0.353 - 0.115 * trick + 0.187 * change + (reduced ? 0 : 0.006 * sin(r.age * 2.4))
-  const y = lerp(lerp(tail - h * 0.5, floating, fly), 0.264, final)
-  const roll = reduced ? 0 : lerp(lerp(-lean * 0.225 + bank(r.s) * 0.75, spin, fly), -0.04, final)
+  const floating = 0.357 - 0.117 * trick + 0.14 * change + (reduced ? 0 : 0.006 * sin(r.age * 2.4))
+  const y = lerp(lerp(tail - h * 0.5, floating, fly), 0.288, final)
   return {
     tail,
-    sheet,
-    frame,
-    pressure,
     h,
     y,
-    roll,
     begin,
     edge,
     fly,
@@ -74,7 +47,7 @@ export function shot(r: Run, aspect: number, reduced: boolean) {
   }
 }
 
-// Projection follows the board. The pose atlas never sets the chase camera height.
+// Projection follows the board independently of the skeleton.
 export const cameraRig = {
   distance: 8.75,
   height: 4.21,
@@ -102,7 +75,7 @@ export class Follow {
     this.last = s
     this.yaw = lerp(this.yaw, heading, k)
     this.pitch = lerp(this.pitch, target, k)
-    const yaw = this.yaw + v.pan * 0.38 + (reduced ? 0 : 0.085 * trick - 0.14 * change - 0.045 * fly)
+    const yaw = this.yaw + v.pan * 0.38 + (reduced ? 0 : 0.156 * trick - 0.29 * change - 0.045 * fly)
     const launch = smooth(t, 13.6, 14.55) * (1 - smooth(t, 14.55, 15.72))
     const d =
       rig.distance +
@@ -140,7 +113,7 @@ export class Follow {
       roll,
       fov,
       yaw: Math.atan2(r.x - x, s - behind),
-      pan: -2 * v.pan + 0.08 * fly * (1 - trick),
+      pan: -2 * v.pan + 0.065 * fly - 0.092 * trick + 0.012 * final,
     }
   }
 }

@@ -1,0 +1,13 @@
+.studio #portrait{background:radial-gradient(ellipse at center,#376bd4,#102a6a 66%,#08163b)}
+.studio header{position:absolute;top:max(4dvh,env(safe-area-inset-top));width:88%;left:6%;font:italic 900 7cqw/1 'Barlow Condensed'}
+.studio header b{color:#ffcc0d}
+.studio a{float:right;pointer-events:auto;color:white;font:italic 800 4.5cqw Barlow;padding:8px 12px}
+.mouth{position:absolute;inset:auto 0 4dvh;display:flex;align-items:center;flex-direction:column;gap:1.5dvh}
+.mouth span{font-size:max(12px,3.6cqw);color:#d5e9ff}
+#rack,#turn{display:flex;gap:1.5cqw}
+#turn button,#rack button{background:#071b48;min-height:44px;border-radius:2cqw;font:italic 800 4cqw Barlow;color:white;padding:0 2cqw}
+#rack button{position:relative;width:min(14cqw,8.1dvh);aspect-ratio:1;background:var(--hue);border:2px solid #fff6}
+#rack button i{position:absolute;inset:5%}
+#turn button[aria-pressed=true]{background:#ffca08;color:#041441}
+#rack button[aria-pressed=true]{border-color:white;transform:translateY(-3px);box-shadow:0 3px #ffca08}
+.mouth strong{font:italic 800 6cqw Barlow}

@@ -1,10 +1,12 @@
+import { giro } from './enquadramento.ts'
+import { arsenal } from './arsenal.ts'
 import { portrait } from './rosto.ts'
 import { plaits } from './trancas.ts'
-import pinSheet from './pins.png'
+import pinSheet from './texturas/pins.webp'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { lerp, choices, Run, sin, cos, PI, abs, smooth, slope, lift, clamp } from './run.ts'
+import { lerp, choices, Run, sin, cos, PI, abs, smooth, gradients, curve, clamp } from './run.ts'
 import { texture, crown } from './paint.ts'
 
 const V = T.Vector3
@@ -12,7 +14,6 @@ type Part = T.Object3D
 type Fabric = T.Material | string
 const dark = '#111632',
   blue = '#162356',
-  pants = '#282544',
   fold = '#383255',
   ivory = '#fff1de',
   skin = '#a64a27',
@@ -23,7 +24,7 @@ function material(c: Fabric) {
   if (!cache.has(c)) cache.set(c, new T.MeshStandardMaterial({ color: c, roughness: 0.8 }))
   return cache.get(c)!
 }
-const sphere = new T.SphereGeometry(1, 20, 14)
+const sphere = new T.SphereGeometry(1, 12, 9)
 function add(p: Part, g: T.BufferGeometry, m: Fabric, x: number, y: number, z: number) {
   const mesh = new T.Mesh(g, material(m))
   mesh.position.set(x, y, z)
@@ -42,7 +43,7 @@ function oval(p: Part, m: Fabric, x: number, y: number, z: number, a: number, b:
   return o
 }
 function box(p: Part, m: Fabric, x: number, y: number, z: number, a: number, b: number, d: number, r = 0.02) {
-  return add(p, new RoundedBoxGeometry(a, b, d, 2, r), m, x, y, z)
+  return add(p, new RoundedBoxGeometry(a, b, d, 1, r), m, x, y, z)
 }
 const up = new V(0, 1, 0)
 function joint(p: Part, m: Fabric, top: number, bottom: number) {
@@ -105,7 +106,7 @@ function jacketMesh() {
   )
   const p = geo.attributes.position
   for (let i = 0; i < p.count; i++) {
-    const [y, x, z] = rings[i % rings.length],
+    const [y, , z] = rings[i % rings.length],
       a = (Math.floor(i / rings.length) * PI) / 18
     p.setXYZ(i, p.getX(i), y + (0.006 + 0.017 * sin((PI * y) / 0.44)) * sin(3 * a + 8 * y), cos(a) * z)
   }
@@ -312,13 +313,17 @@ export async function athlete() {
       ).rotation.x = -b
     }
   }
+  head.remove(band)
   batch(head)
+  head.add(band)
   const hairPose = plaits(head, material(hair), gold)
   const sleevePrint = new T.MeshBasicMaterial({
     map: texture(128, 128, (c) => crown(c, 64, 64, 1.16, '#142963')),
     alphaTest: 0.4,
     side: T.DoubleSide,
   })
+  const outfit = arsenal(head, torso, board)
+  const forearm = new T.MeshStandardMaterial({color: '#fff0ca'})
   const limbs = [-1, 1].map((side) => {
     const boot = group(skeleton, side * 0.305, 0, 0)
     boot.rotation.y = side * 0.23
@@ -364,7 +369,7 @@ export async function athlete() {
       sleeve = joint(torso, jacket, 0.077, 0.098)
     const cinch = joint(skeleton, panel, 0.128, 0.132)
     const cuff = joint(torso, blue, 0.061, 0.09),
-      stripe = joint(torso, cuffMat, 0.097, 0.107)
+      stripe = joint(torso, forearm, 0.097, 0.107)
     const shoulder = oval(torso, jacket, 0.212 * side, 0.34, 0, 0.119, 0.119, 0.124)
     const logo = add(torso, new T.PlaneGeometry(0.155, 0.132), sleevePrint, 0, 0, 0)
     const piping = joint(torso, panel, 0.101, 0.103)
@@ -397,40 +402,38 @@ export async function athlete() {
   })
 
   function pose(r: Run, reduced: boolean, cam: T.Camera, studio = false) {
-    const { s, age, t, steer, focus, change } = r
+    const { s, age, t, steer, change } = r
+    const finish = smooth(t, 28.65, 30)
+    const focus = Math.max(r.focus, finish)
     const air = sin(PI * r.air),
       action = Math.max(r.jump, air)
-    const bounce = sin(s * 0.47) * 0.012 + sin(s * 0.19) * 0.02
+    const bounce = (sin(s * 0.47) * 0.009 + sin(s * 0.19) * 0.013) * (1 - focus)
     const preload = smooth(t, 13.15, 13.9) * (1 - smooth(t, 14, 14.6))
-    const bend = 0.098 * action + 0.146 * r.impulse + 0.086 * preload + 0.044 * r.boost
-    const lean = clamp(steer * 0.75 + sin(s / 18) * 0.16 + sin(s / 29) * 0.15, -1, 1)
-    root.position.set(r.x, r.y + 0.012, r.s * -1)
-    const angle = Math.atan(slope(s) + (s > lift - 14 && t < 14.3 ? clamp((s - lift + 14) / 14) * 0.414 : 0))
-    root.rotation.x = lerp(
-      angle,
-      -0.2 + cos(PI * r.air) * 0.34,
-      smooth(t, 13.9, 14.3) * (1 - smooth(t, 19, 19.6)),
-    )
-    const spinAngle = reduced ? -air * 2.92 : r.air * 2 * PI
+    const bend = 0.105 * action + 0.144 * r.impulse + 0.086 * preload + 0.06 * r.compression - 0.075 * finish + 0.055 * r.braking
+    const lean = clamp(steer * 0.94 - r.velocity * 0.016, -1, 1) * (1 - focus)
+    root.position.set(r.x, r.y + 0.012, -s)
+    const normal = gradients(s, r.offset)
+    const launch = smooth(t, 13.95, 14.31) * (1 - smooth(t, 18.95, 19.5))
+    const heading = -Math.atan2(curve(s + 3) - curve(s - 3), 6)
+    root.rotation.order = 'ZXY'
+    root.rotation.x = lerp(Math.atan(normal.ds), -0.24 + cos(PI * r.air) * 0.34, launch)
+    root.rotation.z = Math.atan(normal.dx) * (1 - launch)
+    const spinAngle = giro(r, reduced)
     spin.rotation.order = 'YXZ'
-    spin.rotation.y =
-      -Math.atan(Math.sin((s + 10) / 45 + PI / 2) * 0.267 - 0.207 * cos((s + 4) / 29)) +
-      -0.14 -
-      lean * 0.55 +
-      spinAngle -
-      (reduced ? 0 : 0.74 * focus) +
-      (r.hop > 0 && !reduced ? 2 * PI * smooth(1 - r.hop) : 0)
-    spin.rotation.z = -lean * 0.18 + air * 0.31 + focus * 0.21
-    spin.rotation.x = action * 0.26 + focus * 0.15
-    const hips = new V(0, 0.72 - bend + bounce - 0.034 * abs(lean), -0.197 + lean * 0.11)
+    spin.rotation.y = heading - 0.12 - lean * 0.45 + spinAngle
+    spin.rotation.z = -lean * 0.24 + air * 0.18 + r.focus * 0.26
+    spin.rotation.x = action * 0.23 + r.focus * 0.13
+    const hips = new V(-0.095 * r.focus, 0.72 - bend + bounce - 0.034 * abs(lean), -0.197 + lean * 0.11 + 0.14 * r.focus)
     torso.position.copy(hips)
     torso.rotation.order = 'YXZ'
-    torso.rotation.y = 1.07 + lean * 0.24 + air * 0.22 + 0.14 * focus
-    torso.rotation.x = 0.51 + preload * 0.33 + bend * 1.15 - 0.28 * focus + 0.04 * sin(age * 3)
-    torso.rotation.z = -0.1 + lean * 0.31 + action * 0.11
+    torso.rotation.y = 1.07 + lean * 0.24 + air * 0.1 - 0.49 * focus
+    torso.rotation.x = 0.45 - 0.16 * finish + preload * 0.33 + bend * 1.15 - 0.28 * focus + 0.04 * sin(age * 3)
+    torso.rotation.z = -0.1 + lean * 0.31 + action * 0.31
     head.rotation.y = -0.12 - 0.27 * lean
     head.rotation.x = -0.38 - 1.46 * bend
     head.rotation.z = -0.18
+    glass.visible = r.pick < 1 || (!studio && t < 16.45)
+    band.visible = glass.visible
     blink(age)
     if (focus > 0) {
       const target = torso
@@ -467,17 +470,17 @@ export async function athlete() {
       l.crease.rotation.x = -0.46
       const el = new V(
         side * (0.48 + action * 0.035 - focus * 0.03),
-        0.166 + 0.11 * action - side * 0.12 * lean + side * 0.04 * focus,
+        0.166 + 0.27 * finish + (side < 0 ? -0.12 : 0.24) * action - side * 0.12 * lean + side * 0.04 * focus,
         0.008 + side * 0.04,
       )
       const wrist = new V(
-        side * (0.72 + 0.015 * action - focus * 0.05 - 0.085 * abs(lean)),
+        side * (0.72 - 0.28 * finish + 0.015 * action - focus * 0.05 - 0.085 * abs(lean)),
         -0.045 +
-          action * (side < 0 ? 0.38 : 0.22) -
+          finish * 0.714 + action * (side < 0 ? -0.16 : 0.48) -
           side * 0.19 * lean +
           side * 0.08 * focus +
           0.035 * sin(age * 4 + side),
-        0.14 - side * 0.034 + 0.17 * focus,
+        0.14 - side * 0.034 + 0.07 * focus,
       )
       l.logo.position.lerpVectors(l.shoulder.position, el, 0.43)
       l.logo.position.z += 0.123 * (focus * 2 - 1)
@@ -492,24 +495,26 @@ export async function athlete() {
       l.glove.position.copy(wrist).lerp(el, -0.2)
       l.glove.rotation.z = side * (0.4 + action * 0.73) + 0.26 * focus * sin(6 * age) - focus * 0.6 * side
     }
-    const inv = skeleton.quaternion.clone().multiply(torso.quaternion).multiply(head.quaternion).invert()
-    hairPose(r, inv, lean, air)
+    const inv = spin.quaternion.clone().multiply(skeleton.quaternion).multiply(torso.quaternion).multiply(head.quaternion).invert()
+    hairPose(r, inv, r.braidLean, air)
+    outfit(r, reduced, studio)
     const active = r.pick >= 0 && (studio || t >= 16.54)
     const index = active ? r.pick : 0
     const tint = new T.Color(choices[index].color)
-    const mix = studio ? Number(active) : smooth(t, 16.45, 16.63)
+    const mix = studio ? Number(active) : smooth(t, 16.54, 16.74)
     const bright = new T.Color(choices[index].light)
-    jacket.color.set('#ffb70a').lerp(tint, mix)
+    jacket.color.set('#ffb70a').lerp(new T.Color(['#112552','#602592','#083055'][index]), mix)
     trim.color.set('#ffb400').lerp(bright, mix)
     panel.color.set('#ffba21').lerp(tint, mix)
     cuffMat.color.set('#fff0ca').lerp(new T.Color(['#fb4225', '#7a1958', '#fbfcff'][index]), mix)
+    forearm.color.copy(cuffMat.color).lerp(new T.Color([skin, skin, '#ffde6e'][index]), mix)
     deck.color.set('#162884').lerp(new T.Color(['#801535', '#511570', '#005568'][index]), mix)
     steel.color.set('#26325c').lerp(deck.color, mix * 0.64)
     cargo.color.set('#352e46').lerp(new T.Color(['#482738', '#41214d', '#173254'][index]), mix)
     deck.emissive.copy(tint).multiplyScalar(r.sparks * 0.38)
     jacket.emissive.copy(tint).multiplyScalar(r.sparks * 0.27)
     pins.offset.x = index / 3 + 0.0025
-    charm.visible = active
+    charm.visible = active && index === 1
     charm.rotation.z = sin(age * 6) * 0.22 + lean * 0.24
     baseCrown.visible = packCrown.visible = !active
     tailPrints.forEach((m) => {
@@ -562,6 +567,7 @@ export async function athlete() {
       outgoingLight*=mix(vec3(.61,.54,.72),vec3(1.065,1.04,1.),band);
       outgoingLight=mix(vec3(.009,.006,.026),outgoingLight,edge);
       outgoingLight+=vec3(1.,.49,.14)*sheen*.51;
+      outgoingLight=mix(outgoingLight,vec3(1.,.93,.82),smoothstep(.38,.79,sheen)*(1.-smoothstep(.06,.16,nv)));
       #include <opaque_fragment>
     `,
       )

@@ -6,6 +6,7 @@ for (const name of [
   'pinheiro',
   'lia',
   'pins',
+  'rosto',
   'arte/ciclo',
   'arte/troca',
   'arte/voo',
@@ -17,6 +18,7 @@ for (const name of [
   'arte/partida',
 ]) {
   const key = name.split('/').pop()
+  if (process.argv.length > 2 && !process.argv.slice(2).includes(key)) continue
   const source = sharp(name + '.png')
   const { width, height, hasAlpha } = await source.metadata()
   console.log(key, width, height, hasAlpha)

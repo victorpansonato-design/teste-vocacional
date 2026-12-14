@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { smooth, sin, cos, PI, clamp } from './run.ts'
-import face from './rosto.png'
+import face from './texturas/rosto.webp'
 
 // Cross sections from the chin to the hairline, in local head coordinates.
 // Map the painted portrait to the front half, resolving nose, lips, cheeks and sockets in depth.
@@ -25,8 +25,8 @@ export async function portrait(parent: T.Group) {
     uv: number[] = [],
     ix: number[] = [],
     shut: number[] = []
-  const cols = 80,
-    rows = 80
+  const cols = 64,
+    rows = 56
   const bell = (x: number) => Math.exp(-x * x)
   for (let j = 0; j <= rows; j++) {
     const y = j / rows
