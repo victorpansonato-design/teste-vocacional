@@ -42,14 +42,20 @@
   font: italic 900 1.45rem/1 'Barlow Condensed', sans-serif;
   color: var(--ouro);
 }
-#resultado-neve button {
+#resultado-neve .cta {
+  gap: .45em;
+  width: auto;
   min-height: 44px;
-  padding: 4px 16px;
-  background: var(--ouro);
-  color: var(--tinta);
-  border-radius: 7px;
-  transform: skew(-7deg);
-  font: italic 800 1.05rem/1.1 Barlow, sans-serif;
+  margin: 0;
+  padding: .35em .9em .35em .45em;
+  font-size: clamp(16px, 4.8vw, 21px);
+}
+#resultado-neve .cta::before {
+  position: static;
+  width: 1.45em;
+  height: 1.45em;
+  background: var(--tinta) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M20 12H4m7-7-7 7 7 7' fill='none' stroke='%23ffda37' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 68% no-repeat;
+  border-radius: 50%;
 }
 #resultado-neve > div {
   padding: 22px var(--margem) 0;

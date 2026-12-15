@@ -1,50 +1,34 @@
-/* Decisões em HQ: Lia pergunta num balão e as três fotos viram painéis grandes.
-   Importado por último em game.ts; não muda o markup de hud.ts.
-   Lia segue visível acima de ~41% da altura; tudo aqui cabe abaixo disso. */
+/* Decisões de Altitude. A foto ocupa todo o botão, inclusive atrás da legenda. */
 #question {
-  --tinta: #020b29;
-  --inclina: -2deg;
-  /* Foto de cada painel: retrato ~0,65, limitado pela altura em telas baixas. */
-  --foto: min(48cqw, 22dvh);
-  --vao: 1.7cqw;
-  justify-content: flex-end;
-  padding: 0 1.4cqw var(--bottom);
-  background: linear-gradient(transparent 37%, #06184a99 44%, #051743f0 55%, #061139);
+  --foto: min(64cqw, 30dvh);
+  --vao: 1.45cqw;
+  padding: 0 1.8cqw var(--bottom);
+  background: linear-gradient(transparent 34%, #06184a88 44%, #051743f0 57%, #061139);
 }
-#question.no-chao { --inclina: 2deg }
 
-/* Missão: aba presa ao balão */
 #question .eyebrow {
   position: relative;
-  z-index: 2;
+  z-index: 1;
   align-self: flex-start;
-  margin: 0 0 -1.05em 6%;
-  padding: .3em .85em;
-  gap: 0;
-  font: italic 800 clamp(11px, min(3.35cqw, 1.9dvh), 16px)/1.2 Barlow;
-  letter-spacing: .08em;
-  color: var(--regiao, var(--yellow));
+  margin: 0 0 -.9em 5%;
+  padding: .4em .95em;
+  font: italic 800 clamp(11px, min(3.55cqw, 2dvh), 18px)/1.1 Barlow;
+  letter-spacing: .045em;
+  color: #041841;
+  background: var(--regiao);
   text-shadow: none;
-  background: #061d4c;
-  border: 2px solid #fff;
-  border-radius: 3px;
-  box-shadow: 0 2px 0 var(--tinta);
-  transform: skew(-10deg) rotate(-2deg);
+  border-radius: .4em;
+  transform: skew(-8deg);
 }
 #question .eyebrow span { display: none }
-
-/* Pergunta: balão de fala apontando para Lia */
 #question #invite {
   position: relative;
-  width: 96%;
-  max-width: none;
-  margin: 0;
-  padding: max(.85em, 14px) .8em .5em;
+  width: 100%;
+  padding: .85em .5em .5em;
   color: #071f4f;
   background: #fff;
   border-radius: 3.2cqw;
-  box-shadow: 0 0 0 2px var(--tinta), 0 1.1cqw 0 var(--tinta);
-  font: italic 800 min(6.1cqw, 3.35dvh)/1.07 Barlow;
+  font: italic 800 min(6.15cqw, 3.4dvh)/1.08 Barlow;
   letter-spacing: -.025em;
   text-shadow: none;
   text-wrap: balance;
@@ -53,137 +37,99 @@
 #question #invite::after {
   content: '';
   position: absolute;
-  left: 60%;
+  left: 63%;
   bottom: calc(100% - 1px);
   width: 6.5cqw;
   height: 3.6cqw;
   background: #fff;
   clip-path: polygon(0 100%, 100% 100%, 22% 0);
-  filter: drop-shadow(0 -2px 0 var(--tinta));
 }
-#question #invite:focus-visible { box-shadow: 0 0 0 2px var(--tinta), 0 0 0 5px #fff, 0 1.1cqw 0 var(--tinta) }
 
-/* Três painéis equivalentes: mesma largura, altura e inclinação */
 #question .answers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   width: 100%;
   gap: var(--vao);
-  margin: 1.7dvh 0 0;
-  align-items: stretch;
-  animation: none;
+  margin: 1.65dvh 0 0;
 }
 #question .answer {
-  display: grid;
-  grid-template-rows: var(--foto) 1fr;
-  height: auto;
-  border: max(2px, .7cqw) solid #fff;
-  border-radius: 1.4cqw;
+  position: relative;
+  overflow: hidden;
+  height: var(--foto);
+  isolation: isolate;
+  border: 0;
+  border-radius: 2.6cqw;
   background: #0a2152;
-  box-shadow: 0 0 0 1.5px var(--tinta), 0 1.1cqw 0 var(--tinta), 0 2.4cqw 4cqw #01082480;
-  transform: skewY(var(--inclina));
-  transition: transform .16s, border-color .16s, filter .2s, box-shadow .16s;
 }
 #question .answer img {
-  position: relative;
-  inset: auto;
-  grid-row: 1;
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 50% 42%;
-  transform: skewY(calc(-1 * var(--inclina))) scale(1.06);
+  pointer-events: none;
 }
 #question .caption {
-  position: relative;
-  z-index: 1;
-  grid-row: 2;
-  inset: auto;
-  width: auto;
-  height: auto;
-  margin-top: -3cqw;
-  padding: 3.9cqw 2cqw 2.3cqw;
-  clip-path: polygon(0 3cqw, 100% 0, 100% 100%, 0 100%);
-  /* Retícula de HQ na legenda; a foto fica limpa */
-  background: radial-gradient(#ffffff17 30%, transparent 36%) 0 0 / 4px 4px, linear-gradient(160deg, #1b4799, #0a1f50 85%);
-  font: italic 800 clamp(13px, min(4.25cqw, 2.3dvh), 21px)/1.06 Barlow;
-  letter-spacing: -.01em;
-  text-shadow: 0 1px 0 var(--tinta);
-  hyphens: manual;
-  overflow-wrap: break-word;
+  display: grid;
+  align-items: end;
+  position: absolute;
+  inset: 0;
+  padding: 0 1.65cqw 3cqw;
+  background: linear-gradient(transparent 45%, #03102b40 59%, #020d27e8 83%, #020d27);
+  font: italic 800 clamp(13px, min(4.45cqw, 2.48dvh), 24px)/1.08 Barlow;
+  letter-spacing: -.015em;
+  text-wrap: balance;
+  text-shadow: 0 1px 3px #010925;
 }
-
-/* Escolhida: sobe, borda amarela, selo; as outras recuam mas seguem tocáveis */
 #question .choice-check {
-  left: auto;
-  right: 5%;
+  display: none;
+  position: absolute;
+  right: 6%;
   top: 4%;
-  z-index: 2;
-  width: max(26px, 8.6cqw);
-  height: max(26px, 8.6cqw);
-  padding: 1.2cqw;
-  border: 2px solid var(--tinta);
-  box-shadow: 0 2px 0 var(--tinta);
-}
-#question .answer[aria-pressed=true] {
-  z-index: 1;
-  border-color: #ffd21f;
-  transform: translateY(-1.3cqw) skewY(var(--inclina)) scale(1.035);
-  box-shadow: 0 0 0 1.5px var(--tinta), 0 0 0 1.3cqw #ffd21f3d, 0 1.3cqw 0 #c96b02, 0 3cqw 6cqw #ffc4154d;
-}
-#question .answer[aria-pressed=true] .caption {
+  width: min(8.2cqw, 4.5dvh);
+  height: min(8.2cqw, 4.5dvh);
+  padding: 1.1cqw;
   color: #071f4f;
-  text-shadow: none;
-  background: radial-gradient(#ffffff4d 30%, transparent 36%) 0 0 / 4px 4px, linear-gradient(155deg, #ffea70, #ffbf08);
+  background: var(--yellow);
+  border-radius: 50%;
+  box-shadow: 0 2px 6px #0005;
 }
-#question .answers:has([aria-pressed=true]) .answer[aria-pressed=false] {
-  filter: saturate(.5) brightness(.66);
+#question .answer[aria-pressed=true] { transform: translateY(-.7dvh) }
+#question .choice-check svg { display: block }
+#question .answer[aria-pressed=true] .choice-check { display: block }
+#question .answer[aria-pressed=true] .caption { color: #ffdc38 }
+#question .answers:has([aria-pressed=true]) .answer[aria-pressed=false] img {
+  filter: saturate(.72) brightness(.78);
 }
-
-/* Confirmação: espera tracejada, depois CTA amarelo */
+#question .answer:focus-visible { outline: 2px solid white; outline-offset: 1px }
 #question #accept {
-  width: 94%;
-  min-height: max(46px, 6.3dvh);
-  margin-top: 2dvh;
-  font-size: clamp(17px, min(5.4cqw, 3dvh), 28px);
-}
-#question #accept:disabled {
-  background: #0b2152b3;
-  border: 2px dashed #7f9fd6;
-  color: #c4d6fa;
-  box-shadow: none;
+  width: 100%;
+  margin-top: 1.8dvh;
 }
 
 @media (prefers-reduced-motion: no-preference) {
   #question #invite { animation: balao .3s cubic-bezier(.2, .9, .3, 1.25) both; transform-origin: 62% 0 }
   #question .eyebrow { animation: painel .28s ease-out both }
-  #question .answer { animation: painel .34s cubic-bezier(.2, .8, .25, 1) both }
+  #question .answer { animation: painel .34s cubic-bezier(.2, .8, .25, 1) both; transition: transform .16s }
+  #question .answer img { transition: filter .18s }
   #question .answer:nth-child(1) { animation-delay: .08s }
   #question .answer:nth-child(2) { animation-delay: .14s }
   #question .answer:nth-child(3) { animation-delay: .2s }
   #question #accept { animation: painel .3s .24s ease-out both }
   #question .answer[aria-pressed=true] .choice-check { animation: selo .26s cubic-bezier(.2, .9, .3, 1.5) both }
-  #question #accept:enabled { animation: chamar 1.5s ease-in-out infinite }
   @keyframes balao { from { opacity: 0; scale: .86 } }
   @keyframes painel { from { opacity: 0; translate: 0 3.5dvh } }
   @keyframes selo { from { scale: 0; rotate: -40deg } }
-  @keyframes chamar { 50% { box-shadow: 0 5px 0 #cb6810, 0 0 0 1.4cqw #ffd21f45, inset 0 2px 0 #ffffa2 } }
 }
 
-/* Telas baixas (paisagem, 320×568): menos ar entre os blocos, foto ainda primeiro */
-@media (max-height: 600px) {
-  #question { --foto: min(48cqw, 23.3dvh) }
-  #question #invite { padding: max(.75em, 12px) .7em .4em }
-  #question .answers { margin-top: 1.4dvh }
-  #question #accept { margin-top: 1.6dvh; min-height: 44px }
+/* Na coluna estreita, reserve altura para pergunta e confirmação sem cobrir a Lia. */
+@media (max-height: 650px) {
+  #question { --foto: 29dvh }
+  #question #invite { padding: .8em .4em .4em }
+  #question .answers, #question #accept { margin-top: 1.45dvh }
 }
-
-/* Paisagem: a coluna do jogo fica estreita (~56dvh). Fonte legível e alvo de 44px
-   valem mais que foto alta; a foto fica do tamanho de antes, sem cobrir a Lia. */
 @media (max-height: 460px) {
-  #question { --foto: clamp(38px, 53dvh - 150px, 22dvh); --vao: 1.4cqw; padding-inline: 1cqw }
-  #question .eyebrow { margin-bottom: -.75em; font-size: 10.5px }
-  #question #invite { padding: 15px .6em .35em; font-size: 13px }
-  #question #invite::after { height: 2.6cqw }
-  #question .answers { margin-top: 1dvh }
-  #question .caption { padding: 3.6cqw 1cqw 1.6cqw; font-size: 11px }
-  #question #accept { margin-top: 1.2dvh; font-size: 16px }
+  #question { --foto: clamp(80px, 56dvh - 110px, 29dvh) }
+  #question .eyebrow { font-size: 4.6cqw }
+  #question #invite { font-size: 5.95cqw }
+  #question .caption { font-size: 4.85cqw; padding-bottom: 2.35cqw }
 }

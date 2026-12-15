@@ -24,26 +24,9 @@
   #finish .mais { animation: revelar .4s ease-out both }
   @keyframes revelar { from { opacity: 0 } }
 }
-#question { background: linear-gradient(transparent 32%,#06184a91 41%,#051743 58%,#071239) }
-#question #invite {
-  outline: 0;
-  text-wrap: balance;
-  font-size: min(6.6cqw, 3.55dvh);
-  max-width: 95%;
-  margin: 0;
-}
-#question .eyebrow { font-size: min(3.55cqw,2dvh); color: var(--regiao); letter-spacing: .065em }
-#question .eyebrow span { width: 6cqw; background: var(--regiao) }
-#question .caption { padding: 4% 4% 0; font-size: min(4.05cqw,2.11dvh) }
-#question .answer img { object-position: center }
-#question.no-chao .answer { transform: skewY(2deg) }
-#question.no-chao .answer img { transform: skewY(-2deg) scale(1.08) }
-#question.no-chao .answer[aria-pressed=true] { transform: translateY(-1dvh) skewY(2deg) }
 #finish #skin { font-size: min(8.75cqw,5.35dvh) }
 #finish #impact { margin: 1.3dvh auto; font-size: min(4.6cqw,2.45dvh); text-wrap: balance }
 #finish #result { font-size: min(4.2cqw,2.2dvh) }
-#perfil { display: flex; align-items: center; justify-content: center; gap: 2cqw }
-#perfil svg { width: 6cqw; height: 6cqw }
 .mais { display:flex; justify-content:center; gap: 2cqw; margin-top: 2.4dvh; width: 100% }
 #finish .mais button {
   background:#0c2559; color:white; border:1px solid #7fadf9; font:italic 800 4cqw/1 Barlow;

@@ -176,7 +176,7 @@ function sync() {
 }
 // Keep the activity inside each tall crop, including landscape source photos.
 const focos: Record<string, number> = {
-  'd2-medir': 32, 'd8-manual': 93, 'd9-sala-de-aula': 68, 'd2-ligar': 60,
+  'd2-medir': 32, 'd8-manual': 93, 'd9-sala-de-aula': 68, 'ouvir': 70, 'd2-ligar': 60,
   'd9-empresa': 66, 'd9-laboratorio': 37, 'd6-cuidar': 31, 'montar-testar': 28,
   'd4-orcamento': 68, 'd2-grafico': 32, 'd9-estudio': 0, 'd7-antenas': 68,
   'd9-social': 33, 'd9-redacao': 43, 'd3-bonito': 100,
@@ -188,7 +188,6 @@ function mostrarPergunta() {
   const d = decisoes[r.indice]
   get('mission').textContent = (r.indice + 1) + '/8  ·  ' + d.titulo
   get('invite').textContent = d.pergunta
-  get('question').classList.toggle('no-chao', !r.flying)
   options.forEach((o, i) => {
     o.setAttribute('aria-pressed', 'false')
     const image = o.querySelector('img')!
@@ -422,7 +421,7 @@ async function main() {
     canvas.tabIndex = -1
     canvas.focus({ preventScroll: true })
   }
-  play.innerHTML = 'Jogar <b>➜</b>'
+  play.querySelector('span')!.textContent = 'Jogar'
   let last = performance.now()
   let lastDraw = -Infinity,
     dirty = true

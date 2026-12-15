@@ -65,7 +65,8 @@ export function abrirResultado(respostas: number[]): void {
   modal.id = 'resultado-neve'
   modal.setAttribute('aria-labelledby', 'titulo-interesses')
   const faixa = elemento('header')
-  const voltar = elemento('button', '‹ Voltar ao pódio')
+  const voltar = elemento('button', 'Voltar ao pódio')
+  voltar.className = 'cta'
   voltar.type = 'button'
   voltar.autofocus = true
   voltar.addEventListener('click', () => modal.close())
