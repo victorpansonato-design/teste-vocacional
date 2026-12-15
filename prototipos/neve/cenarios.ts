@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { atlasDepth } from './neve.ts'
 import { caverns } from './luz.ts'
 import { seedRandom } from './paint.ts'
 import { curve, grade, road, halfRoad, finish, sin, cos, PI, type Run } from './run.ts'
@@ -114,7 +115,7 @@ function crystal(b: Batch, foot: T.Vector3, h: number, width: number, lean: numb
 function shadowMap() {
   const canvas = document.createElement('canvas')
   canvas.width = 256
-  canvas.height = 2048
+  canvas.height = atlasDepth * 4
   const ctx = canvas.getContext('2d')!
   const mask = new T.CanvasTexture(canvas)
   mask.flipY = false
@@ -461,7 +462,15 @@ function glints(root: T.Object3D, positions: T.Vector3[], night: boolean) {
   return time
 }
 
+// Each step yields after one batch, so the next world can be made during
+// the current run. Tests and instant replays can drain the same generator.
 export function landscapeFor(chapter: number) {
+  const work = construirCenario(chapter)
+  let step = work.next()
+  while (!step.done) step = work.next()
+  return step.value
+}
+export function* construirCenario(chapter: number) {
   const night = chapter === 2
   const root: T.Object3D = new T.Group()
   const track = course(chapter)
@@ -483,7 +492,7 @@ export function landscapeFor(chapter: number) {
   const lights: T.Vector3[] = []
   const sections: { start: number; end: number; mesh: T.Mesh }[] = []
   const spinners: T.Mesh[] = []
-  const arches = night ? [48, 108, 180, 304, 372, finish] : [129, 304, finish]
+  const arches = night ? [48, 108, 180, 304, 372, 538, finish] : [129, 304, 486, finish - 41]
   const spinner = new Batch()
   if (night) {
     const star = (j: number) => {
@@ -505,7 +514,7 @@ export function landscapeFor(chapter: number) {
     spinner.tube(new V(), new V(0, 1.52, 0), 0.98, 0, 0x6737f8, 0xffe0ff, 6)
   }
   const ornament = spinner.geometry()
-  for (let start = 0; start < 540; start += 60) {
+  for (let start = 0; start < finish + 90; start += 60) {
     const end = start + 60
     const b = new Batch()
     beacons(b, start, end, night, track, lights)
@@ -539,6 +548,7 @@ export function landscapeFor(chapter: number) {
     const mesh = new T.Mesh(b.geometry(), staticMat)
     root.add(mesh)
     sections.push({ start, end, mesh })
+    yield
   }
   if (!night)
     for (const [start, end] of caverns) {
@@ -547,6 +557,7 @@ export function landscapeFor(chapter: number) {
       const mesh = new T.Mesh(b.geometry(), staticMat)
       root.add(mesh)
       sections.push({ start, end, mesh })
+      yield
     }
   const sparkle = glints(root, lights, night)
   return {

@@ -116,8 +116,8 @@ test('malha, colisão e tangente da rampa concordam no percurso', () => {
   geo.dispose()
 })
 
-test('a linha de 30 coroas é alcançável usando só a direção e uma confirmação', () => {
-  for (const fps of [30, 60, 120]) {
+test('a linha de 40 coroas é alcançável usando só a direção e uma confirmação', () => {
+  for (const fps of [30, 60, 120]) for (const botoes of [false, true]) {
     const r = new Run(), clock = new PhysicsClock()
     let launch, wait, landing
     for (let frame = 0; !r.done && frame < fps * 35; frame++) {
@@ -126,7 +126,9 @@ test('a linha de 30 coroas é alcançável usando só a direção e uma confirma
         r.choose(1)
       }
       const next = r.coins.find(c => !c.got && c.s + 1 > r.s)
-      r.input = next ? Math.max(-1, Math.min(1, (next.x - r.offset) * 1.2 - r.velocity * 0.16)) : 0
+      const want = next ? (next.x - r.offset) * 1.2 - r.velocity * 0.16 : 0
+      // Two buttons give only -1, 0 or +1.
+      r.input = botoes ? (want > 0.35 ? 1 : want < -0.35 ? -1 : 0) : Math.max(-1, Math.min(1, want))
       clock.advance(1 / fps, dt => {
         r.tick(dt)
         if (r.flying && !launch) launch = r.age
@@ -134,8 +136,8 @@ test('a linha de 30 coroas é alcançável usando só a direção e uma confirma
       })
     }
     assert.ok(r.done)
-    assert.equal(r.best, 30)
-    assert.equal(r.score, 30)
+    assert.equal(r.best, 40)
+    assert.equal(r.score, 40)
     assert.ok(wait - launch < 1.3 && landing - wait < 2.6)
   }
 })
@@ -171,27 +173,33 @@ test('rastro nasce no contato, segue a neve e não cruza o salto', async () => {
   assert.ok(sawGap, 'o salto deve aparecer como junta invisível')
 })
 
-test('turbo, carga e coleta idênticos a 30, 60 e 120 Hz', () => {
-  const trace = (fps) => {
+test('turbo, carga e coleta idênticos a 30, 60 e 120 Hz, com joystick ou dois botões', () => {
+  const trace = (fps, botoes) => {
     const r = new Run(), clock = new PhysicsClock()
     const log = []
+    let fim
     for (let frame = 0; !r.done && frame < fps * 35; frame++) {
       // The stick is read at 30 Hz for every display rate, so inputs match step for step.
       if (frame % (fps / 30) === 0) {
         const next = r.coins.find(c => !c.got && c.s + 1 > r.s)
-        r.input = next ? Math.max(-1, Math.min(1, (next.x - r.offset) * 1.2 - r.velocity * 0.16)) : 0
+        const want = next ? (next.x - r.offset) * 1.2 - r.velocity * 0.16 : 0
+        r.input = botoes ? (want > 0.35 ? 1 : want < -0.35 ? -1 : 0) : Math.max(-1, Math.min(1, want))
       }
       clock.advance(1 / fps, dt => {
         const was = r.boosting
         if (r.waiting) r.choose(0)
         r.tick(dt)
         if (!was && r.boosting) log.push([r.s.toFixed(4), r.streak])
+        // The finish is read on the physics step, not rounded to the display frame.
+        if (r.done && fim === undefined) fim = r.age
       })
     }
-    assert.equal(r.score, 30)
-    return { log, age: r.age.toFixed(4), turbo: r.turbo.toFixed(6) }
+    assert.equal(r.score, 40)
+    return { log, age: fim.toFixed(4), turbo: r.turbo.toFixed(6) }
   }
-  const expected = trace(120)
-  assert.equal(expected.log.length, 6)
-  for (const fps of [30, 60]) assert.deepEqual(trace(fps), expected)
+  for (const botoes of [false, true]) {
+    const expected = trace(120, botoes)
+    assert.equal(expected.log.length, 8)
+    for (const fps of [30, 60]) assert.deepEqual(trace(fps, botoes), expected)
+  }
 })

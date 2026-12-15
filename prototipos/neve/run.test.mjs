@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { Run, land, finish, halfRoad, choices } from './run.ts'
+import { Run, land, finish, halfRoad, choices, gems } from './run.ts'
 
 function step(r, seconds) {
   for (let i = 0; i < seconds * 120; i++) {
@@ -32,7 +32,7 @@ test('salto seguro e escolhas únicas em qualquer estilo de jogo', () => {
       assert.equal(r.choose((i + 1) % 3), false)
       step(r, 3.5)
       assert.ok(r.s >= land && r.height < 0.001 && !r.flying)
-      step(r, 11)
+      step(r, 14)
       assert.ok(r.done && r.s === finish && r.pick === i)
       assert.equal(r.score, r.coins.filter((c) => c.got).length)
     }
@@ -45,7 +45,7 @@ test('controle, impulso e recarga não atravessam a pergunta', () => {
     r.pop()
     step(r, 0.5)
   }
-  assert.ok(r.waiting && r.pick === -1 && r.score <= 30)
+  assert.ok(r.waiting && r.pick === -1 && r.score <= gems.length)
   assert.ok(r.choose(2))
   step(r, 15)
   assert.ok(r.done)
@@ -94,7 +94,7 @@ test('inversão de direção responde rápido, sem teleporte, e a largada é sua
   for (let i = 0; i < 120; i++) first.tick(1 / 120)
   assert.ok(first.offset > 2.5 && first.offset < 4.8, 'largada ' + first.offset)
 })
-test('velocidade média da descida entre 22,8 e 24,8 m/s sem passar do limite', async () => {
+test('velocidade média da descida entre 34 e 36 m/s sem passar do limite', async () => {
   const { handling } = await import('./run.ts')
   const r = new Run()
   let sum = 0,
@@ -108,17 +108,17 @@ test('velocidade média da descida entre 22,8 e 24,8 m/s sem passar do limite', 
       n++
     }
   }
-  assert.ok(sum / n > 22.8 && sum / n < 24.8, 'média ' + sum / n)
+  assert.ok(sum / n > 34 && sum / n < 36, 'média ' + sum / n)
 })
 
-// Steer towards the next coin: the same seeker the 30/30 test uses.
+// Steer towards the next coin: the same seeker the 40/40 test uses.
 function seek(r) {
   const next = r.coins.find((c) => !c.got && c.s + 1 > r.s)
   r.input = next ? Math.max(-1, Math.min(1, (next.x - r.offset) * 1.2 - r.velocity * 0.16)) : 0
 }
-test('cinco coroas seguidas acendem um turbo suave de 2 s com +12% e a carga acompanha a sequência', async () => {
+test('cinco coroas seguidas acendem um turbo suave de 1,4 s com +12% e a carga acompanha a sequência', async () => {
   const { turboRule } = await import('./run.ts')
-  assert.deepEqual([turboRule.chain, turboRule.seconds, turboRule.gain], [5, 2, 0.12])
+  assert.deepEqual([turboRule.chain, turboRule.seconds, turboRule.gain], [5, 1.4, 0.12])
   const r = new Run()
   assert.deepEqual([r.turbo, r.charge, r.boosting], [0, 0, false])
   let lastCharge = 0,
@@ -140,7 +140,7 @@ test('cinco coroas seguidas acendem um turbo suave de 2 s com +12% e a carga aco
       if (r.streak % 5 === 0) {
         lit++
         assert.equal(r.charge, 0)
-        assert.ok(r.boosting && r.turboTime === 2)
+        assert.ok(r.boosting && r.turboTime === turboRule.seconds)
         if (firstAt < 0) firstAt = t0
       } else assert.ok(r.charge > lastCharge)
     }
@@ -148,11 +148,11 @@ test('cinco coroas seguidas acendem um turbo suave de 2 s com +12% e a carga aco
     peak = Math.max(peak, r.turbo)
     if (r.boosting && !r.flying && !r.waiting) onSnow += 1 / 120
   }
-  assert.equal(lit, 6)
+  assert.equal(lit, gems.length / 5)
   assert.ok(firstAt > 0 && firstAt < 6, 'primeiro turbo cedo ' + firstAt)
   assert.ok(peak > 0.97)
-  // Six activations; overlaps only refresh the timer, never stack beyond 2 s each.
-  assert.ok(onSnow > 2 && onSnow <= 6 * 2 + 0.02, 'tempo de turbo ' + onSnow)
+  // Eight separate bursts; a chain never stacks beyond its own 1.4 s.
+  assert.ok(onSnow > 8 * turboRule.seconds - 0.1 && onSnow <= 8 * turboRule.seconds + 0.02, 'tempo de turbo ' + onSnow)
 })
 test('o turbo acelera só no chão em +12% e pausa durante o voo e a pergunta', async () => {
   const { turboRule, peakTime } = await import('./run.ts')

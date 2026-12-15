@@ -38,7 +38,7 @@ test('recupera dados válidos e ignora índices e resultados inválidos', async 
   const { lerColecao, registrarConquista } = await carregar()
   assert.deepEqual(lerColecao().recordes, [null, null, null])
   raw = '[{"score":30,"best":30,"extra":1},{"score":4,"best":5},false,{}]'
-  for (const args of [[-1, 3, 3], [3, 4, 1], [1.5, 1, 1], [1, 31, 0], [1, 4, 5], [1, 1, -1], [2, NaN, 1], [2, 4, 1.2]]) {
+  for (const args of [[-1, 3, 3], [3, 4, 1], [1.5, 1, 1], [1, 41, 0], [1, 4, 5], [1, 1, -1], [2, NaN, 1], [2, 4, 1.2]]) {
     registrarConquista(...args)
   }
   assert.deepEqual(lerColecao().recordes, [{ score: 30, best: 30 }, null, null])

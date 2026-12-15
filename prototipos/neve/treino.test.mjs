@@ -14,12 +14,14 @@ test('arrasto rápido no sentido certo registra curva e soltura, inclusive após
   assert.equal(tick(),0)
   assert.equal(tick(),1)
   assert.equal(guia.etapa,'coroas')
-  for (let i=0;i<120;i++) tick(63)
+  // Past the fifth crown the lesson asks for the left turn.
+  const quinta = gems[4].s + 2
+  for (let i=0;i<120;i++) tick(quinta)
   guia.soltar(-.9)
   assert.ok(guia.inclinar(dt,0,0) < -.5)
-  assert.equal(tick(63),2)
+  assert.equal(tick(quinta),2)
   assert.equal(guia.etapa,'livre')
-  for (let i=0;i<120;i++) tick(64)
+  for (let i=0;i<120;i++) tick(quinta + 1)
   assert.equal(guia.taxa,1)
 })
 
@@ -48,8 +50,8 @@ test('toque parado, ruído, sentido errado e cancelamento não contam como manob
   assert.equal(guia.dica(180,false),'')
 })
 
-test('treino permite 30/30 mesmo esperando dois minutos e preserva o turbo a 30, 60 e 120 Hz', () => {
-  function simular(hz) {
+test('treino permite 40/40 mesmo esperando dois minutos e preserva o turbo a 30, 60 e 120 Hz, inclusive com dois botões', () => {
+  function simular(hz, botoes = false) {
     const guia = new Treino(), r = new Run()
     const wall = new PhysicsClock(), clock = new PhysicsClock()
     const sinais = [], paradas = []
@@ -57,7 +59,8 @@ test('treino permite 30/30 mesmo esperando dois minutos e preserva o turbo a 30,
     for (let frame=0;frame<400*hz && !r.done;frame++) {
       wall.advance(1/hz,dt=>{
         const alvo = r.coins.find(c=>!c.got && c.s+1>r.s)
-        r.input = alvo ? clamp((alvo.x-r.offset)*1.2-r.velocity*.16,-1,1) : 0
+        const quer = alvo ? (alvo.x-r.offset)*1.2-r.velocity*.16 : 0
+        r.input = botoes ? (quer > .35 ? 1 : quer < -.35 ? -1 : 0) : clamp(quer,-1,1)
         if (guia.esperando) {
           const acao = passos >= 120*120
           r.input = guia.etapa==='soltar' ? 1 : acao ? (guia.etapa==='direita'?1:-1) : 0
@@ -79,9 +82,10 @@ test('treino permite 30/30 mesmo esperando dois minutos e preserva o turbo a 30,
     assert.ok(paradas[0][0] < gems[0].s-.9)
     assert.ok(paradas[2][0] < gems[5].s-.9 && paradas[2][1]>0)
     assert.equal(r.done,true)
-    assert.equal(r.score,30)
+    assert.equal(r.score,40)
     return paradas
   }
   assert.deepEqual(simular(30),simular(60))
   assert.deepEqual(simular(60),simular(120))
+  for (const hz of [30,60,120]) simular(hz,true)
 })

@@ -29,7 +29,7 @@ function descer(fps, estilo, opcao) {
     assert.ok(r.done)
     assert.equal(r.eventos.length, desafios[r.chapter].length)
     if (estilo == null) {
-      assert.equal(r.score, 30, 'pista ' + r.chapter)
+      assert.equal(r.score, 40, 'pista ' + r.chapter)
       assert.deepEqual(r.eventos.filter(e => !e.acertou), [])
     }
   } while (viagem.proximo())
@@ -39,7 +39,7 @@ function descer(fps, estilo, opcao) {
   assert.ok(segundos < 85 && segundos > 50)
   return segundos
 }
-test('90 coroas e todos os desafios acessíveis sem atalhos', () => {
+test('120 coroas e todos os desafios acessíveis sem atalhos', () => {
   for (const fps of [30, 60, 120]) descer(fps, null, 1)
 })
 test('oito escolhas sem tempo limite, independentes da destreza e das colisões', () => {

@@ -1,5 +1,8 @@
 import * as T from 'three'
-import { abs, curve, halfRoad, road, ice } from './run.ts'
+import { abs, curve, halfRoad, road, ice, iceAt, finish } from './run.ts'
+
+export const atlasDepth = 768
+const rows = finish + 200
 
 // The light mask stores only silhouettes cast by the actual trees in world XZ.
 // One atlas for the run, no realtime shadow pass or imported piste artwork.
@@ -12,7 +15,8 @@ export function forestShadows(fir: T.Texture) {
   texture.flipY = false
   function cast(x: number, s: number, h: number) {
     if (abs(x - curve(s)) > halfRoad(s) + h * 2.05) return
-    ctx.setTransform(0, 8, -16, -5, (x + 32) * 8, (s + 16) * 8)
+    const k = atlas.height / atlasDepth
+    ctx.setTransform(0, k, -16, -5 * k / 8, (x + 32) * 8, (s + 16) * k)
     ctx.drawImage(fir.image as HTMLImageElement, -h * 0.29, -h, h * 0.58, h)
   }
   return { cast, texture }
@@ -27,7 +31,7 @@ export function pisteGeometry() {
     zone: number[] = [],
     idx: number[] = []
   const n = 80
-  for (let i = 0; i <= 690; i++) {
+  for (let i = 0; i <= rows; i++) {
     const s = i - 25,
       h = halfRoad(s),
       center = curve(s)
@@ -38,7 +42,7 @@ export function pisteGeometry() {
       uv.push(x, s)
       zone.push(abs(x) / h, ice(s))
       const a = i * (n + 1) + j
-      if (j < n && i < 690) idx.push(a, a + 1, a + n + 1, a + 1, a + n + 2, a + n + 1)
+      if (j < n && i < rows) idx.push(a, a + 1, a + n + 1, a + 1, a + n + 2, a + n + 1)
     }
   }
   geo.setIndex(idx)
@@ -46,25 +50,49 @@ export function pisteGeometry() {
   geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
   geo.setAttribute('zone', new T.Float32BufferAttribute(zone, 2))
   geo.computeVertexNormals()
+  // Precompute the next trail off the critical frame. Share indices/UVs and
+  // copy only the changing attributes into the existing WebGL buffers.
+  const cache = new Map<number, Float32Array[]>()
+  const names = ['position', 'normal', 'zone']
+  const snapshot = (g: T.BufferGeometry) => names.map(n => new Float32Array(g.getAttribute(n).array))
+  cache.set(0, snapshot(geo))
+  function prepare(chapter: number) {
+    if (cache.has(chapter)) return
+    const next = new T.BufferGeometry()
+    const pos = geo.getAttribute('position').clone()
+    const regions = geo.getAttribute('zone').clone()
+    for (let row = 0; row <= rows; row++) {
+      const x = curve(row - 25, chapter)
+      const ice = iceAt(row - 25, chapter)
+      for (let i = row * (n + 1); i < (row + 1) * (n + 1); i++) {
+        pos.setX(i, x + uv[i * 2])
+        regions.setY(i, ice)
+      }
+    }
+    next.setIndex(geo.index)
+    next.setAttribute('position', pos)
+    next.setAttribute('zone', regions)
+    next.computeVertexNormals()
+    cache.set(chapter, snapshot(next))
+  }
   let current = 0
   return {
-    geo,
+    geo, prepare,
     course(chapter: number) {
       if (chapter === current) return
       current = chapter
-      const pos = geo.getAttribute('position')
-      for (let row = 0; row <= 690; row++) {
-        const x = curve(row - 25, chapter)
-        for (let i = row * (n + 1); i < (row + 1) * (n + 1); i++)
-          pos.setX(i, x + uv[i * 2])
-      }
-      pos.needsUpdate = true
-      geo.computeVertexNormals()
+      prepare(chapter)
+      const data = cache.get(chapter)!
+      names.forEach((name, i) => {
+        const attr = geo.getAttribute(name)
+        attr.array.set(data[i])
+        attr.needsUpdate = true
+      })
       geo.computeBoundingSphere()
     },
     cull(s: number) {
       const row = Math.max(0, Math.floor(s) - 5)
-      geo.setDrawRange(row * n * 6, (690 - row) * n * 6)
+      geo.setDrawRange(row * n * 6, Math.min(rows - row, 320) * n * 6)
     },
   }
 }
@@ -80,7 +108,7 @@ export function snowMaterial(shadows: T.Texture, light: boolean, tint: T.Vector3
     void main(){
       q=uv;
       terrain=zone;
-      atlas=(vec2(position.x,-position.z)+vec2(32.,16.))/vec2(64.,512.);
+      atlas=(vec2(position.x,-position.z)+vec2(32.,16.))/vec2(64.,${atlasDepth}.);
       sun=dot(normal,normalize(vec3(-.75,1.,.45)));
       vec4 mv=modelViewMatrix*vec4(position,1.);
       dist=-mv.z;

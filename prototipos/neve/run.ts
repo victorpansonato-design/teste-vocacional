@@ -25,7 +25,7 @@ export const grade = (s: number) =>
 export const slope = (s: number) => (grade(s + 0.1) - grade(s - 0.1)) * 5
 export const lift = 238,
   land = 282,
-  finish = 454,
+  finish = 676,
   peakTime = 16,
   landingTime = 19.5,
   endTime = 30
@@ -70,20 +70,27 @@ export function iceAt(s: number, chapter: number) {
 export const loose = (s: number, x: number) => smooth(abs(x) / halfRoad(s), 0.52, 0.91)
 
 export const handling = {
-  start: 18.05,
-  cruise: 19.7,
+  start: 31,
+  cruise: 29,
   gravity: 9.81,
-  drag: 0.0071,
-  drive: 2.75,
+  drag: 0.0056,
+  drive: 5.7,
+  // Scales snow, edge and braking losses so a sloppy line still costs speed.
+  resist: 1.6,
   edgeBrake: 1.55,
-  limit: 27.3,
+  limit: 38,
   grip: 6.5,
   // Extra edge and grip rate while the stick opposes the current carve.
   reverse: 0.75,
+  // Lateral carve grows with the square root of the forward speed: the faster
+  // descent keeps the reach of the original line with two buttons.
+  carve: 0.48,
+  carveRef: 24,
 }
 // Every fifth coin in a row lights an automatic, gentle turbo. Seconds count only
-// on the snow: the jump and the held question pause them.
-export const turboRule = { chain: 5, seconds: 2, gain: 0.12, rise: 5, fall: 2.6 } as const
+// on the snow: the jump and the held question pause them. 1.4 s covers about
+// 50 m at the faster pace, so each chain still ends in a distinct burst.
+export const turboRule = { chain: 5, seconds: 1.4, gain: 0.12, rise: 5, fall: 2.6 } as const
 const span = land - lift
 const launchY = surface(lift, 0),
   landingY = road(land, 0)
@@ -91,13 +98,22 @@ const launchSlope = slope(lift) + (2 * rampHeight) / rampLength
 // Ballistic arc in world space, constrained to the authored lip tangent and landing.
 const arcDrop = launchY + span * launchSlope - landingY
 export const flightY = (p: number) => launchY + span * launchSlope * p - arcDrop * p * p
-export function distance(t: number) {
+// The chapters that hand over to the next course arrive at full speed: a
+// linear finish stretch, no braking curve and no stop before the change.
+export function distance(t: number, passagem = false) {
   if (t < 14) return (lift * t) / 14
   if (t < 16) return lift + span * 0.5 * (1 - ((16 - t) / 2) ** 1.7)
   if (t <= 17.5) return lift + span * 0.5
   if (t < landingTime) return lift + span * 0.5 * (1 + ((t - 17.5) / 2) ** 1.7)
+  if (passagem) return land + ((t - landingTime) * (finish - land)) / (endTime - landingTime)
   const k = max(0, t - 28)
   return land + ((t - landingTime - (k * k) / 4) * (finish - land)) / 9.5
+}
+// Inverse of distance on its linear stretches: the approach and the run-out
+// before the braking curve. Lets mid-course cues be authored in metres.
+export function instante(s: number, passagem = false) {
+  if (s <= lift) return (14 * s) / lift
+  return landingTime + ((s - land) * (passagem ? endTime - landingTime : 9.5)) / (finish - land)
 }
 export const choices = [
   {
@@ -122,12 +138,23 @@ export const choices = [
     message: 'A turma acendeu a pista junto com você.',
   },
 ]
-export const gems = Array.from({ length: 30 }, (_, i) => {
-  const s = i < 16 ? 9 + 13 * i : land + 6 + (i - 16) * 11.7
-  // The collection line eases back into the corridor where steering is assisted.
-  const free = (1 - smooth(s, 186, 217) + smooth(s, land, land + 20)) * (1 - smooth(s, 413, 444))
+// Crowns per course: fifteen on the approach, twenty-five after the landing.
+export const coroasPorPista = 40
+const approachGems = 15
+// The collection line eases back into the corridor where steering is assisted.
+const corridor = (s: number) =>
+  (1 - smooth(s, 186, 217) + smooth(s, land, land + 20)) * (1 - smooth(s, finish - 41, finish - 10))
+// Lateral line of each course: shared by the crowns, the challenges and QA.
+export function linha(s: number, chapter = 0) {
+  if (!chapter) return 3.6 * sin(s * 0.047 + 0.1) * corridor(s)
+  const line = chapter === 1 ? 3.55 * cos(s / 21 + 0.42) : 3.25 * sin(s / 17 - 0.65)
+  return smooth(s, 6, 60) * corridor(s) * line
+}
+const gemS = (i: number) => (i < approachGems ? 10 + 14 * i : land + 6 + (i - approachGems) * 15.5)
+export const gems = Array.from({ length: coroasPorPista }, (_, i) => {
+  const s = gemS(i)
   // First pair is in reach on the assisted line, just clear of Lia's head.
-  const x = i < 2 ? 1.19 : 3.6 * sin(s * 0.047 + 0.1) * free
+  const x = i < 2 ? 1.19 : linha(s)
   return { s, x, got: false }
 })
 // Feed the same fixed steps to gameplay, QA and high-refresh displays.
@@ -147,11 +174,12 @@ export class Run {
   constructor(chapter = 0) {
     this.chapter = chapter
     if (chapter) {
-      for (const coin of this.coins) {
-        const s = coin.s
-        const free = smooth(s, 0, 30) * (1 - smooth(s, 186, 217) + smooth(s, land, land + 20)) * (1 - smooth(s, 413, 444))
-        coin.x = free * (chapter === 1 ? 3.55 * cos(s / 21 + 0.42) : 3.25 * sin(s / 17 - 0.65))
-      }
+      // The first two crowns after a course change sit on the centre line,
+      // leaning towards the next bend: collected with no input at all.
+      const lado = Math.sign(linha(this.coins[2].s, chapter)) || 1
+      this.coins.forEach((coin, i) => {
+        coin.x = i < 2 ? lado * (i ? 0.85 : 0.3) : linha(coin.s, chapter)
+      })
     }
   }
   center(s: number) { return curve(s, this.chapter) }
@@ -196,7 +224,11 @@ export class Run {
     return this.turboTime > 0
   }
   get s() {
-    return distance(this.t)
+    return distance(this.t, this.passagem)
+  }
+  /** True when the run hands over to another course without stopping. */
+  get passagem() {
+    return false
   }
   get waiting() {
     return this.t === peakTime && this.pick < 0
@@ -232,15 +264,15 @@ export class Run {
     return this.flying ? flightY(this.air) : surface(this.s, this.offset) + this.jump * 1.18
   }
   get assist() {
-    return smooth(this.s, 187, 217) * (1 - smooth(this.s, land, land + 15)) + smooth(this.s, 413, 447)
+    return smooth(this.s, 187, 217) * (1 - smooth(this.s, land, land + 15)) + smooth(this.s, finish - 41, finish - 7)
   }
   get focus() {
     return smooth(this.t, 14.35, 15.96) * (1 - smooth(this.t, 17.38, 19.33))
   }
   get speed() {
-    return this.waiting || this.done
+    return this.waiting || (this.done && !this.passagem)
       ? 0
-      : (1 - smooth(this.t, 28, 30)) *
+      : (this.passagem ? 1 : 1 - smooth(this.t, 28, 30)) *
           (this.forward / 18) *
           (1 + this.boost * 0.28) *
           (1 + turboRule.gain * this.turbo) *
@@ -289,7 +321,7 @@ export class Run {
       const gradeAlong = ds + dx * ((curve(old + 0.1) - curve(old - 0.1)) * 5 + this.velocity / this.forward)
       const gravity = (-handling.gravity * gradeAlong) / Math.hypot(1, gradeAlong)
       const friction =
-        0.65 + soft * 0.95 - 0.39 * icy + handling.edgeBrake * this.braking + 0.48 * this.edge ** 2
+        handling.resist * (0.65 + soft * 0.95 - 0.39 * icy + handling.edgeBrake * this.braking + 0.48 * this.edge ** 2)
       const acc =
         gravity + handling.drive + (old >= land ? 0.34 : 0) - friction - handling.drag * this.forward ** 2
       this.forward = clamp(
@@ -306,7 +338,8 @@ export class Run {
     const onSnow = prev < 14 || prev >= landingTime
     const turbo = onSnow ? 1 + turboRule.gain * this.turbo : 1
     const rate = prev < 14 ? (this.forward / 17) * turbo :
-      prev < landingTime ? flightRate : ((this.forward * 9.5) / (finish - land)) * turbo
+      prev < landingTime ? flightRate :
+      ((this.forward * (this.passagem ? endTime - landingTime : 9.5)) / (finish - land)) * turbo
     const gate = prev < 14 ? 14 : prev < landingTime ? (this.pick < 0 ? peakTime : landingTime) : 30
     const next = prev + dt * rate * (1 + this.boost * 0.28)
     this.t = next >= gate - 1e-9 ? gate : next
@@ -335,8 +368,8 @@ export class Run {
     const limit = Math.min(5.45, halfRoad(s) - 1.85)
     const nearEdge = smooth(abs(this.offset), limit - 1.45, limit)
     // Gentle first seconds: the same stick asks for a softer line on the opening straight.
-    const ease = lerp(0.74, 1, smooth(old, 6, 48))
-    const carve = (this.edge - bend * 2.7) * this.forward * 0.48 * ease
+    const ease = lerp(0.45, 1, smooth(old, 10, 90))
+    const carve = (this.edge - bend * 2.7) * handling.carve * Math.sqrt(handling.carveRef * this.forward) * ease
     const target = lerp(carve - auto * this.offset * 0.82, -this.offset * 4, assist)
     const outward = target * this.offset > 0
     const counter = target * this.velocity < 0 ? smooth(abs(target - this.velocity), 0, 6) : 0

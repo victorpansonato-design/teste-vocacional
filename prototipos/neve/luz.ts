@@ -37,6 +37,8 @@ export const caverns = [
   [155, 189],
   [315, 380],
   [425, 454],
+  [504, 572],
+  [594, 632],
 ] as const
 export function shelter(s: number) {
   let amount = 0
