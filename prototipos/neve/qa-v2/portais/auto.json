@@ -1,0 +1,43 @@
+{
+  "gpu": "ANGLE (Intel, Intel(R) Graphics (0x00007D45) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "width": 390,
+  "height": 844,
+  "quality": "auto",
+  "chrome": "159.0.8154.59",
+  "passagens": [
+    {
+      "stage": "2/3",
+      "frameMs": 13.4,
+      "maxMs": 26.9
+    },
+    {
+      "stage": "3/3",
+      "frameMs": 13.6,
+      "maxMs": 39.8
+    }
+  ],
+  "gpuSamples": 1452,
+  "gpuMedianMs": 5.550364,
+  "frames": 5697,
+  "elapsedMs": 82421.60000000149,
+  "fps": 69.97,
+  "p50": 13.3,
+  "p95": 13.7,
+  "p99": 27.2,
+  "buffer": [
+    643,
+    1392
+  ],
+  "pistas": 3,
+  "escolhas": [
+    "Montar as lanternas",
+    "Ouvir os moradores",
+    "Recrutar guias",
+    "Liderar a equipe",
+    "Ajustar os rádios",
+    "Analisar os ventos",
+    "Estudar a órbita",
+    "Chamar o público"
+  ],
+  "resultado": "40 de 120 coroas  ·  Melhor série de 3"
+}

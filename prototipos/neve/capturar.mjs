@@ -134,7 +134,7 @@ try {
     return ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)
   })
   console.log(gpu)
-  crossing = !!(await page.locator('#mapa').count())
+  crossing = !!(await page.locator('#destino').count())
   const legacy = !crossing && tag === 'antes'
   if (measure) {
     await page.locator('#play').tap()
@@ -147,8 +147,15 @@ try {
       window.samples = []
       const start = performance.now()
       let prev = start
+      const stage = document.querySelector('#stage')
+      let current = stage?.textContent
+      window.passagens = []
       function sample(t) {
         if (prev - start > 1000) window.samples.push(t - prev)
+        if (stage?.textContent !== current) {
+          current = stage.textContent
+          window.passagens.push({ stage: current, frameMs: t - prev, index: window.samples.length })
+        }
         prev = t
         if (document.querySelector('#finish').hidden) window.measureFrame(sample)
         else window.elapsed = t - start
@@ -170,10 +177,15 @@ try {
     const report = await page.evaluate(() => {
       const times = window.samples
       const canvas = document.querySelector('#alps')
+      const passagens = window.passagens.map(({ stage, frameMs, index }) => ({
+        stage, frameMs: +frameMs.toFixed(2),
+        maxMs: +Math.max(...times.slice(index - 5, index + 6)).toFixed(2),
+      }))
       times.sort((a, b) => a - b)
       const pct = (p) => +times[Math.floor(times.length * p)].toFixed(2)
       const gpu = window.gpuTimes.sort((a, b) => a - b)
       return {
+        passagens,
         gpuSamples: gpu.length,
         gpuMedianMs: gpu[Math.floor(gpu.length * 0.5)] ?? null,
         frames: times.length,
@@ -202,12 +214,17 @@ try {
     const advance = (dt) => page.evaluate(async (t) => {
       const steps = Math.max(1, Math.round(t / (1000 / 60)))
       for (let i = 0; i < steps; i++) window.step(t / steps)
-      if (!document.querySelector('#mapa')) return
+      if (!document.querySelector('#destino')) return
       if (window.advanceAudio) await window.advanceAudio(t)
       if (window.syncAnimations) window.syncAnimations(t)
       if (!document.querySelector('#finish').hidden) return 'finish'
       if (!document.querySelector('#question').hidden) return 'question'
-      if (!document.querySelector('#mapa').hidden) return 'map'
+      const stage = document.querySelector('#stage').textContent
+      if (stage !== '1/3' && window.qaPista && window.qaPista !== stage) {
+        window.qaPista = stage
+        return 'portal'
+      }
+      window.qaPista = stage
       return document.querySelector('#ride').hidden ? 'air' : 'ride'
     }, dt)
     await advance(0)
@@ -261,7 +278,7 @@ try {
       await page.screenshot({ path: folder + '/pausa.png' })
     }
     await tap('#resume')
-    // A apresentação das fotos e dos mapas também segue o tempo simulado.
+    // A apresentação das fotos e dos portais também segue o tempo simulado.
     if (crossing) await page.evaluate(() => {
       let now = 0
       const starts = new WeakMap()
@@ -277,10 +294,10 @@ try {
       }
     })
     const cdp = await page.context().newCDPSession(page)
-    const touch = (type, x) =>
+    const touch = (type, x, y = height * .68) =>
       cdp.send('Input.dispatchTouchEvent', {
         type,
-        touchPoints: type === 'touchEnd' ? [] : [{ x, y: height * 0.68 }],
+        touchPoints: type === 'touchEnd' ? [] : [{ x, y }],
       })
     async function capture() {
       const { data } = await cdp.send('Page.captureScreenshot', {
@@ -337,23 +354,30 @@ async function traverse({ advance, capture, touch, fps }) {
     for (let i = 0; i < Math.round(seconds * fps); i++) await next()
   }
 
-  let dragging = false, rideFrames = 0, maps = 0
+  let held = 0, rideFrames = 0, maps = 0
+  const coords = await page.locator('#pad button').evaluateAll(buttons =>
+    buttons.map(b => {
+      const r = b.getBoundingClientRect()
+      return [r.x + r.width / 2, r.y + r.height / 2]
+    }))
+  async function steer(side) {
+    if (held === side) return
+    if (held) await touch('touchEnd')
+    if (side) await touch('touchStart', ...coords[side < 0 ? 0 : 1])
+    held = side
+  }
   await shot('inicio')
   while (true) {
     const state = await next()
-    if (state !== 'ride' && dragging) {
-      await touch('touchEnd')
-      dragging = false
-    }
+    if (state !== 'ride' && state !== 'portal') await steer(0)
     if (state === 'finish') break
-    if (state === 'map') {
+    if (state === 'portal') {
       const stage = ++maps + 1
       assert.equal(selections.length, stage === 2 ? 2 : 5)
       assert.equal(await page.locator('#stage').textContent(), stage + '/3')
-      await page.locator('#mapa img').evaluate(img => img.decode())
-      await hold(1)
-      await shot('mapa-' + stage)
-      while (await visible('#mapa')) await next()
+      assert.ok(await visible('#destino'))
+      assert.ok(await visible('#ride'))
+      await shot('portal-' + stage)
       rideFrames = 0
     } else if (state === 'question') {
       const n = selections.length + 1
@@ -364,19 +388,13 @@ async function traverse({ advance, capture, touch, fps }) {
       await shot('escolha-' + n)
       await confirm()
     } else if (state === 'ride') {
-      if (!dragging) {
-        await touch('touchStart', width * 0.5)
-        dragging = true
-      }
       if (rideFrames % (fps / 6) === 0) {
-        const t = rideFrames / fps
-        await touch('touchMove', width * (0.5 + 0.068 * Math.cos(t * 0.82)))
+        const i = Math.floor(rideFrames * 6 / fps)
+        const side = [1,0,0,0,-1,0,-1,0,0,0,1,0][i % 12]
+        await steer(side)
       }
       rideFrames++
-      if (rideFrames === fps) {
-        const shift = await page.locator('#thumb').evaluate(el => new DOMMatrix(getComputedStyle(el).transform).m41)
-        assert.ok(Math.abs(shift) > 0, 'Arrasto sem resposta')
-      }
+      if (rideFrames === 2) assert.ok(await visible('#direita.ativa'), 'Seta sem resposta')
       if (rideFrames === 2 * fps) await shot('pista-' + (maps + 1))
     }
     if (mode === 'sequencia' && state === 'air' && frames % 2 === 0) await shot(String(frames))
@@ -386,7 +404,7 @@ async function traverse({ advance, capture, touch, fps }) {
   await hold(2)
   await shot('fim')
   const result = await page.locator('#result').textContent()
-  assert.match(result, /de 90 coroas/)
+  assert.match(result, /de 120 coroas/)
   console.log(result)
   await tap('#perfil')
   assert.ok(await visible('#resultado-neve[open]'))
