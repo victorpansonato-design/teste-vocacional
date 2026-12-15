@@ -51,27 +51,38 @@ export const flag = (dark: boolean) =>
     c.fill(new Path2D('M0 340 L256 207 L256 310 L0 472Z M0 493 L256 331 L256 352 L0 523Z'))
     crown(c, 125, 195, 1.8, dark ? '#ffd625' : '#102e77')
   })
-export const takeoff = () =>
-  texture(512, 1024, (c) => {
+export const takeoff = (chapter: number) =>
+  texture(384, 768, (c) => {
+    c.scale(.75, .75)
+    const [start, mid, end, trim, inset, flare] = [
+      ['#2261d7','#193982','#6091ec','#ff8000','#ffe143','#56fffd'],
+      ['#17c7f9','#3023a4','#139ece','#0a4fae','#67ffff','#b5ffff'],
+      ['#6d219c','#280f69','#ac42be','#ea3487','#ffe38b','#ffdb70'],
+    ][chapter]
     const g = c.createLinearGradient(0, 0, 0, 1024)
-    g.addColorStop(0, '#2261d7')
-    g.addColorStop(0.6, '#193982')
-    g.addColorStop(1, '#6091ec')
+    g.addColorStop(0, start)
+    g.addColorStop(0.6, mid)
+    g.addColorStop(1, end)
     c.fillStyle = g
     c.fillRect(0, 0, 512, 1024)
     for (const x of [0, 476]) {
-      c.fillStyle = '#ff8000'
+      c.fillStyle = trim
       c.fillRect(x, 0, 36, 1024)
-      c.fillStyle = '#ffe143'
+      c.fillStyle = inset
       c.fillRect(x + 8, 0, 20, 1024)
     }
-    c.shadowColor = '#00ffff'
-    c.shadowBlur = 33
-    c.fillStyle = '#56fffd'
+    c.shadowColor = flare
+    c.shadowBlur = 22
+    c.fillStyle = flare
+    const seta = new Path2D([
+      'M-150 130L0 0L150 130L150 212L0 90L-150 212Z',
+      'M0 8L40 97L0 152L-40 97Z M-60 48L-151 150L-151 205L-46 126Z M60 48L151 150L151 205L46 126Z',
+      'M-162 178L0 15L162 178L58 133L0 197L-58 133Z',
+    ][chapter])
     for (let y = -12; y < 900; y += 215) {
       c.save()
       c.translate(256, y)
-      c.fill(new Path2D('M-150 130L0 0L150 130L150 212L0 90L-150 212Z'))
+      c.fill(seta)
       c.restore()
     }
   })

@@ -116,7 +116,7 @@ export function rastro(scene: T.Scene) {
       lastPoint.set((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2)
       last = s
     }
-    groove.material.opacity = 1 - smooth(r.t, 28.8, 29.9)
+    groove.material.opacity = r.passagem ? 1 : 1 - smooth(r.t, 28.8, 29.9)
     for (let i = 0; i < count; i++) {
       const fade = (1 - i / n) ** 1.35 * smooth(i, 0, 3)
       const a = strength[i] * fade
@@ -268,7 +268,7 @@ export function vento(scene: T.Scene) {
   return (r: Run, reduced: boolean) => {
     const s = r.s
     const strength =
-      reduced || r.waiting || r.done ? 0 : smooth(r.forward, 19.5, 25) * (1 - r.focus) * (1 - smooth(r.t, 27, 29))
+      reduced || r.waiting || r.done ? 0 : smooth(r.forward, 27, 38) * (1 - r.focus) * (r.passagem ? 1 : 1 - smooth(r.t, 27, 29))
     const surge = r.turbo * (1 - smooth(r.t, 13.5, 14) + smooth(r.t, 19.5, 20))
     mat.opacity += ((0.18 + 0.38 * surge) * strength - mat.opacity) * 0.12
     lines.visible = mat.opacity > 0.004

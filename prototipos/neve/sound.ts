@@ -228,13 +228,29 @@ export function synth() {
     hiss(t, 0.72, 0.22, 'bandpass', 190, 2200, 1.2, fx, 0.06)
     note(75, 0.21, 0.54, 'triangle', t, 196, fx, 0.035)
   }
-  function launch() {
+  // The arch starts the swell, then the chapter's own sting resolves it.
+  function portal(destino: number) {
+    if (!live()) return
+    const t = ctx.currentTime
+    const root = destino === 1 ? 164.81 : 196
+    const left = destino === 1 ? panL : panR
+    const right = destino === 1 ? panR : panL
+    dip(.65, .74)
+    hiss(t, .82, .18, 'bandpass', 260, 3240, .87, fx, .26)
+    note(root / 2, .17, .74, 'triangle', t, root * 2, fx, .25)
+    for (const [i, ratio] of [1, 1.5, 2, 3, 4].entries()) {
+      note(root * ratio, .06, .38, 'sine', t + .12 * i, root * ratio, i % 2 ? left : right, .045)
+    }
+  }
+  function launch(chapter = 0) {
+    if (!live()) return
     const t = ctx.currentTime
     dip(0.7, 0.3)
     note(96, 0.55, 0.17, 'sine', t, 44, fx, 0.003)
     hiss(t, 0.62, 0.3, 'bandpass', 380, 2700, 1.3, fx, 0.09)
     note(210, 0.11, 0.52, 'triangle', t + 0.02, 680, fx, 0.05)
-    ;[523.25, 659.25, 783.99].forEach((f, j) => note(f, 0.055, 0.42, 'sine', t + 0.08 + j * 0.05, f, fx))
+    const chord = [[523.25, 659.25, 783.99], [659.25, 783.99, 987.77], [523.25, 739.99, 1046.5]]
+    chord[chapter].forEach((f, j) => note(f, 0.055, 0.42, 'sine', t + 0.08 + j * 0.05, f, fx))
   }
   // Coins climb a C major pentatonic, in key with every chapter's score.
   // Two octaves of climb, then the top keeps sparkling. Every fifth coin in a
@@ -504,7 +520,7 @@ export function synth() {
     const calm = 1 - slow
     bed.gain.setTargetAtTime(0.22 + 0.78 * slow, t, 0.15)
     const surge = r.flying ? 0 : r.turbo
-    const energy = clamp(r.speed, 0, 1.6)
+    const energy = clamp(r.speed * .71, 0, 1.6)
     const air = r.flying || r.jump > 0.05 ? 1 : 0
     const combo = clamp(r.streak / 8)
     // Wind: speed sets level and colour, slow random gusts move the whistle.
@@ -668,6 +684,7 @@ export function synth() {
     turbo,
     obstacle,
     passage,
+    portal,
     celebrate,
     /** Master level 0..1 relative to the default mix; mute still wins. */
     volume: (v: number) => {

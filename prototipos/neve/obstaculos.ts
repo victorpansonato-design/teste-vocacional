@@ -28,7 +28,58 @@ function modelo(d: Desafio) {
     add(new T.IcosahedronGeometry(r,1),c,x,y,z)
   const hoop = (c:number,r:number,tube:number,z:number) =>
     add(new T.TorusGeometry(r,tube,6,36),c,0,1.52,z)
-  if (bonus(d)) {
+  // The far side of each course has its own silhouettes. A goal keeps its
+  // open centre, while a hazard fills the collision lane.
+  if (d.s > 420 && d.tipo === 'cavalete') {
+    // Village fireworks cart with two fins and three striped rockets.
+    bar(navy,0,.45,0,2.75,.72,1.12)
+    for (let i=-1;i<=1;i++) {
+      const x=i*.81, y=i?1.48:1.88
+      add(new T.CylinderGeometry(.32,.32,1.68,8),i?gold:coral,x,y,0)
+      add(new T.ConeGeometry(.46,.78,8),coral,x,y+1.18,0)
+      for(const dy of [-.32,.22]) add(new T.CylinderGeometry(.33,.33,.16,8),white,x,y+dy,0)
+      if(i) ball(0x223876,x,.29,.53,.34)
+    }
+  } else if (d.s > 420 && d.tipo === 'bola') {
+    // Snow globe rolling across the village.
+    ball(0xe7fcff,0,0,0,1.25)
+    for(let i=0;i<8;i++) {
+      const a=i*PI/4
+      bar(i%2?gold:coral,.71*cos(a),.71*sin(a),1,.97,.24,.14,a)
+    }
+    ball(gold,0,0,1.23,.28)
+  } else if (d.s > 420 && d.tipo === 'quartzo') {
+    // Geode, with an amethyst centre and a ring of glacial facets.
+    add(new T.DodecahedronGeometry(1.45),0x293382,0,1.06,0)
+    for(let i=0;i<10;i++) {
+      const a=i*PI/5
+      add(new T.OctahedronGeometry(1).scale(.34,.68,.48),i%2?mint:0x24a4ff,1.02*cos(a),1.22+1.02*sin(a),.79,a+PI/2)
+    }
+    add(new T.OctahedronGeometry(.8),0xfd47b8,0,1.22,1.06)
+  } else if (d.s > 420 && d.tipo === 'rover') {
+    // A surveying saucer, moving across the final turn.
+    add(new T.SphereGeometry(1,10,6).scale(.83,.76,.83),mint,0,.29,0)
+    add(new T.CylinderGeometry(.87,1.5,.46,12),navy,0,.12,0)
+    add(new T.CylinderGeometry(1.5,.66,.32,12),0x7839be,0,-.25,0)
+    for (let i=0;i<12;i++) ball(i%2?coral:gold,1.42*cos(i*PI/6),-.07,1.42*sin(i*PI/6),.13)
+  } else if (d.s > 420 && bonus(d)) {
+    const gelo = d.tipo === 'estrela'
+    const vila = d.tipo === 'arco'
+    const tone = vila ? gold : gelo ? mint : 0xff69da
+    const lados = vila ? 8 : gelo ? 6 : 5
+    for(let j=0;j<lados;j++) {
+      const a = PI*2*j/lados
+      const span = 4.1*Math.tan(PI/lados)
+      bar(navy,2.06*sin(a),1.51+2.06*cos(a),0,span+.23,.42,.37,-a)
+      bar(tone,2.06*sin(a),1.51+2.06*cos(a),.22,span,.23,.15,-a)
+      if (vila) ball(white,2.06*sin(a),1.51+2.06*cos(a),.38,.12)
+      if (gelo) add(new T.OctahedronGeometry(1).scale(.37,.7,.28),white,2.31*sin(a),1.51+2.31*cos(a),.35,-a)
+    }
+    if (!vila && !gelo) {
+      ball(gold,0,3.77,.35,.48)
+      add(new T.TorusGeometry(.69,.065,4,18),white,0,3.77,.35,.42,1.22)
+    }
+  } else if (bonus(d)) {
     const tone = d.tipo === 'arco' ? mint : d.tipo === 'cometa' ? 0xff78df : gold
     hoop(navy,2.03,.23,0)
     hoop(tone,2.02,.13,.19)

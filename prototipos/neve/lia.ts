@@ -403,7 +403,7 @@ export async function athlete() {
 
   function pose(r: Run, reduced: boolean, cam: T.Camera, studio = false) {
     const { s, age, t, steer, change } = r
-    const finish = smooth(t, 28.65, 30)
+    const finish = r.passagem ? 0 : smooth(t, 28.65, 30)
     const focus = Math.max(r.focus, finish)
     const air = sin(PI * r.air),
       action = Math.max(r.jump, air)

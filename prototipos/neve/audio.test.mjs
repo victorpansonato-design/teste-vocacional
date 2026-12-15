@@ -308,6 +308,22 @@ test('long run keeps a steady voice rate', () => {
   assert.ok(Math.abs(last - first) / first < 0.25, `${first} -> ${last}`)
 })
 
+test('portal e saltos respeitam pausa e mudo', () => {
+  const { p } = rig()
+  const antes = voices()
+  p.mute(true)
+  p.portal(1)
+  p.launch(1)
+  p.mute(false)
+  p.pause()
+  p.portal(2)
+  p.launch(2)
+  assert.equal(voices(), antes)
+  p.resume()
+  p.portal(1)
+  assert.ok(voices() > antes)
+})
+
 test('volume scales the master and mute still wins', () => {
   const { p, out } = rig()
   p.volume(0.5)

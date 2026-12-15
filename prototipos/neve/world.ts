@@ -33,7 +33,8 @@ import pins from './texturas/pins.webp'
 import tunnel from './texturas/arco.webp'
 import tree from './texturas/pinheiro.webp'
 import { mountainRange } from './serra.ts'
-import { landscapeFor } from './cenarios.ts'
+import { portais } from './portais.ts'
+import { landscapeFor, construirCenario } from './cenarios.ts'
 import { rider } from './piloto.ts'
 import { criarReliquias, montarParceiros } from './reliquias.ts'
 import { vitrine } from './vitrine.ts'
@@ -175,7 +176,7 @@ function decorate(
   // Banks, rock outcrops, forest, fence and slalom pennants.
   for (const side of [-1, 1]) {
     for (let i = 0; i < 380; i++) {
-      const s = rand() * 680 - 20,
+      const s = rand() * (finish + 115) - 20,
         off = side * (halfRoad(s) + 1.8 + rand() ** 1.5 * 45)
       const y = road(s, off) - 0.32,
         x = curve(s) + off
@@ -201,7 +202,7 @@ function decorate(
         piece(stone, plain, whiteSnow, x, y + w * 0.6, -s, w * 0.966, w * 0.54, w * 0.98, 0.1, 0.3)
       }
     }
-    for (let i = 0; i < 117; i++) {
+    for (let i = 0; i * 4.35 < finish + 9; i++) {
       const s = i * 4.35,
         off = side * halfRoad(s),
         x = curve(s) + off,
@@ -352,7 +353,7 @@ function decorate(
       off = (16 + rand() * 56) * side
     chalet(curve(s) + off, road(s, off) - 1, s, 0.65 + rand() * 0.71)
   }
-  chalet(curve(537) + 14, grade(537), 537, 2.65)
+  chalet(curve(537) + 21, road(537, 21), 537, 2.65)
   // Approach landmarks reuse the same instanced timber, snow and window batches.
   const clockS = 471, towerOff = -11.4
   const tx = curve(clockS) + towerOff, ty = road(clockS, towerOff)
@@ -413,7 +414,7 @@ function decorate(
     map: texture(256, 256, (c) => crown(c, 128, 128, 2.38)),
     alphaTest: 0.5,
   })
-  for (const s of [finish]) {
+  for (const s of [finish - 47]) {
     const x = curve(s),
       y = grade(s)
     const arc = new T.TorusGeometry(7, 0.37, 8, 48, PI)
@@ -541,7 +542,7 @@ function decorate(
   agruparLuzes(stars)
   const acender = agruparLuzes(lights)
   return (r: Run) => {
-    for (const { end, obj } of sections) obj.visible = end > r.s - 40
+    for (const { end, obj } of sections) obj.visible = end > r.s - 40 && end < r.s + 430
     for (const [i, g] of lifts.entries()) {
       const f = (i / 3 + 0.113 + r.age * 0.022) % 7,
         j = Math.floor(f)
@@ -577,7 +578,9 @@ function snow(
       x = pos.getX(j)
     pos.setXYZ(j, curve(s) + x, surface(s, x) + 0.012, -s)
   }
-  mesh(scene, deck, new T.MeshBasicMaterial({ map: takeoff(), side: T.DoubleSide }))
+  const ramps = [0, 1, 2].map(takeoff)
+  const deckMat = new T.MeshBasicMaterial({ map: ramps[0], side: T.DoubleSide })
+  mesh(scene, deck, deckMat)
   const skirt = new T.BufferGeometry(),
     xyz: number[] = [],
     tri: number[] = []
@@ -593,8 +596,13 @@ function snow(
   skirt.setIndex(tri)
   skirt.setAttribute('position', new T.Float32BufferAttribute(xyz, 3))
   skirt.computeVertexNormals()
-  mesh(scene, skirt, new T.MeshLambertMaterial({ color: '#f0811b', side: T.DoubleSide }))
-  return (s: number, shadows: T.Texture) => {
+  const wall = new T.MeshLambertMaterial({ color: '#f0811b', side: T.DoubleSide })
+  mesh(scene, skirt, wall)
+  return (s: number, shadows: T.Texture, chapter: number) => {
+    if (deckMat.map !== ramps[chapter]) {
+      deckMat.map = ramps[chapter]
+      wall.color.setHex([0xf0811b,0x4042cc,0xbe2182][chapter])
+    }
     material.uniforms.firMask.value = shadows
     cull(s)
   }
@@ -637,7 +645,7 @@ function powder(scene: T.Scene, glow: T.Texture) {
     const t = r.t,
       s = r.s
     const grounded = !r.flying && r.jump < 0.1
-    particles.visible = t < 29.58
+    particles.visible = r.passagem || t < 29.58
     if (s < last || t === 0) for (const p of data) p.t = 0
     last = s
     const speed = r.speed
@@ -733,6 +741,7 @@ export async function world(canvas: HTMLCanvasElement) {
   const crowns = coroas(scene, glow)
   const obstacles = montarObstaculos(scene, glow)
   // Board groove, village checkpoint and speed lines.
+  const portal = portais(scene)
   const groove = rastro(scene),
     checkpoint = marco(village, glow),
     gusts = vento(scene)
@@ -749,6 +758,24 @@ export async function world(canvas: HTMLCanvasElement) {
   }
   landscapes.set(0, active)
   let chapter = 0
+  const preparando = new Set<number>()
+  function preparar(proximo: number) {
+    if (landscapes.has(proximo) || preparando.has(proximo)) return
+    preparando.add(proximo)
+    const work = construirCenario(proximo)
+    function lote() {
+      if (landscapes.has(proximo)) return
+      const step = work.next()
+      if (step.done) {
+        const next = step.value
+        landscapes.set(proximo, next)
+        renderer.initTexture(next.mask)
+        void renderer.compileAsync(next.root, cam, scene)
+        requestAnimationFrame(() => piste.prepare(proximo))
+      } else requestAnimationFrame(lote)
+    }
+    requestAnimationFrame(lote)
+  }
   // Distant airborne crystals in the sunlight.
   const snowPos = new Float32Array(3000)
   const rnd = seedRandom(915)
@@ -806,29 +833,28 @@ export async function world(canvas: HTMLCanvasElement) {
       scene.remove(active.root)
       chapter = r.chapter
       piste.course(chapter)
-      const { zone, uv } = piste.geo.attributes
-      for (let i = 0; i < zone.count; i++) zone.setY(i, iceAt(uv.getY(i), chapter))
-      zone.needsUpdate = true
       if (!landscapes.has(chapter)) landscapes.set(chapter, landscapeFor(chapter))
       active = landscapes.get(chapter)!
       scene.add(active.root)
     }
+    if (r.passagem && r.s > 45 && r.s < 150) preparar(chapter + 1)
     lighting.update(s, chapter)
     drawLia(r, cam, view, reduced)
     parceiro?.(r, cam, view, reduced)
     obstacles(r, reduced)
     crowns(r, cam, size, reduced)
     const normal = gradients(s, r.offset, chapter)
-    shadow.visible = r.t < 29.58
+    shadow.visible = r.passagem || r.t < 29.58
     shadow.position.set(r.x + 0.08, surface(s, r.offset) + 0.062, -s)
     shadow.rotation.set(-PI / 2 + Math.atan(normal.ds), Math.atan(normal.dx), -turn - 0.25, 'XYZ')
     shadow.scale.set(1.06 + abs(r.steer) * 0.47, 2.85, 1)
     shadow.material.opacity = clamp(0.73 - (r.flying ? r.height : 0) * 0.137, 0.18, 0.94)
-    cullSnow(s, active.mask)
+    cullSnow(s, active.mask, chapter)
     active.update(r, cam, reduced)
     fx(r, dt, size)
     groove(r)
     gusts(r, reduced)
+    portal(r, cam.aspect, reduced)
     flakes.position.set(r.center(s), grade(s) + sin(r.age) * 0.23, -Math.floor(s / 36) * 36 + 3)
     renderer.render(scene, cam)
   }
