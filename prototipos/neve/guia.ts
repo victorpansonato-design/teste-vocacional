@@ -5,10 +5,10 @@ import type { Treino } from './treino.ts'
 import './guia.css'
 
 const falas = {
-  direita: ['Arraste para a direita', 'Use a pista toda ou a seta →'],
+  direita: ['Vire à direita', 'Segure a seta da direita →'],
   soltar: ['Agora solte', 'A prancha volta para o centro'],
   coroas: ['Siga as coroas', '5 seguidas ativam o turbo'],
-  esquerda: ['Vire à esquerda', 'Arraste para o outro lado ou use ←'],
+  esquerda: ['Vire à esquerda', 'Segure a seta da esquerda ←'],
   boa: ['Boa curva!', 'Agora é com você'],
   turbo: ['Turbo ativado!', 'Continue seguindo as coroas'],
   salto: ['Salto automático', 'No ar, escolha uma foto e confirme'],
@@ -22,7 +22,7 @@ export function criarGuia(nina: boolean) {
     <div id="skyOrb"></div>
     <div role="status" aria-atomic="true"><strong></strong><span></span></div>
     <div class="gesto" aria-hidden="true">
-      <i></i><svg viewBox="0 0 52 52">
+      <svg viewBox="0 0 52 52">
         <path d="M15 22V9a4 4 0 0 1 8 0v10a4 4 0 0 1 8-1 4 4 0 0 1 8 2 4 4 0 0 1 8 2v8c0 9-6 17-16 17h-4c-6 0-10-3-14-8L4 27c-3-5 3-9 7-5l4 4Z"/>
       </svg>
     </div>`
@@ -39,8 +39,6 @@ export function criarGuia(nina: boolean) {
   let anterior = ''
   return (treino: Treino, s: number, turbo: boolean, visivel: boolean) => {
     const dica = visivel ? treino.dica(s, turbo) : ''
-    if (treino.esperando && visivel)
-      el.style.setProperty('--acerto', String(treino.progresso))
     if (dica === anterior) return
     if (!dica) orb.render(null)
     else if (!anterior) orb.render(createElement(Orbe, {

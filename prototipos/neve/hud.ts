@@ -1,5 +1,6 @@
 import { decisoes } from './interesses.ts'
-import mapa from './texturas/travessia.webp'
+import { gems } from './run.ts'
+import { pistas } from './travessia.ts'
 import { classica } from './conjuntos.ts'
 import picture from './texturas/lia.webp'
 
@@ -23,7 +24,7 @@ export function hud() {
  <button id="exitGame" hidden>‹ Jogos</button>
  <div id="hudbar">
   <div class="user"><img src="${picture}" alt=""><div class="badge"><span id="stage">Lia</span><div class="meter"><i></i><i></i><i></i><i></i></div></div></div>
-  <div id="coins" class="badge">${crown} <b id="count">0</b><small>/ 30</small><span id="streak" hidden></span></div>
+  <div id="coins" class="badge">${crown} <b id="count">0</b><small>/ ${gems.length * pistas.length}</small><span id="streak" hidden></span></div>
   <button id="sound" aria-label="Som">${volume}</button>
   <button id="pause" aria-label="Pausar">${svg('<path fill="currentColor" d="M12 10h9v28h-9zm15 0h9v28h-9z"/>')}</button>
  </div>
@@ -41,8 +42,11 @@ export function hud() {
      <strong>TURBO</strong><b>0/5</b>
      <div aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
    </div>
-   <div id="hint">Arraste para fazer a curva</div>
-   <div id="pad"><span id="thumb"></span></div>
+   <div id="hint">Segure as setas<br>para virar</div>
+   <div id="pad" role="group" aria-label="Direção">
+     <button id="esquerda" aria-label="Virar à esquerda" aria-keyshortcuts="ArrowLeft A">${chevrons}</button>
+     <button id="direita" aria-label="Virar à direita" aria-keyshortcuts="ArrowRight D">${chevrons}</button>
+   </div>
 
  </div>
  <div id="call" aria-live="polite"></div>
@@ -57,14 +61,7 @@ export function hud() {
     </button>`).join('')}</div>
   <button id="accept" disabled class="cta action"><span>Escolha uma foto</span> ${chevrons}</button>
  </div>
- <div id="mapa" class="screen" hidden>
-   <div class="eyebrow" id="etapa"></div>
-   <h2 id="destino"></h2>
-   <div class="rota"><img src="${mapa}" alt="Da vila à gruta de cristal e ao observatório">
-    <i>1</i><i>2</i><i>3</i></div>
-   <div id="parcial"></div>
-   <div class="contagem"></div>
- </div>
+ <div id="destino" role="status" hidden><small id="etapa"></small><strong></strong></div>
  <div id="finish" class="screen bottom" hidden>
    <div id="trophy" class="patch" ${classica?'':'hidden'}></div>
    <div class="eyebrow">3 PISTAS · 8 ESCOLHAS</div><h2 id="skin"></h2>
@@ -89,7 +86,7 @@ export function hud() {
       <div class="pass-title"><span>ALTITUDE</span><h2 id="pause-title">PAUSA</h2></div>
     </div>
     <div class="pass-body">
-      <div class="stats"><span><span id="trecho"></span> <strong id="progress"></strong></span><span>${crown}<strong id="haul"></strong> / 30</span></div>
+      <div class="stats"><span><span id="trecho"></span> <strong id="progress"></strong></span><span>${crown}<strong id="haul"></strong> / ${gems.length}</span></div>
       <div class="track"><i></i></div>
       <button id="resume" class="cta action">Continuar ${chevrons}</button>
       <button id="restart" class="action">${replay} Recomeçar</button>

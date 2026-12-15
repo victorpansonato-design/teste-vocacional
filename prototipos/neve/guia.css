@@ -39,28 +39,18 @@
 #skyOrb > div {transform:scale(var(--escala,1)); transform-origin:top left}
 #guia .gesto {
   display:none; position:absolute;
-  bottom:max(4.2%, env(safe-area-inset-bottom));
-  left:36%; width:56%; height:15cqw;
-  background:#061b50dd; border-radius:10cqw;
-  border:2px solid white;
-  box-shadow:0 .9cqw 0 #0a2457;
+  bottom:1.2cqw;
+  right:7%; width:12cqw; height:12cqw;
+  filter:drop-shadow(0 1cqw 1cqw #07194688);
 }
 #guia:is([data-dica=direita],[data-dica=esquerda],[data-dica=soltar]) .gesto {display:block}
-.gesto i,.gesto i:before,.gesto i:after{position:absolute;display:block;content:''}
-.gesto i {inset:44% 15%;background:linear-gradient(90deg,#ffcc180d,var(--ouro));border-radius:3px}
-.gesto i:before {right:0;top:50%;width:4cqw;height:4cqw;border:solid var(--ouro);border-width:1.7cqw 1.7cqw 0 0;transform:translateY(-50%) rotate(45deg)}
-.gesto i:after {inset:0;background:white;transform:scaleX(var(--acerto));transform-origin:left}
-.gesto svg {position:absolute;left:14%;top:24%;width:12cqw;height:12cqw;fill:white;stroke:var(--ink);stroke-width:3;stroke-linejoin:round}
-[data-dica=esquerda] .gesto {transform:scaleX(-1)}
-[data-dica=soltar] .gesto i {display:none}
-[data-dica=soltar] .gesto svg {left:40%;top:1%;fill:var(--ouro)}
-#pad[data-dica=direita]:after, #pad[data-dica=esquerda]:before {border-right-color:#ffcf15;filter:drop-shadow(0 0 5px #ffae11)}
+.gesto svg {fill:white;stroke:var(--ink);stroke-width:3;stroke-linejoin:round}
+#guia[data-dica=esquerda] .gesto {right:auto;left:7%;transform:scaleX(-1)}
+[data-dica=soltar] .gesto svg {fill:var(--ouro)}
 @media (prefers-reduced-motion:no-preference){
-  .gesto svg {animation:arrastar 1.55s ease-in-out infinite}
+  .gesto svg {animation:pressionar 1.35s ease-in-out infinite}
   [data-dica=soltar] .gesto svg {animation:soltar 1.15s ease-out infinite}
-  @keyframes arrastar {0%,12%{transform:translateX(0)} 67%,84%{transform:translateX(224%)} 90%,100%{transform:translateX(224%);opacity:0}}
-  @keyframes soltar {0%,20%{transform:translateY(18%) scale(.86)} 85%,100%{transform:translateY(-25%) scale(1.12);opacity:0}}
+  @keyframes pressionar {0%,100%{transform:translateY(-35%)} 34%,80%{transform:scale(.79)}}
+  @keyframes soltar {0%,20%{transform:scale(.86)} 85%,100%{transform:translateY(-68%) scale(1.12);opacity:0}}
 }
 #skip,#praticar {font:italic 800 max(15px,4.4cqw) Barlow;min-height:44px;width:100%;margin:2cqw 0 -3cqw;color:#ffe16a}
-#pad {bottom:max(2%,env(safe-area-inset-bottom))}
-#turbo {bottom:max(3%,env(safe-area-inset-bottom))}

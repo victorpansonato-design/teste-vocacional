@@ -5,14 +5,16 @@ import { criarGuia } from './guia.ts'
 import { Treino } from './treino.ts'
 import { registrarConquista } from './colecao.ts'
 import { world } from './world.ts'
-import { PhysicsClock, choices, clamp, landingTime, finish, turboRule } from './run.ts'
+import { PhysicsClock, choices, gems, landingTime, finish, turboRule } from './run.ts'
 import { hud, foto } from './hud.ts'
-import { Travessia } from './travessia.ts'
+import { Travessia, pistas } from './travessia.ts'
 import { decisoes, lerInteresses } from './interesses.ts'
 import { abrirResultado } from './resultado.ts'
 import './travessia.css'
 import { synth } from './sound.ts'
 import './style.css'
+import './escolhas.css'
+import { Direcao } from './direcao.ts'
 
 import { magic } from './magia.ts'
 hud()
@@ -33,19 +35,15 @@ const clock = new PhysicsClock()
 const wall = new PhysicsClock()
 const guia = criarGuia(nina)
 let treino = new Treino()
-let dragged = false
-let downX = 0
+const direcao = new Direcao()
 const acceptLabel = get('accept').querySelector('span')!
 let viagem = new Travessia()
-let intervalo = 0
+let serieLocal = 0, melhorLocal = 0
 let r = viagem.atual,
   paused = false,
   started = false,
   muted = frameHost?.dataset.mudo === 'true',
-  selected = -1,
-  touch = -1,
-  anchor = 0,
-  travel = 1
+  selected = -1
 let audio: ReturnType<typeof synth> | undefined
 let frozen = false
 let message = '',
@@ -56,11 +54,8 @@ function announce(text: string, duration = 1) {
   message = text
   until = r.age + duration
 }
-const keys = new Set<string>()
 function release() {
-  touch = -1
-  dragged = false
-  keys.clear()
+  direcao.limpar()
   r.input = 0
 }
 btn('look').onclick = () => {
@@ -82,9 +77,9 @@ function start(praticar = false) {
     }
   audio?.resume()
   audio?.mute(muted)
+  serieLocal = melhorLocal = 0
   viagem = new Travessia()
   r = viagem.atual
-  intervalo = 0
   get('stage').textContent = '1/3'
   get('portrait').dataset.pista = '0'
   clock.carry = 0
@@ -124,18 +119,29 @@ function pause() {
 function sync() {
   rewardFX.draw(r)
   const waiting = r.waiting
-  const mapa = get('mapa')
-  mapa.hidden = !intervalo
-  if (intervalo) mapa.style.setProperty('--restante', String(intervalo / 2.35))
+  const destino = get('destino')
+  const chegada = r.chapter > 0 && r.s < 23
+  const partida = r.chapter + 1 < pistas.length && r.passagem && r.s > finish - 64
+  destino.hidden = paused || !(chegada || partida)
+  if (!destino.hidden) {
+    const pista = r.chapter + Number(partida)
+    const nome = destino.querySelector('strong')!
+    if (nome.textContent !== pistas[pista].nome) {
+      get('etapa').textContent = 'PISTA 0' + (pista + 1) + ' / 03'
+      nome.textContent = pistas[pista].nome
+      destino.dataset.pista = String(pista)
+    }
+    destino.style.opacity = String(Math.min(1, (partida ? r.s - finish + 64 : 23 - r.s) / 12))
+  }
   get('call').classList.toggle('reward', r.flying)
   get('pad').classList.toggle('assisted', r.assist > 0.5)
   get('hudbar').hidden = r.done || paused
-  get('hudbar').classList.toggle('lobby', !started || waiting || !!intervalo)
-  get('portrait').style.setProperty('--skin', r.change > 0.47 ? choices[r.pick].color : '#ffca0a')
+  get('hudbar').classList.toggle('lobby', !started || waiting)
+  get('portrait').style.setProperty('--skin', choices[r.change > .47 ? r.pick : r.heranca]?.color ?? '#ffca0a')
   get('start').hidden = started
   if (!paused && embedded && get('exitGame').parentElement !== get('hud')) get('hud').append(get('exitGame'))
   get('exitGame').hidden = !embedded || (started && !paused && !r.done)
-  get('ride').hidden = intervalo > 0 || !started || waiting || r.done || r.flying || paused
+  get('ride').hidden = !started || waiting || r.done || r.flying || paused
   guia(treino, r.s, r.boosting, !get('ride').hidden)
   get('skip').hidden = !treino.ativo
   get('praticar').hidden = treino.ativo
@@ -152,19 +158,28 @@ function sync() {
     turbo.classList.toggle('active', r.boosting)
   }
   cells.forEach((cell, i) => cell.classList.toggle('lit', i < filled))
-  const label = started && !intervalo && !waiting && !r.done && !paused && (!r.flying || r.t > 16.46)
+  const label = started && get('guia').hidden && destino.hidden && !waiting && !r.done && !paused && (!r.flying || r.t > 16.46)
     ? r.aviso || (r.age < until ? message : '') : ''
   if (get('call').textContent !== label) get('call').textContent = label
-  if (r.score !== lastScore) {
-    lastScore = r.score
-    get('count').textContent = String(r.score)
-    get('streak').textContent = r.streak + ' em série'
+  const total = viagem.coroas
+  if (total !== lastScore) {
+    lastScore = total
+    get('count').textContent = String(total)
   }
+  if (get('streak').textContent !== r.streak + ' em série') get('streak').textContent = r.streak + ' em série'
   get('coins').classList.toggle('flash', flash > r.age)
   get('streak').hidden = r.streak < 2 || r.age > flash + 0.85 || r.flying || r.waiting
-  get('thumb').style.transform = 'translateX(' + r.input * 42 + '%)'
+  get('esquerda').classList.toggle('ativa', r.input < 0)
+  get('direita').classList.toggle('ativa', r.input > 0)
 
   bars.forEach((b, i) => b.classList.toggle('empty', i + 1 > Math.min(4, Math.floor(r.t / 7.5) + 1)))
+}
+// Keep the activity inside each tall crop, including landscape source photos.
+const focos: Record<string, number> = {
+  'd2-medir': 32, 'd8-manual': 93, 'd9-sala-de-aula': 68, 'd2-ligar': 60,
+  'd9-empresa': 66, 'd9-laboratorio': 37, 'd6-cuidar': 31, 'montar-testar': 28,
+  'd4-orcamento': 68, 'd2-grafico': 32, 'd9-estudio': 0, 'd7-antenas': 68,
+  'd9-social': 33, 'd9-redacao': 43, 'd3-bonito': 100,
 }
 function mostrarPergunta() {
   selected = -1
@@ -176,7 +191,10 @@ function mostrarPergunta() {
   get('question').classList.toggle('no-chao', !r.flying)
   options.forEach((o, i) => {
     o.setAttribute('aria-pressed', 'false')
-    o.querySelector('img')!.src = foto(d.opcoes[i].foto)
+    const image = o.querySelector('img')!
+    const nome = d.opcoes[i].foto
+    image.style.objectPosition = (focos[nome] ?? 50) + '% 42%'
+    image.src = foto(nome)
     o.querySelector('.caption')!.textContent = d.opcoes[i].texto
   })
   acceptLabel.textContent = 'Escolha uma foto'
@@ -192,6 +210,18 @@ function select(i: number) {
   btn('accept').disabled = false
   audio?.chime(i)
 }
+// On touch screens the click can be retargeted when #ride disappears
+// between press and release. A carve must never select a photo underneath.
+let alvo: Element | null = null
+document.addEventListener('pointerdown', e => {
+  alvo = (e.target as Element).closest('button')
+}, true)
+get('question').addEventListener('click', e => {
+  if (e.detail && alvo !== (e.target as Element).closest('button')) {
+    e.preventDefault()
+    e.stopPropagation()
+  }
+}, true)
 options.forEach((o, i) => (o.onclick = () => select(i)))
 btn('accept').onclick = () => {
   const indice = r.indice
@@ -231,39 +261,36 @@ btn('skip').onclick = () => {
   }
 }
 btn('pause').onclick = btn('resume').onclick = pause
-const playing = () => started && !paused && !intervalo && !r.done && !r.flying && !r.waiting
-canvas.onpointerdown = (e) => {
-  if (!playing() || touch !== -1) return
-  const pad = get('pad').getBoundingClientRect()
-  const onPad = Math.hypot(e.clientX - pad.x - pad.width / 2, e.clientY - pad.y - pad.height / 2) <= pad.width * 0.6
-  anchor = onPad ? pad.x + pad.width / 2 : e.clientX
-  travel = onPad ? pad.width * 0.43 : Math.min(88, canvas.clientWidth * 0.14)
-  downX = e.clientX
-  dragged = false
-  touch = e.pointerId
+const playing = () => started && !paused && !r.done && !r.flying && !r.waiting
+function pressionar(id: string, side: -1 | 1) {
   if (embedded) audio?.resume()
-  canvas.setPointerCapture(touch)
-  move(e)
+  direcao.pressionar(id, side)
+  r.input = side
+  r.touches++
 }
-function move(e: PointerEvent) {
-  if (touch !== e.pointerId || !playing()) return
-  if (Math.abs(e.clientX - downX) >= 5) dragged = true
-  r.input = clamp((e.clientX - anchor) / travel, -1, 1)
-  if (Math.abs(r.input) > 0.12) r.touches++
+function soltar(id: string, cancelado = false) {
+  const eixo = direcao.eixo
+  if (!direcao.soltar(id, cancelado)) return
+  if (cancelado) treino.interromper()
+  else if (!direcao.segurando) treino.soltar(eixo)
+  r.input = direcao.eixo
 }
-canvas.onpointermove = move
-canvas.onlostpointercapture =
-  canvas.onpointerup =
-  canvas.onpointercancel =
-    (e) => {
-      if (e.pointerId !== touch) return
-      if (e.type === 'pointerup') treino.soltar(dragged ? r.input : 0)
-      else treino.interromper()
-      release()
-    }
-function direction() {
-  r.input =
-    Number(keys.has('KeyD') || keys.has('ArrowRight')) - Number(keys.has('KeyA') || keys.has('ArrowLeft'))
+for (const side of [-1, 1] as const) {
+  const button = btn(side < 0 ? 'esquerda' : 'direita')
+  button.oncontextmenu = e => e.preventDefault()
+  button.onpointerdown = e => {
+    if (!playing() || e.button !== 0) return
+    e.preventDefault()
+    button.setPointerCapture(e.pointerId)
+    pressionar(String(e.pointerId), side)
+  }
+  button.onpointerup = e => soltar(String(e.pointerId))
+  button.onlostpointercapture = button.onpointercancel = e => soltar(String(e.pointerId), true)
+  button.onclick = e => {
+    if (e.detail || !playing()) return
+    pressionar('assistivo', side)
+    soltar('assistivo')
+  }
 }
 window.addEventListener('keydown', (e) => {
   if (atelier || e.repeat || document.querySelector('dialog[open]')) return
@@ -302,18 +329,10 @@ window.addEventListener('keydown', (e) => {
   if (!playing()) return
   if (['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD'].includes(e.code)) {
     e.preventDefault()
-    if (embedded) audio?.resume()
-    keys.add(e.code)
-    direction()
-    r.touches++
+    pressionar(e.code, e.code === 'KeyA' || e.code === 'ArrowLeft' ? -1 : 1)
   }
 })
-window.addEventListener('keyup', (e) => {
-  if (keys.delete(e.code)) {
-    if (!keys.size) treino.soltar(r.input)
-    direction()
-  }
-})
+window.addEventListener('keyup', e => soltar(e.code))
 window.addEventListener('blur', () => {
   treino.interromper()
   release()
@@ -326,22 +345,18 @@ canvas.addEventListener('webglcontextlost', (e) => {
   if (!paused) pause()
 })
 function chegada() {
-  release()
-  if (!classica) registrarConquista(r.pick, r.score, r.best)
+  if (!classica) registrarConquista(r.pick, r.score, melhorLocal)
+  serieLocal = melhorLocal = 0
   if (viagem.proximo()) {
-    const anterior = r
     r = viagem.atual
     treino.dispensar()
-    intervalo = 2.35
     get('stage').textContent = (r.chapter + 1) + '/3'
     get('portrait').dataset.pista = String(r.chapter)
-    get('etapa').textContent = 'PISTA 0' + (r.chapter + 1) + ' / 03'
-    get('destino').textContent = r.pista.nome
-    get('parcial').textContent = anterior.score + '/30 coroas  ·  ' + r.indice + '/8 escolhas'
     audio?.passage(r.chapter)
     until = flash = 0
     return
   }
+  release()
   audio?.end()
   audio?.celebrate()
   const perfil = lerInteresses(viagem.respostas)!
@@ -350,10 +365,9 @@ function chegada() {
   get('impact').textContent = perfil.destaques.length === 1
     ? 'Você escolheu mais atividades de ' + perfil.destaques[0].nome.toLowerCase() + '.'
     : 'Seus interesses se cruzam em ' + perfil.destaques.length + ' caminhos.'
-  get('result').textContent = viagem.coroas + ' de 90 coroas  ·  Melhor série de ' + viagem.melhor
+  get('result').textContent = viagem.coroas + ' de ' + gems.length * pistas.length + ' coroas  ·  Melhor série de ' + viagem.melhor
 }
 function advance(dt: number) {
-  if (intervalo) return
   const eventos = r.eventos.length, esperando = r.waiting
   const before = r.t, previousS = r.s, wasBoosting = r.boosting,
     score = r.score
@@ -365,6 +379,8 @@ function advance(dt: number) {
   }
   if (!wasBoosting && r.boosting) audio?.turbo()
   if (r.score > score) {
+    serieLocal = Math.min(serieLocal + 1, r.streak)
+    melhorLocal = Math.max(melhorLocal, serieLocal)
     audio?.coin(r.streak)
     flash = r.age + 0.14
   }
@@ -372,9 +388,11 @@ function advance(dt: number) {
     audio?.chime(4)
     if (!muted && !matchMedia('(prefers-reduced-motion:reduce)').matches) navigator.vibrate?.(12)
   }
+  if (r.passagem && previousS < finish - 32 && r.s >= finish - 32)
+    audio?.portal(r.chapter + 1)
   if (before < 14 && r.t >= 14) {
     release()
-    audio?.launch()
+    audio?.launch(r.chapter)
   }
   if (!esperando && r.waiting) mostrarPergunta()
   if (before < landingTime && r.t >= landingTime) {
@@ -384,12 +402,10 @@ function advance(dt: number) {
   if (before < 30 && r.done) chegada()
 }
 function step(dt: number) {
-  if (intervalo) {
-    intervalo = Math.max(0, intervalo - dt)
-    return
-  }
+  direcao.passo(dt)
+  r.input = direcao.eixo
   r.edge = treino.inclinar(dt, r.input, r.edge)
-  const sinal = treino.passo(dt, r.s, r.input, dragged || keys.size === 1)
+  const sinal = treino.passo(dt, r.s, r.input, direcao.segurando)
   if (sinal >= 0) audio?.learn(sinal)
   clock.advance(dt * treino.taxa, advance)
 }
@@ -430,7 +446,7 @@ async function main() {
     const active = started && !paused && !r.done && !frozen
     if (active) {
       wall.advance(dt, step)
-      if (!r.done) audio?.update(r, intervalo ? 0 : treino.taxa * r.ritmo)
+      if (!r.done) audio?.update(r, treino.taxa * r.ritmo)
       sync()
     } else if (!started) r.age += dt
     const idle = paused || r.done || document.hidden || (treino.taxa === 0 && Math.abs(r.edge - r.input) < .002)
@@ -446,7 +462,7 @@ async function main() {
       neve: {
         state: () => ({
           t: r.t,
-          pista: r.chapter, intervalo, pergunta: r.waiting ? r.indice : -1,
+          pista: r.chapter, input: r.input, forward: r.forward, pergunta: r.waiting ? r.indice : -1,
           respostas: viagem.respostas, total: viagem.coroas,
           s: r.s,
           pick: r.pick,

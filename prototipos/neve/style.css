@@ -128,7 +128,7 @@ svg {
   position: absolute;
   bottom: calc(-4.8 * var(--u));
   height: calc(6.7 * var(--u));
-  width: calc(28 * var(--u));
+  width: calc(25 * var(--u));
   left: 22%;
   padding: 2px;
   background: var(--blue);
@@ -147,16 +147,18 @@ svg {
   background: #405386;
 }
 #coins {
-  gap: calc(1.2 * var(--u));
-  padding: 0 calc(2.7 * var(--u)) 0 calc(1.5 * var(--u));
+  white-space: nowrap;
+  gap: .75cqw;
+  padding: 0 1.9cqw 0 1.2cqw;
+  font-size: min(4.7cqw,30px);
 }
 #coins svg {
-  width: calc(8 * var(--u));
+  width: 6.5cqw;
   color: var(--yellow);
   filter: drop-shadow(0 2px 0 #ea7300);
 }
 #coins small {
-  font-size: 0.76em;
+  font-size: 0.8em;
 }
 #coins.flash {
   filter: brightness(1.6);
@@ -277,45 +279,30 @@ h1 {
 #turbo.active i { background: #ad5c0c85 }
 #turbo.active .lit { background: #072768 }
 #pad {
-  width: calc(17 * var(--u));
-  aspect-ratio: 1;
-  border: 3px solid white;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: linear-gradient(160deg, #2c457b9c, #071942a6);
-  box-shadow:
-    0 0 0 4px #17245344,
-    0 5px 18px #15246152,
-    inset 0 0 0 2px #071a4840;
-}
-#pad {
   position: absolute;
-  left: 6%;
-  bottom: 2%;
-  width: calc(24 * var(--u));
-  border-color: #ffffffba;
+  inset: auto 5% 2%;
+  display: flex;
+  justify-content: space-between;
 }
-#pad:before,
-#pad:after {
-  content: '';
-  position: absolute;
-  border: calc(1.55 * var(--u)) solid transparent;
-  border-right-color: white;
-  left: 0;
+#pad button {
+  width: clamp(54px, 23cqw, 120px);
+  aspect-ratio: 1.1;
+  border-radius: 24% 16%;
+  background: linear-gradient(150deg,#255dbce8,#081e57ef 74%);
+  border: max(2px,.7cqw) solid white;
+  box-shadow: inset 0 .95cqw 0 #75b8ff66, 0 1.2cqw 0 #04123a, 0 2cqw 4cqw #05194066;
+  transform: skewX(-8deg);
+  -webkit-touch-callout: none;
 }
-#pad:after {
-  left: auto;
-  right: 0;
-  transform: rotate(180deg);
+#pad svg {width:64%; filter:drop-shadow(0 1cqw #02134455)}
+#pad #esquerda {transform:scaleX(-1) skewX(-8deg)}
+#pad .ativa, #pad[data-dica=direita] #direita, #pad[data-dica=esquerda] #esquerda {
+  color: #061f56;
+  background: linear-gradient(155deg,#fff970,#ffc000 65%);
+  box-shadow: inset 0 .8cqw 0 #ffffff80, 0 1.2cqw 0 #ab4908, 0 2cqw 5cqw #fd9d3266;
 }
-#thumb {
-  border-radius: 50%;
-  width: 53%;
-  aspect-ratio: 1;
-  background: linear-gradient(130deg, #fff, #aabbd5);
-  box-shadow: 0 2px 5px #061d4780;
-}
+#pad button.ativa {translate:0 1cqw; box-shadow:inset 0 1.3cqw 0 #e67c14, 0 .35cqw 0 #04123a}
+#ride #turbo {right:33%; bottom:5%; width:32cqw}
 #hint,
 #call {
   position: absolute;
@@ -481,7 +468,7 @@ h2 {
 #pad { transition: opacity .18s }
 #pad.assisted { opacity: .43 }
 #coins { position: relative }
-#coins.flash { transform: skew(-10deg) scale(1.1) }
+#coins.flash { transform: skew(-10deg) scale(1.04) }
 #streak {
   position: absolute;
   top: calc(100% + 1.2cqw);
@@ -511,7 +498,7 @@ h2 {
 }
 .summit {
   position: relative;
-  background: linear-gradient(90deg,#052675c9,transparent 80%),url('./texturas/vale.webp') 40% 50%/cover;
+  background: linear-gradient(90deg,#052675c9,transparent 80%),url('./texturas/travessia.webp') 40% 50%/cover;
   height: 36cqw;
   border-radius: 3.4cqw 3.4cqw 0 0;
 }
@@ -570,9 +557,7 @@ h2 {
     top: 3%;
   }
 
-  #pad {
-    width: 78px;
-  }
+
   .cta {
     min-height: 35px;
   }
@@ -707,7 +692,8 @@ body {
 #hint {
   top: auto;
   bottom: 5%;
-  left: 65%;
+  left: 50%;
+  text-align:center;
   background: #0d2769ac;
   font-size: min(3.8cqw, 2dvh);
   padding: 8px 11px;
