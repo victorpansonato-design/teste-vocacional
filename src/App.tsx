@@ -7,14 +7,15 @@ import { BoasVindas } from '@/telas/BoasVindas'
 import { Vinheta } from '@/telas/Vinheta'
 import { audio } from '@/voz/audio'
 
-import { lerConversa, lerJogador, lerResultados, primeiroNomeSalvo, salvarConvite, salvarJogador } from '@/progresso/salvo'
+import { cadastroCompleto, lerConversa, lerJogador, lerResultados, primeiroNomeSalvo, salvarConvite, salvarJogador } from '@/progresso/salvo'
+import { lerHistorico } from '@/progresso/altitude'
 import { decodificar, PARAMETRO, type Convite } from '@/jogo/final/convite'
 
 type Tela = 'vinheta' | 'inicio' | 'jogo' | 'resultados'
 const CHAVE_VINHETA = 'tv-anchieta:vinheta-vista'
 const carregarAberturaRota = () => import('@/jogo/AberturaRota')
 const AberturaRota = lazy(carregarAberturaRota)
-const Historico = lazy(() => import('@/jogo/final/Historico').then((m) => ({ default: m.Historico })))
+const Historico = lazy(() => import('@/jogo/HistoricoJogos'))
 const Dupla = lazy(() => import('@/jogo/final/Amigo').then((m) => ({ default: m.Dupla })))
 
 /**
@@ -64,8 +65,8 @@ export default function App() {
   const [sessao, setSessao] = useState(0)
   const vp = useViewport()
   const [convite, setConvite] = useState(conviteDaUrl)
-  // o último resultado deste aparelho (para a dupla aparecer na hora)
-  const [ultimo] = useState(() => lerResultados()[0] ?? null)
+  // A dupla compara somente resultados liberados do Prédio.
+  const [ultimo] = useState(() => cadastroCompleto() ? lerResultados()[0] ?? null : null)
 
   const ir = (t: Tela, rect: DOMRect | null = null, nasce = false) => {
     setOrigem(rect)
@@ -110,14 +111,14 @@ export default function App() {
               guiaInicial={guia}
               nomeInicial={lerJogador().nomeCompleto ?? ''}
               aoComecar={comecar}
-              aoResultados={lerResultados().length > 0 ? () => ir('resultados') : undefined}
+              aoResultados={lerHistorico().length > 0 ? () => ir('resultados') : undefined}
               origem={origem}
               nascer={nascer}
             />
           )}
           {tela === 'resultados' && (
             <Suspense fallback={<p role="status" className="grid h-full place-items-center">Abrindo seus resultados…</p>}>
-              <Historico resultados={lerResultados()} aoVoltar={() => ir('inicio')} aoJogar={() => ir('jogo')} />
+              <Historico aoVoltar={() => ir('inicio')} aoJogar={() => ir('jogo')} />
             </Suspense>
           )}
           {tela === 'jogo' && (
@@ -126,6 +127,7 @@ export default function App() {
                 if (previaRota()) {
                   const url = new URL(location.href)
                   url.searchParams.delete('rota')
+                  url.searchParams.delete('altitude')
                   history.replaceState(history.state, '', url)
                 }
                 ir('inicio')

@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { desafios, centro, bonus, type Desafio } from './travessia.ts'
-import { PI, sin, cos, smooth, surface, gradients, type Run } from './run.ts'
+import { desafios, centro, bonus, faixa, linhasRapidas, type Desafio } from './travessia.ts'
+import { PI, sin, cos, curve, smooth, surface, gradients, type Run } from './run.ts'
 
 const navy = 0x172456, coral = 0xff4429, gold = 0xffc122, mint = 0x36ffe7, white = 0xfffaff
 
@@ -161,26 +161,102 @@ function modelo(d: Desafio) {
   return mergeGeometries(parts)
 }
 
+// Paint the actual collision zone, even while a moving hazard is still
+// approaching it. Each course is a single small mesh draped over the bank.
+export function marcas(chapter: number) {
+  const positions: number[] = [], colors: number[] = []
+  function stroke(x: number, s: number, dx: number, ds: number, width: number, color: number, h: number) {
+    const ink = new T.Color(color)
+    const k = width * .5 / Math.hypot(dx, ds)
+    const steps = Math.ceil(Math.hypot(dx, ds))
+    for (let i = 0; i < steps; i++) {
+      for (const [j, side] of [[0, -1], [0, 1], [1, 1], [1, 1], [1, -1], [0, -1]]) {
+        const u = (i + j) / steps
+        const off = x + u * dx - ds * side * k
+        const at = s + u * ds + dx * side * k
+        positions.push(curve(at, chapter) + off, surface(at, off) + h, -at)
+        colors.push(ink.r, ink.g, ink.b)
+      }
+    }
+  }
+  function setas(x: number, s: number, raio: number) {
+    for (const side of [-1, 1]) {
+      stroke(x, s, side * raio, -1.35, .88, navy, .065)
+      stroke(x, s, side * raio, -1.35, .53, mint, .085)
+    }
+  }
+  for (const d of desafios[chapter]) {
+    if (bonus(d)) {
+      setas(d.x, d.s - 2, d.raio * .72)
+      setas(d.x, d.s - 5, d.raio * .72)
+    } else {
+      for (const side of [-1, 1]) {
+        const w = d.raio * side * .88
+        stroke(d.x - w, d.s - 5, 2*w, 3.5, .96, navy, .065)
+        stroke(d.x - w, d.s - 5, 2*w, 3.5, .65, coral, .085)
+      }
+    }
+  }
+  for (const { x, s } of linhasRapidas[chapter]) {
+    const w = faixa.largura / 2
+    for (const side of [-1, 1])
+      stroke(x + side*w, s - faixa.comprimento, 0, faixa.comprimento, .14, navy, .06)
+    for (let i = 0; i <= 3; i++) setas(x, s - i * faixa.comprimento / 3, w * .82)
+  }
+  const geo = new T.BufferGeometry()
+  geo.setAttribute('position', new T.Float32BufferAttribute(positions, 3))
+  geo.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
+  return geo
+}
+
 export function montarObstaculos(scene:T.Scene, glow:T.Texture) {
   const mat = new T.MeshBasicMaterial({vertexColors:true})
+  const pintura = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide })
+  const pistas = desafios.map((_, i) => new T.Mesh(marcas(i), pintura))
+  scene.add(...pistas)
+  // Keep the warning upright above rolling and drifting props.
+  const alerta = new T.BufferGeometry()
+  const pontos: number[] = [], cores: number[] = []
+  function face(cor: number, z: number, xy: number[]) {
+    const c = new T.Color(cor)
+    for (let i = 0; i < xy.length; i += 2) {
+      pontos.push(xy[i], xy[i + 1], z)
+      cores.push(c.r, c.g, c.b)
+    }
+  }
+  face(navy, 0, [-1,-.64, 1,-.64, 0,1.1])
+  face(coral, .02, [-.81,-.53, .81,-.53, 0,.88])
+  for (const [a,b] of [[-.4,-.19],[-.08,.39]])
+    face(white,.04, [-.1,a, .1,a, .1,b, .1,b, -.1,b, -.1,a])
+  alerta.setAttribute('position', new T.Float32BufferAttribute(pontos, 3))
+  alerta.setAttribute('color', new T.Float32BufferAttribute(cores, 3))
   const shade = new T.MeshBasicMaterial({map:glow,color:0x273578,transparent:true,opacity:.75,depthWrite:false})
   const plane = new T.PlaneGeometry(1,1)
   const lista = desafios.flatMap((itens, chapter) => itens.map(d => {
     const prop = new T.Mesh(modelo(d),mat), shadow = new T.Mesh(plane,shade)
-    scene.add(prop,shadow)
-    prop.visible=shadow.visible=false
-    return {d,chapter,prop,shadow,anel:bonus(d)}
+    const aviso = new T.Mesh(alerta, mat)
+    scene.add(prop, shadow, aviso)
+    prop.visible = shadow.visible = aviso.visible = false
+    return {d,chapter,prop,shadow,aviso,anel:bonus(d)}
   }))
   return (r:Run,reduced:boolean) => {
-    for(const {d,chapter,prop,shadow,anel} of lista) {
+    pistas.forEach((pista, i) => { pista.visible = i === r.chapter })
+    for(const {d,chapter,prop,shadow,aviso,anel} of lista) {
       const dist=d.s-r.s
       prop.visible=chapter===r.chapter && dist<92 && dist> -3
       shadow.visible=prop.visible && !anel
+      aviso.visible = shadow.visible && dist > 4
       if(!prop.visible) continue
       const x=centro(d,r.s), y=surface(d.s,x), t=reduced?0:r.age
       const {ds,dx}=gradients(d.s,x,chapter)
       const scale=(1-smooth(dist,74,92))*smooth(dist,-3,0)
       prop.position.set(r.center(d.s)+x,y,-d.s)
+      if (aviso.visible) {
+        aviso.position.copy(prop.position)
+        aviso.position.y += d.s > 420 && d.tipo === 'cavalete' ? 4.3 : 3.65
+        aviso.rotation.y = Math.atan2(r.x - aviso.position.x, dist + 8)
+        aviso.scale.setScalar(scale * smooth(dist, 4, 11))
+      }
       shadow.position.copy(prop.position)
       shadow.position.y+=.082
       shadow.rotation.set(-PI/2+Math.atan(ds),Math.atan(dx),0)

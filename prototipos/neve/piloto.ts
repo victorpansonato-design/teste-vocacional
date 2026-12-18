@@ -18,12 +18,24 @@ type Shot = ReturnType<typeof shot>
 
 export async function rider(scene: T.Scene, loader: T.TextureLoader) {
   const atlas = classica ? [partida, voo, troca, retorno] : [partida, voo, circuito, atelie, orbita, prisma, cosmos]
-  const sheets = await Promise.all(atlas.map(async url => {
+  async function carregar(url: string) {
     const map = await loader.loadAsync(url)
     map.colorSpace = T.SRGBColorSpace
     map.anisotropy = 4
     return map
-  }))
+  }
+  // A partida pode começar assim que a pose inicial estiver pronta. Antecipamos
+  // as demais folhas por etapa, mantendo uma pose válida numa conexão lenta.
+  const sheets: T.Texture[] = [await carregar(partida)]
+  const pedidos = new Set<number>([0])
+  function preparar(i: number) {
+    if (!atlas[i] || pedidos.has(i)) return
+    pedidos.add(i)
+    void carregar(atlas[i]).then(t => { sheets[i] = t }).catch(() => {
+      // Evitar disparar uma nova requisição a cada frame em caso de falha.
+      setTimeout(() => pedidos.delete(i), 8000)
+    })
+  }
   const geo = new T.PlaneGeometry(1, 1, 54, 62)
   const uv = geo.attributes.uv,
     pos = geo.attributes.position
@@ -78,19 +90,32 @@ export async function rider(scene: T.Scene, loader: T.TextureLoader) {
   let previous = '',
     aspect = 1
   return (r: Run, cam: T.PerspectiveCamera, view: Shot, reduced: boolean) => {
-    const { sheet, frame, roll, h } = view
+    const { sheet, frame, roll, h, grab } = view
     const old = r.t < 16.48 && r.heranca >= 0
     const pick = old ? r.heranca : r.pick
     const stage = classica ? 0 : r.chapter - Number(old)
     const model = stage > 0 ? stage + 2 : pick
-    const key = sheet + frame + '/' + model
+    if (r.t > 0) {
+      preparar(1)
+      if (!r.chapter && r.t > 3) {
+        preparar(2)
+        preparar(3)
+        if (!classica) preparar(4)
+      }
+      if (r.chapter) preparar(classica ? 2 : r.chapter + 4)
+    }
+    const custom = !classica && (sheet === 'troca' || sheet === 'retorno')
+    const indice = custom ? 2 + model : {partida:0, voo:1, troca:2, retorno:3}[sheet]
+    if (!sheets[indice]) preparar(indice)
+    const substituta = r.flying && sheets[1] ? 'voo' : 'partida'
+    const key = sheets[indice] ? sheet + frame + '/' + model : substituta + '/base'
     if (previous !== key) {
       previous = key
-      const custom = !classica && (sheet === 'troca' || sheet === 'retorno')
       const pose = sheet === 'retorno' ? 1 : frame >= 3 ? 2 : 0
-      const [l, t, bottomX, bottomY] = custom ? skins[model][pose] : frames[sheet][frame]!
+      const [l, t, bottomX, bottomY] = !sheets[indice] ? frames[substituta][0]! :
+        custom ? skins[model][pose] : frames[sheet][frame]!
       aspect = (bottomX - l) / (bottomY - t)
-      const texture = sheets[custom ? 2 + model : {partida:0, voo:1, troca:2, retorno:3}[sheet]],
+      const texture = sheets[indice] ?? sheets[substituta==='voo' ? 1 : 0],
         { width, height } = texture.image as HTMLImageElement
       texture.repeat.set((bottomX - l) / width, (bottomY - t) / height)
       texture.offset.set(l / width, 1 - bottomY / height)
@@ -115,15 +140,20 @@ export async function rider(scene: T.Scene, loader: T.TextureLoader) {
     const { flex, impact, bank } = pose
     const pulse = sin(r.age * 6.4)
     // The load before the lip is part of the same tuck: knees close, then spring.
-    const tuck = encolhe(r, view, pose)
+    // Weight leads the carve, braid tips lag behind the change of edge.
+    // The boot bone stays at the origin even at maximum knee compression.
+    const transfer = flex * (r.edge - r.braidLean)
+    const load = flex * Math.min(.9, r.braking + .4 * r.slip)
+    const tuck = Math.min(.16, encolhe(r, view, pose) + .041 * load + .072 * grab)
+    hip.position.x = .035 * transfer - .044 * grab
     hip.position.y = -0.14 - tuck + flex * pulse * 0.006
-    hip.rotation.set(flex * pulse * 0.054 - 1.45 * tuck, flex * bank * 0.23, -flex * bank * 0.19)
+    hip.rotation.set(flex * pulse * 0.054 - 1.45 * tuck, flex * bank * 0.23 + .29 * grab, -flex * bank * 0.19 + .15 * grab)
     wind.rotation.set(
       flex * sin(r.age * 9) * 0.18,
       flex * 0.23 * sin(r.age * 7.7),
-      flex * (0.056 * sin(r.age * 12.5) + 0.038 * sin(r.age * 8) - r.braidLean * 0.24),
+      flex * (0.056 * sin(r.age * 12.5) + 0.038 * sin(r.age * 8) - r.braidLean * 0.24 + impact * .17) - .18 * transfer - .19 * grab,
     )
-    shoulder.rotation.set(-flex * pulse * 0.13, flex * 0.18 * bank, flex * (pulse * 0.096 - 0.32 * bank))
+    shoulder.rotation.set(-flex * pulse * 0.13, flex * 0.18 * bank, flex * (pulse * 0.096 - 0.32 * bank) - .41 * grab)
     const centre = base.set(r.x, r.y, -r.s).applyMatrix4(cam.matrixWorldInverse)
     const span = (-2 * centre.z) / cam.projectionMatrix.elements[5]
     // Camera space position relative to the physical board contact point.
@@ -135,8 +165,8 @@ export async function rider(scene: T.Scene, loader: T.TextureLoader) {
     figure.position.copy(centre).applyMatrix4(cam.matrixWorld)
     figure.quaternion.copy(cam.quaternion)
     figure.rotateZ(roll)
-    figure.rotateY(-bank * 0.19 + (reduced ? 0 : sin(r.age * 3.8) * 0.037))
-    figure.rotateX(reduced ? 0 : 0.042 * sin(r.age * 5.4) - impact * 0.12)
+    figure.rotateY(-bank * 0.19 - .57 * grab + (reduced ? 0 : sin(r.age * 3.8) * 0.037))
+    figure.rotateX(reduced ? 0 : 0.042 * sin(r.age * 5.4) - impact * 0.12 + .27 * grab)
     figure.scale.setScalar(spanH)
     transform(figure, r.t, conjuntos[pick], reduced, stage, pick)
     const s = r.s
@@ -146,6 +176,6 @@ export async function rider(scene: T.Scene, loader: T.TextureLoader) {
     shadow.position.set(r.x - 0.39, surface(s + 0.11, r.offset - 0.39) + 0.065, -s - 0.11)
     shadow.rotation.set(-Math.PI / 2 + Math.atan(pitch), Math.atan(dx), 0.69 - bank * 0.12, 'XYZ')
     shadow.scale.set(1.25 * aspect, 2.15, 1)
-    shadowMat.opacity = 0.54 * clamp(1 - r.impulse * 0.42)
+    shadowMat.opacity = 0.54 * clamp(1 - r.impulse * 0.42 - r.jump * .67)
   }
 }

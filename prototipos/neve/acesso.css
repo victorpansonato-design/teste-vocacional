@@ -1,0 +1,405 @@
+#promessa {
+  position: relative;
+  font-size: clamp(14px, 4cqw, 20px);
+  line-height: 1.22;
+  text-shadow: 0 2px 3px #02123d;
+  margin: 0 0 2dvh;
+}
+#start {
+  padding-bottom: max(1.6dvh, env(safe-area-inset-bottom));
+}
+#start.preparando .cover {
+  animation: none;
+}
+#start.preparando :is(#play,#look) {
+  display: none;
+}
+#preparo {
+  position: relative;
+  font-size: max(16px, 4cqw);
+  padding-bottom: 14px;
+  width: 60%;
+  overflow: hidden;
+}
+#preparo::after {
+  content: '';
+  display: block;
+  margin-top: 10px;
+  height: 4px;
+  border-radius: 6px;
+  background: var(--yellow);
+}
+@media (prefers-reduced-motion: no-preference) {
+  #preparo::after { animation: preparar-pista 1.2s ease-in-out infinite alternate; width: 50%; }
+  @keyframes preparar-pista { to { transform: translateX(100%) } }
+}
+#look {
+  top: 41%;
+}
+#entradas {
+  display: flex;
+  gap: 3cqw;
+  margin: 1.5dvh 0 0;
+}
+#entradas button,
+#mudar,
+#apoio button,
+#ajustes {
+  min-height: 44px;
+  font: 700 max(14px, 3.8cqw)/1 Barlow;
+  padding: 6px 12px;
+  border-radius: 12px;
+  background: #061b46e8;
+  border: 1px solid #82b8ff;
+}
+#hudbar.iniciante .user {
+  display: none;
+}
+#hudbar #pular {
+  width: auto;
+  margin-right: auto;
+  padding: 0 3cqw;
+  font: 700 max(14px, 4cqw) Barlow;
+}
+#ajustes {
+  position: absolute;
+  bottom: 5dvh;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 40%;
+  padding: 5px 8px;
+}
+#modal-modos,
+#retomar,
+#pistas-livres {
+  width: min(92vw, 395px);
+  max-height: 94dvh;
+  border: 2px solid white;
+  border-radius: 18px;
+  color: white;
+  text-align: center;
+  background: linear-gradient(#184599, #041234);
+  padding: 22px;
+  pointer-events: auto;
+}
+#modal-modos::backdrop,
+#retomar::backdrop,
+#pistas-livres::backdrop {
+  background: #04102eba;
+}
+#modal-modos p,
+#retomar p,
+#pistas-livres p {
+  margin: 14px 0;
+}
+#modal-modos button,
+#retomar button,
+#pistas-livres button {
+  width: 100%;
+  padding: 12px 16px;
+  border: 1px solid #8baff9;
+  border-radius: 10px;
+  min-height: 44px;
+  background: #0a2457;
+  margin-top: 8px;
+  text-align: left;
+  line-height: 1.2;
+}
+#modal-modos button b {
+  display: block;
+  font-size: 1.1rem;
+  color: var(--yellow);
+  margin-bottom: 4px;
+}
+#modal-modos #fechar-modos,
+#retomar button {
+  text-align: center;
+}
+#retomar #continuar {
+  background: var(--yellow);
+  color: #071e47;
+}
+#break {
+  overflow-y: auto;
+}
+#break .pass {
+  margin: 8dvh auto 3dvh;
+}
+#objetivo {
+  margin: 12px 0 0;
+  text-align: center;
+  color: #83f9ff;
+}
+#mudar {
+  width: 100%;
+  margin-top: 16px;
+}
+#meta {
+  position: absolute;
+  left: 50%;
+  translate: -50%;
+  bottom: 21%;
+  color: white;
+  background: #081e4cdf;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: max(14px, 4cqw);
+  white-space: nowrap;
+}
+#manobra {
+  position: absolute;
+  bottom: 6%;
+  left: 21%;
+  width: 58%;
+  padding: 10px 12px 14px;
+  border-radius: 14px;
+  border: 2px solid white;
+  box-shadow: 0 5px #011436;
+  background: #092664;
+  line-height: 1.15;
+}
+#manobra span {
+  color: var(--yellow);
+  font: italic 900 7cqw/1 'Barlow Condensed';
+  text-transform: uppercase;
+}
+#manobra small {
+  display: block;
+  font-size: max(13px, 3.65cqw);
+}
+#manobra i {
+  display: block;
+  height: 9px;
+  background: linear-gradient(90deg, #647aa5 31.58%, #ffcc15 31.58% 68.42%, #647aa5 68.42%);
+  border-radius: 8px;
+  margin: 10px 0 0;
+  position: relative;
+}
+#manobra i::after {
+  content: '';
+  position: absolute;
+  left: var(--pos);
+  top: -4px;
+  width: 5px;
+  height: 17px;
+  border-radius: 3px;
+  background: white;
+  box-shadow: 0 0 4px #031944;
+}
+#manobra.ideal {
+  border-color: var(--yellow);
+  background: #0a4c92;
+}
+#call.reward {
+  bottom: 27%;
+}
+#call {
+  width: max-content;
+  white-space: normal;
+  text-wrap: balance;
+  max-width: 90%;
+  font-size: clamp(16px, 4.55cqw, 23px);
+}
+#salvamento {
+  margin-top: 1.4dvh;
+  color: #b9ecff;
+}
+/* A Lia fica entre as três fotos e o botão, tanto no salto quanto no solo. */
+#portrait:has(#question:not([hidden])) {
+  --topo: max(1.3dvh, env(safe-area-inset-top));
+  --controle: max(44px, 11.5cqw);
+}
+#hud:has(#question:not([hidden])) #hudbar {
+  top: var(--topo);
+  --controle: max(44px, 11.5cqw);
+}
+@media (min-height: 541px) {
+  #portrait:has(#question:not([hidden]):not(.sem-fotos)) #alps {
+    translate: 0 45%;
+  }
+}
+@media (min-height: 541px) and (prefers-reduced-motion: no-preference) {
+  #alps { transition: translate .26s ease-out }
+}
+#question {
+  background: linear-gradient(#071943, #154cac 45%, transparent 52%, transparent 77%, #041339 98%);
+  padding: calc(var(--topo) + var(--controle) + 1.4dvh) 3cqw max(2.3dvh, env(safe-area-inset-bottom));
+  pointer-events: auto;
+  overflow-y: auto;
+  justify-content: flex-start;
+  scroll-padding-top: 14dvh;
+}
+#question #invite {
+  font: 700 clamp(17px, min(5.85cqw, 3.15dvh), 29px)/1.1 Barlow;
+  letter-spacing: -0.015em;
+}
+#question .answers {
+  margin: 1.4dvh 0;
+}
+.leitura #question .answer,
+#question.sem-fotos .answer {
+  border: 2px solid #89baff;
+}
+#question .answer[aria-pressed='true'] {
+  border-color: var(--yellow);
+  box-shadow: 0 0 0 3px var(--yellow);
+}
+#question .caption {
+  font: 700 clamp(14px, min(4.48cqw, 2.4dvh), 23px)/1.1 Barlow;
+}
+#question > * {
+  flex-shrink: 0;
+}
+#apoio {
+  position: absolute;
+  top: var(--topo);
+  left: 3cqw;
+  display: flex;
+  gap: 1.6cqw;
+  height: var(--controle);
+}
+#apoio button {
+  background: #0a2058;
+  padding: 6px 2.6cqw;
+}
+#portrait.leitura {
+  background: linear-gradient(152deg, #195bcc, #061944 75%);
+  width: min(100vw, 520px);
+}
+#livre {
+  font-size: max(15px, 4cqw);
+  margin-top: 1dvh;
+  min-height: 44px;
+  color: #ffe677;
+}
+.leitura :is(#alps, #pieces, #livre, #mudar, #trophy, #texto, .stats span + span, #sound),
+#portrait.leitura #question .answer img,
+#question.sem-fotos .answer img {
+  display: none;
+}
+#portrait.leitura #question,
+#question.sem-fotos {
+  padding: max(94px, 13dvh) 5cqw max(22px, env(safe-area-inset-bottom));
+  background: linear-gradient(#1056b9, #071337);
+}
+#portrait.leitura #question #invite,
+#question.sem-fotos #invite {
+  font-size: clamp(1.25rem, 6.6cqw, 2rem);
+}
+.leitura #question .answers,
+#question.sem-fotos .answers {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.leitura #question .answer,
+#question.sem-fotos .answer {
+  height: auto;
+  min-height: 60px;
+  overflow: visible;
+}
+.leitura #question .caption,
+#question.sem-fotos .caption {
+  position: static;
+  display: block;
+  padding: 16px 44px 16px 14px;
+  font-size: clamp(1.12rem, 5.8cqw, 1.8rem);
+  background: none;
+  text-align: left;
+}
+.leitura #question .choice-check,
+#question.sem-fotos .choice-check {
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.leitura #question #accept,
+#question.sem-fotos #accept {
+  margin: auto 0 0;
+  min-height: 52px;
+  font-size: clamp(20px, 6cqw, 26px);
+}
+.leitura #question .answers,
+#question.sem-fotos .answers {
+  margin-bottom: 24px;
+}
+#question,
+#question *,
+#break,
+#break *,
+#retomar,
+#modal-modos,
+#modal-modos * {
+  touch-action: pan-y pinch-zoom;
+}
+#resultado-neve .at-editar {
+  margin-top: 14px;
+  padding: 12px 14px;
+  color: #061e4c;
+  background: #ffda37;
+  border-radius: 7px;
+  min-height: 44px;
+}
+#resultado-neve a b {
+  grid-row: 1/5;
+}
+#resultado-neve article p {
+  margin-top: 10px;
+}
+@media (max-height: 540px) {
+  #portrait:has(#question:not([hidden])),
+  #portrait:has(#break:not([hidden])) {
+    width: min(100vw, 440px);
+  }
+  #question {
+    padding-top: 66px;
+    background: #0b2866;
+    --foto: 130px;
+  }
+  #question .eyebrow {
+    font-size: 13px;
+  }
+  #question #invite {
+    font-size: 18px;
+  }
+  #question .caption {
+    font-size: 16px;
+  }
+  #question #accept {
+    min-height: 48px;
+    font-size: 21px;
+  }
+  #hud:has(#question:not([hidden])) #hudbar {
+    width: max-content;
+    left: auto;
+    --controle: 44px;
+  }
+  #portrait:has(#question:not([hidden])) { --controle: 44px }
+  #question #accept { position: sticky; bottom: 0; z-index: 1; }
+  #hud:has(#question:not([hidden])) #hudbar button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .pass .summit {
+    display: none;
+  }
+  #break .pass {
+    margin-top: 64px;
+  }
+  #break #exitGame {
+    position: fixed;
+  }
+  #start {
+    overflow: auto;
+    pointer-events: auto;
+  }
+  #entradas button {
+    padding: 5px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #portrait * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -2,7 +2,6 @@ import * as T from 'three'
 import type { montarParceiros } from './reliquias.ts'
 import { conjuntos } from './conjuntos.ts'
 import { apagarHistorico, lerColecao } from './colecao.ts'
-import { choices } from './run.ts'
 import { acessorio, prancha } from './pecas.ts'
 import { texture } from './paint.ts'
 import './vitrine.css'
@@ -108,7 +107,7 @@ export function vitrine(renderer:T.WebGLRenderer, crew:ReturnType<typeof montarP
     if(locked){
       title.textContent='Conjunto secreto'
       stats.textContent='Como ganhar'
-      hint.textContent=`No salto, escolha “${choices[index].title}” e complete a descida.`
+      hint.textContent='Complete outras descidas para conhecer mais parceiros. Escolha as atividades que realmente te interessam.'
       return
     }
     stats.textContent=record

@@ -4,7 +4,7 @@
 * {
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
-  touch-action: none;
+  touch-action: pan-y pinch-zoom;
   -webkit-user-select: none;
   user-select: none;
 }
@@ -23,7 +23,7 @@ main,
   inset: 0;
   overflow: hidden;
 }
-#alps {
+#alps, #pad, #pad *, #manobra, #manobra *, #turnPiece {
   touch-action: none;
 }
 [hidden] {

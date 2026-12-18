@@ -1,5 +1,5 @@
 import { EscolhaJogo, type Jogo } from './EscolhaJogo'
-import altitude from '../../prototipos/neve/Altitude.html?url&no-inline'
+import { Altitude } from './Altitude'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useIsPresent, useReducedMotion } from 'motion/react'
 import type { GuiaId } from '@/conversa/roteiro'
@@ -32,19 +32,20 @@ function EmProducao({ nome, aoJogarComLia, aoVoltar }: { nome: string; aoJogarCo
 
 export default function AberturaRota({ guia, origem, aoSair }: { guia: GuiaId; origem: DOMRect | null; aoSair: () => void }) {
   // prévia direta da HQ: ?rota&hq (Lia) ou ?rota&hq=caio / ?rota&hq=victor
-  const direto = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('hq') : null
+  const parametros = new URLSearchParams(typeof location !== 'undefined' ? location.search : '')
+  const direto = parametros.get('hq')
+  const altitude = parametros.has('rota') && parametros.has('altitude')
   // partida interrompida neste aparelho: pergunta se continua (a HQ volta pelo mapa do prédio)
-  const [partida] = useState<PartidaSalva | null>(() => (direto === null ? lerPartida() : null))
+  const [partida, setPartida] = useState<PartidaSalva | null>(() => (direto === null ? lerPartida() : null))
   // prévia da fatia vertical: ?rota&lab=lia (ou caio/victor) começa direto no laboratório
-  const lab = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('lab') : null
+  const lab = parametros.get('lab')
   const [retomar, setRetomar] = useState<Respostas | null>(() => (lab !== null ? { oficina: ['prototipo'] } : null))
-  const [fase, setFase] = useState<Fase>(direto !== null || lab !== null ? 'hq' : partida?.respostas.oficina?.length ? 'continuar' : 'introducao')
+  const [fase, setFase] = useState<Fase>(direto !== null || lab !== null ? 'hq' : altitude ? 'neve' : partida?.respostas.oficina?.length ? 'continuar' : 'introducao')
   const [selecionado, setSelecionado] = useState<PersonagemId | null>(() => {
-    const p = direto ?? new URLSearchParams(location.search).get('lab')
+    const p = direto ?? lab
     return p === null ? null : p in NOMES ? (p as PersonagemId) : 'lia'
   })
-  const [jogo, setJogo] = useState<Jogo | null>(null)
-  const pista = useRef<HTMLIFrameElement>(null)
+  const [jogo, setJogo] = useState<Jogo | null>(altitude ? 'altitude' : null)
   const [confirmado, setConfirmado] = useState(false)
   // transição pixelada: cobre a tela, troca a fase por baixo e revela
   const [transicao, setTransicao] = useState<{ para: Fase; revelar: boolean } | null>(null)
@@ -64,7 +65,7 @@ export default function AberturaRota({ guia, origem, aoSair }: { guia: GuiaId; o
     setTransicao({ para: t.para, revelar: true })
   }, [som])
 
-  useEffect(carregarArteDaEscolha, [])
+  useEffect(() => { if (fase === 'jogos') carregarArteDaEscolha() }, [fase])
   useEffect(() => () => som.encerrar(), [som])
   useEffect(() => { if (!presente) som.encerrar() }, [presente, som])
 
@@ -75,23 +76,11 @@ export default function AberturaRota({ guia, origem, aoSair }: { guia: GuiaId; o
     return () => document.removeEventListener('visibilitychange', ajustarSom)
   }, [som, mudo])
 
-  useEffect(() => {
-    if (fase !== 'neve') return
-    function receber(e: MessageEvent) {
-      if (e.origin !== location.origin || e.source !== pista.current?.contentWindow || e.data?.type !== 'altitude:sair') return
-      setMudo(Boolean(e.data.muted))
-      setConfirmado(false)
-      setSelecionado(null)
-      setFase('jogos')
-    }
-    window.addEventListener('message', receber)
-    return () => window.removeEventListener('message', receber)
-  }, [fase])
-
-  function abrirEscolha(para: 'jogos' | 'elenco' = 'jogos') {
+  function abrirEscolha(para: 'jogos' | 'elenco' | 'neve' = 'jogos') {
     if (transitando) return
     if (reduzir) {
-      if (!mudo) som.iniciar()
+      if (para === 'neve') som.encerrar()
+      else if (!mudo) som.iniciar()
       setFase(para)
       return
     }
@@ -125,12 +114,11 @@ export default function AberturaRota({ guia, origem, aoSair }: { guia: GuiaId; o
     audio.destravar() // dentro do toque: a voz da Lia e a trilha da HQ podem tocar (iPhone)
     som.tocar('reacao')
     setConfirmado(true)
-    const destino = jogo === 'altitude' ? 'neve' : 'hq'
     // um respiro para a confirmação aparecer, e a cena começa
     window.setTimeout(() => {
-      if (reduzir) { som.encerrar(); setFase(destino); return }
+      if (reduzir) { som.encerrar(); setFase('hq'); return }
       if (!mudo) som.tocar('pixels')
-      setTransicao({ para: destino, revelar: false })
+      setTransicao({ para: 'hq', revelar: false })
     }, 520)
   }
 
@@ -141,13 +129,12 @@ export default function AberturaRota({ guia, origem, aoSair }: { guia: GuiaId; o
   }
 
   // prévia do fim, sem jogar: ?rota&final=lia&perfil=saude (perfis em final/resumo.ts)
-  const previaFinal = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null
-  if (previaFinal?.has('final')) {
-    const p = (previaFinal.get('final') || 'lia') as PersonagemId
+  if (parametros.has('final')) {
+    const p = (parametros.get('final') || 'lia') as PersonagemId
     const pers = p in NOMES ? p : 'lia'
     return (
       <div className="relative isolate h-full overflow-hidden bg-fundo">
-        <Final key={location.search} respostas={respostasDemo(previaFinal.get('perfil') ?? 'saude')} personagem={pers} nome={NOMES[pers]} aoRever={() => location.reload()} aoSair={aoSair} />
+        <Final key={location.search} respostas={respostasDemo(parametros.get('perfil') ?? 'saude')} personagem={pers} nome={NOMES[pers]} aoRever={() => location.reload()} aoSair={aoSair} />
       </div>
     )
   }
@@ -164,13 +151,19 @@ export default function AberturaRota({ guia, origem, aoSair }: { guia: GuiaId; o
               setSelecionado(null)
               setRetomar(null)
             }}
-            avancar={() => { if (jogo) abrirEscolha('elenco') }}
+            avancar={() => {
+              if (jogo === 'predio' && partida?.respostas.oficina?.length) {
+                som.encerrar()
+                setFase('continuar')
+              } else if (jogo) abrirEscolha(jogo === 'altitude' ? 'neve' : 'elenco')
+            }}
             voltar={voltar} som={alternarSom} />
         </main>
       ) : fase === 'neve' ? (
-        <iframe title="Rota Radical • Altitude" ref={pista} src={altitude}
-          data-jogo="altitude" data-guia={guia} data-mudo={String(mudo)}
-          className="block size-full border-0 bg-[#041432]" />
+        <Altitude guia={guia} mudo={mudo} aoSair={silencio => {
+          setMudo(silencio)
+          setFase('jogos')
+        }} />
       ) : fase === 'hq' ? (
         temAbertura(selecionado ?? 'lia') ? (
           <HqAbertura
@@ -189,14 +182,14 @@ export default function AberturaRota({ guia, origem, aoSair }: { guia: GuiaId; o
       ) : fase === 'continuar' && partida ? (
         <ContinuarPartida
           partida={partida}
+          aoAltitude={() => { setJogo('altitude'); setFase('neve') }}
           aoContinuar={() => { audio.destravar(); setSelecionado(partida.personagem); setRetomar(partida.respostas); setFase('hq') }}
-          aoRecomecar={() => { apagarPartida(); setFase('introducao') }}
+          aoRecomecar={() => { apagarPartida(); setPartida(null); setFase('introducao') }}
           aoSair={aoSair}
         />
       ) : fase === 'elenco' ? (
         <main className="h-full bg-[#f4f2ed]" inert={transitando}>
           <EscolhaPersonagem
-            neve={jogo === 'altitude'}
             selecionado={selecionado}
             confirmado={confirmado}
             mudo={mudo}

@@ -26,6 +26,8 @@ import {
 } from './run.ts'
 import { spot, flag, texture, seedRandom, takeoff, crown } from './paint.ts'
 import { montarObstaculos } from './obstaculos.ts'
+import { festaNaPista } from './festa-pista.ts'
+import { Trecho } from './travessia.ts'
 import { coroas } from './coroas.ts'
 import { rastro, marco, vento } from './ambiente.ts'
 import landscape from './texturas/vale.webp'
@@ -598,17 +600,24 @@ function snow(
   skirt.computeVertexNormals()
   const wall = new T.MeshLambertMaterial({ color: '#f0811b', side: T.DoubleSide })
   mesh(scene, skirt, wall)
-  return (s: number, shadows: T.Texture, chapter: number) => {
+  return (r: Run, shadows: T.Texture) => {
+    const { chapter, s } = r
     if (deckMat.map !== ramps[chapter]) {
       deckMat.map = ramps[chapter]
       wall.color.setHex([0xf0811b,0x4042cc,0xbe2182][chapter])
     }
     material.uniforms.firMask.value = shadows
+    material.uniforms.rider.value.set(r.offset, s)
+    material.uniforms.power.value.set(
+      chapter === 0 ? (r.boosting ? 1 : r.charge) : 0,
+      chapter === 1 && r instanceof Trecho && r.acesas.has(r.placa) ? 1 : 0,
+      r instanceof Trecho ? r.magnetismo : 0,
+    )
     cull(s)
   }
 }
-function powder(scene: T.Scene, glow: T.Texture) {
-  const n = 500,
+function powder(scene: T.Scene, glow: T.Texture, light: boolean) {
+  const n = light ? 180 : 500,
     rand = seedRandom(4321)
   const data = Array.from({ length: n }, () => ({
     x: 0,
@@ -636,12 +645,12 @@ function powder(scene: T.Scene, glow: T.Texture) {
   const particles = new T.Points(geo, material)
   particles.frustumCulled = false
   scene.add(particles)
-  const burst = Array.from({ length: 32 }, () => billboard(scene, glow, 0, 0, 0, 0.25, 0.25))
+  const burst = Array.from({ length: light ? 8 : 32 }, () => billboard(scene, glow, 0, 0, 0, 0.25, 0.25))
   // The board groove lives in ambiente.ts (rastro) and follows the contact point.
   let cursor = 0,
     acc = 0,
     last = -1
-  return (r: Run, dt: number, ratio: number) => {
+  return (r: Run, dt: number, ratio: number, reduced: boolean) => {
     const t = r.t,
       s = r.s
     const grounded = !r.flying && r.jump < 0.1
@@ -651,7 +660,7 @@ function powder(scene: T.Scene, glow: T.Texture) {
     const speed = r.speed
     const crust = iceAt(s, r.chapter), powder = loose(s, r.offset)
     acc += dt * (grounded ? 600 + abs(r.edge) * 550 + r.slip * 260 + r.impulse * 1600 + 450*r.braking : 0) *
-      speed * (1 - 0.45 * crust + 0.4 * powder)
+      speed * (1 - 0.45 * crust + 0.4 * powder) * (reduced ? .12 : light ? .36 : 1)
     while (acc >= 1) {
       acc--
       const p = data[cursor++ % n]
@@ -684,13 +693,13 @@ function powder(scene: T.Scene, glow: T.Texture) {
     sizes.needsUpdate = true
     pos.needsUpdate = true
     burst.forEach((o, i) => {
-      o.visible = r.sparks > 0
+      o.visible = !reduced && r.sparks > 0
       if (!o.visible) return
       const a = i * 2.4 + r.age * 4,
         h = 1 - r.sparks
       o.position.set(
         r.x + cos(a) * (0.35 + h * 1.2),
-        r.y + 0.1 + (1.45 * i) / 32 + h * 0.8,
+        r.y + 0.1 + (1.45 * i) / burst.length + h * 0.8,
         -s + sin(a) * (0.36 + h),
       )
       o.material.color.set(choices[r.pick].light)
@@ -731,7 +740,8 @@ export async function world(canvas: HTMLCanvasElement) {
   const glow = spot(true),
     updateDecor = decorate(village, fir, glow, ice, shadows.cast)
   const cullSnow = snow(scene, shadows.texture, light, lighting.snow, piste)
-  const fx = powder(scene, glow)
+  const fx = powder(scene, glow, light)
+  const festa = festaNaPista(scene, light)
   const shadow = mesh(
     scene,
     plane,
@@ -782,6 +792,7 @@ export async function world(canvas: HTMLCanvasElement) {
   for (let i = 0; i < 1000; i++) snowPos.set([(rnd() - 0.5) * 48, rnd() * 18 - 6, -rnd() * 72], 3 * i)
   const snowGeo = new T.BufferGeometry()
   snowGeo.setAttribute('position', new T.BufferAttribute(snowPos, 3))
+  if (light) snowGeo.setDrawRange(0, 300)
   const flakes = new T.Points(
     snowGeo,
     new T.PointsMaterial({ map: glow, size: 0.098, transparent: true, opacity: 0.83, depthWrite: false }),
@@ -842,19 +853,21 @@ export async function world(canvas: HTMLCanvasElement) {
     drawLia(r, cam, view, reduced)
     parceiro?.(r, cam, view, reduced)
     obstacles(r, reduced)
+    festa(r)
     crowns(r, cam, size, reduced)
     const normal = gradients(s, r.offset, chapter)
     shadow.visible = r.passagem || r.t < 29.58
     shadow.position.set(r.x + 0.08, surface(s, r.offset) + 0.062, -s)
     shadow.rotation.set(-PI / 2 + Math.atan(normal.ds), Math.atan(normal.dx), -turn - 0.25, 'XYZ')
     shadow.scale.set(1.06 + abs(r.steer) * 0.47, 2.85, 1)
-    shadow.material.opacity = clamp(0.73 - (r.flying ? r.height : 0) * 0.137, 0.18, 0.94)
-    cullSnow(s, active.mask, chapter)
+    shadow.material.opacity = clamp(0.73 - (r.flying ? r.height : r.jump) * 0.137, 0.18, 0.94)
+    cullSnow(r, active.mask)
     active.update(r, cam, reduced)
-    fx(r, dt, size)
+    fx(r, dt, size, reduced)
     groove(r)
     gusts(r, reduced)
     portal(r, cam.aspect, reduced)
+    flakes.visible = !reduced
     flakes.position.set(r.center(s), grade(s) + sin(r.age) * 0.23, -Math.floor(s / 36) * 36 + 3)
     renderer.render(scene, cam)
   }

@@ -166,7 +166,7 @@
 }
 
 .escolha-hq-contorno { filter: drop-shadow(1px 5px 4px #07162f44); }
-:where(.jogos, .elenco-neve) .escolha-hq-contorno {
+:where(.jogos) .escolha-hq-contorno {
   opacity: 1;
   transform: scale(1.012, 1.014);
 }
@@ -270,84 +270,12 @@
   100% { background-position: 0 0; opacity: 0; }
 }
 
-.elenco-neve .escolha-hq-quadros { container-type: inline-size; }
-.elenco-neve [data-avatar='lia'] {
-  --forma: polygon(5% 8%, 100% 0, 95% 92%, 0 100%);
-  --topo: 2.5%;
-  --altura: 95%;
-  --atraso: 45ms;
-}
-
-.elenco-neve .escolha-hq-retrato {
-  background: linear-gradient(transparent 61%, #021755be), url('../../prototipos/neve/texturas/vale.webp') center/cover;
-}
-
-/* Só a manobra inferior esquerda da prancha de quatro poses. */
-.elenco-neve .escolha-hq-retrato img {
-  top: -34%;
-  left: -25%;
-  width: 276%;
-  clip-path: inset(50% 52% 0 0);
-  animation: escolha-hq-salto 620ms cubic-bezier(.2, .8, .24, 1) 90ms backwards;
-}
-
-@keyframes escolha-hq-salto {
-  from { transform: translate(-4%, 7%); }
-}
-
-.elenco-neve .escolha-hq-nome,
-.neve-pistas {
-  position: absolute;
-  z-index: 1;
-  transform: rotate(-6deg);
-  line-height: 1;
-  font-style: italic;
-  font-weight: 850;
-  clip-path: polygon(5% 0, 100% 0, 95% 100%, 0 100%);
-}
-
-.elenco-neve .escolha-hq-nome {
-  inset: auto auto 9% 4%;
-  padding: .12em .75em .17em .5em;
-  background: var(--marinho);
-  font-size: 10cqw;
-}
-
-.neve-pistas {
-  display: flex;
-  align-items: center;
-  gap: .4em;
-  top: 11%;
-  left: 7%;
-  padding: .35em 1em;
-  background: #ffcf21;
-  font-size: max(12px, 5.3cqw);
-  letter-spacing: -.025em;
-}
-
-.neve-pistas svg { width: 1.2em; height: 1.2em; stroke-width: 2.5; }
-.elenco-neve .jogo-check { top: 8%; right: 7%; }
-
-@container (max-width: 220px) {
-  .neve-pistas svg { display: none; }
-  .elenco-neve .jogo-check { top: auto; right: 10%; bottom: 13%; }
-}
-
 #neve-resumo {
   margin: 14px 8px 0;
   font-weight: 550;
   font-size: clamp(15px, 4.2vw, 19px);
   line-height: 1.25;
   text-wrap: balance;
-}
-
-.neve-instrucao {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: clamp(14px, 4.2vw, 18px);
-  font-weight: 650;
-  color: var(--cobalto);
 }
 
 @media (max-height: 640px) {
@@ -369,7 +297,6 @@
   .escolha-hq-area { grid-area: 1 / 2 / -1 / 3; min-height: 240px; }
   .escolha-hq-rodape { min-height: 48px; padding: 0; }
   .escolha-hq-comecar { font-size: clamp(16px, 3vw, 22px); gap: 5px; }
-  .neve-instrucao { font-size: clamp(14px, 2.5vw, 18px); }
 }
 
 @media (prefers-reduced-motion: reduce) {

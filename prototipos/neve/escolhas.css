@@ -1,9 +1,7 @@
 /* Decisões de Altitude. A foto ocupa todo o botão, inclusive atrás da legenda. */
 #question {
-  --foto: min(64cqw, 30dvh);
+  --foto: min(52cqw, 22dvh);
   --vao: 1.45cqw;
-  padding: 0 1.8cqw var(--bottom);
-  background: linear-gradient(transparent 34%, #06184a88 44%, #051743f0 57%, #061139);
 }
 
 #question .eyebrow {
@@ -34,23 +32,12 @@
   text-wrap: balance;
   outline: 0;
 }
-#question #invite::after {
-  content: '';
-  position: absolute;
-  left: 63%;
-  bottom: calc(100% - 1px);
-  width: 6.5cqw;
-  height: 3.6cqw;
-  background: #fff;
-  clip-path: polygon(0 100%, 100% 100%, 22% 0);
-}
 
 #question .answers {
+  width: 100%;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  width: 100%;
   gap: var(--vao);
-  margin: 1.65dvh 0 0;
 }
 #question .answer {
   position: relative;
@@ -93,23 +80,23 @@
   border-radius: 50%;
   box-shadow: 0 2px 6px #0005;
 }
-#question .answer[aria-pressed=true] { transform: translateY(-.7dvh) }
 #question .choice-check svg { display: block }
 #question .answer[aria-pressed=true] .choice-check { display: block }
 #question .answer[aria-pressed=true] .caption { color: #ffdc38 }
 #question .answers:has([aria-pressed=true]) .answer[aria-pressed=false] img {
   filter: saturate(.72) brightness(.78);
 }
-#question .answer:focus-visible { outline: 2px solid white; outline-offset: 1px }
+#question .answer:focus-visible { outline: none }
+#question .answer:focus-visible .caption { text-decoration: underline; text-underline-offset: .2em }
 #question #accept {
   width: 100%;
-  margin-top: 1.8dvh;
+  margin-top: auto;
 }
 
 @media (prefers-reduced-motion: no-preference) {
   #question #invite { animation: balao .3s cubic-bezier(.2, .9, .3, 1.25) both; transform-origin: 62% 0 }
   #question .eyebrow { animation: painel .28s ease-out both }
-  #question .answer { animation: painel .34s cubic-bezier(.2, .8, .25, 1) both; transition: transform .16s }
+  #question .answer { animation: painel .34s cubic-bezier(.2, .8, .25, 1) both }
   #question .answer img { transition: filter .18s }
   #question .answer:nth-child(1) { animation-delay: .08s }
   #question .answer:nth-child(2) { animation-delay: .14s }
@@ -121,15 +108,6 @@
   @keyframes selo { from { scale: 0; rotate: -40deg } }
 }
 
-/* Na coluna estreita, reserve altura para pergunta e confirmação sem cobrir a Lia. */
 @media (max-height: 650px) {
-  #question { --foto: 29dvh }
   #question #invite { padding: .8em .4em .4em }
-  #question .answers, #question #accept { margin-top: 1.45dvh }
-}
-@media (max-height: 460px) {
-  #question { --foto: clamp(80px, 56dvh - 110px, 29dvh) }
-  #question .eyebrow { font-size: 4.6cqw }
-  #question #invite { font-size: 5.95cqw }
-  #question .caption { font-size: 4.85cqw; padding-bottom: 2.35cqw }
 }

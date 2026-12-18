@@ -325,7 +325,7 @@ try {
       }
     }
     if (crossing) {
-      await tap('#resultado-neve header button')
+      await tap('#resultado-neve header button:last-child')
       await tap('#again')
       assert.ok(await visible('#ride'))
       assert.equal(await page.locator('#stage').textContent(), '1/3')
@@ -387,6 +387,8 @@ async function traverse({ advance, capture, touch, fps }) {
       await hold(1)
       await shot('escolha-' + n)
       await confirm()
+    } else if (state === 'air' && await visible('#manobra.ideal')) {
+      await tap('#manobra')
     } else if (state === 'ride') {
       if (rideFrames % (fps / 6) === 0) {
         const i = Math.floor(rideFrames * 6 / fps)
@@ -406,7 +408,16 @@ async function traverse({ advance, capture, touch, fps }) {
   const result = await page.locator('#result').textContent()
   assert.match(result, /de 120 coroas/)
   console.log(result)
-  await tap('#perfil')
+  if (!(await visible('#at-final'))) await tap('#perfil')
+  await page.locator('#at-final .at-sol').waitFor()
+  await hold(1.5)
+  await tap('#at-final .at-sol')
+  for (let i = 0; i < 7; i++) {
+    await page.locator('.at-stories[data-etapa="'+i+'"]').waitFor()
+    await hold(2.2)
+    await shot('wrapped-'+(i+1))
+    await tap('.at-stories footer .at-sol')
+  }
   assert.ok(await visible('#resultado-neve[open]'))
   const summary = await page.locator('#resultado-neve section').allTextContents()
   for (const choice of selections) assert.ok(summary.some(text => text.includes(choice)), choice)

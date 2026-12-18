@@ -7,9 +7,9 @@ import type { PartidaSalva } from '@/progresso/salvo'
 import { NOMES } from './abertura/cenas'
 import { DECISOES } from './teste/decisoes'
 
-type Props = { partida: PartidaSalva; aoContinuar: () => void; aoRecomecar: () => void; aoSair: () => void }
+type Props = { partida: PartidaSalva; aoContinuar: () => void; aoRecomecar: () => void; aoAltitude: () => void; aoSair: () => void }
 
-export function ContinuarPartida({ partida, aoContinuar, aoRecomecar, aoSair }: Props) {
+export function ContinuarPartida({ partida, aoContinuar, aoRecomecar, aoAltitude, aoSair }: Props) {
   const salas = DECISOES.slice(0, 8)
   const feitas = salas.filter((d) => partida.respostas[d.id]?.length).length
   const proxima = salas.find((d) => !partida.respostas[d.id]?.length) ?? DECISOES[8]
@@ -50,6 +50,9 @@ export function ContinuarPartida({ partida, aoContinuar, aoRecomecar, aoSair }: 
           </button>
           <button type="button" onClick={aoRecomecar} className="flex min-h-[48px] items-center justify-center gap-2 text-[15px] font-[700] text-[#07162fcc]">
             <RotateCcw className="size-4" aria-hidden="true" /> Começar a partida de novo
+          </button>
+          <button type="button" onClick={aoAltitude} className="min-h-11 text-[15px] font-bold text-[#1249da]">
+            Jogar Altitude sem perder a HQ
           </button>
         </div>
       </section>

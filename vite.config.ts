@@ -49,10 +49,34 @@ function apiLocal(chave: string | undefined, chaveElevenLabs: string | undefined
   return { name: 'api-local', configureServer: (s) => montar(s.middlewares), configurePreviewServer: (s) => montar(s.middlewares) }
 }
 
+// O arquivo distribuído avulso continua autocontido. Na web, o histórico e o
+// modo texto podem abrir sem baixar as folhas 3D. Cada imagem é cacheável.
+function altitudeWeb(): Plugin {
+  return {
+    name: 'altitude-web',
+    apply: 'build',
+    enforce: 'pre',
+    load(id) {
+      if (!id.endsWith('/prototipos/neve/Altitude.html?url&no-inline')) return
+      const origem = id.split('?')[0]
+      this.addWatchFile(origem)
+      const html = readFileSync(origem, 'utf8').replace(/data:image\/webp;base64,([\w+/=]+)/g, (_, base64: string) => {
+        const source = Buffer.from(base64, 'base64')
+        const hash = createHash('sha256').update(source).digest('hex').slice(0, 20)
+        const fileName = 'assets/neve/' + hash + '.webp'
+        this.emitFile({ type:'asset', fileName, source })
+        return './neve/' + hash + '.webp'
+      })
+      const ref = this.emitFile({ type:'asset', name:'Altitude.html', source:html })
+      return 'export default import.meta.ROLLUP_FILE_URL_' + ref
+    },
+  }
+}
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, import.meta.dirname, '')
   return {
-    plugins: [react(), tailwindcss(), apiLocal(env.HEYGEN_API_KEY, env.ELEVENLABS_API_KEY)],
+    plugins: [altitudeWeb(), react(), tailwindcss(), apiLocal(env.HEYGEN_API_KEY, env.ELEVENLABS_API_KEY)],
     resolve: { alias: { '@': path.resolve(import.meta.dirname, './src') } },
     server: {
       host: true,

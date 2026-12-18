@@ -71,10 +71,15 @@ export function shot(r: Run, aspect: number, reduced: boolean) {
   }
   // The trick of each world: a flip or a tweak, never under reduced motion.
   const move = reduced ? { angulo: 0, envelope: 0 } : manobra(r)
+  // An optional grab pulls the knees across the chest. Roll back to the
+  // running edge as the board meets the snow, even after a very late tap.
+  const grab = reduced ? 0 : r.torcao
+  const extra = salto.lado * .43 * grab * (1 - smooth(t, 19.12, 19.5))
+  const space = Math.max(move.envelope, grab)
   // Pull the cel back while it rotates, so the widest diagonal still fits.
   const roomy = Math.min(0.292, aspect * 0.62)
   const question = alturaPergunta(aspect)
-  const airHeight = lerp(lerp(0.3, question, trick) + change * 0.05, roomy, move.envelope)
+  const airHeight = lerp(lerp(0.3, question, trick) + change * 0.05, roomy, space)
   const h = Math.min(lerp(lerp(size, airHeight, fly), 0.395, final), aspect * (0.8 + 0.04 * change))
   // Screen-space arc: rise from the lip to the held question, then fall.
   // The bob only lifts the cel, so the decision line is never crossed.
@@ -84,7 +89,7 @@ export function shot(r: Run, aspect: number, reduced: boolean) {
   const y = lerp(lerp(tail - h * 0.5, floating, fly), 0.264, final)
   const roll = reduced
     ? 0
-    : lerp(lerp((-lean * 0.225 + bank(r.s) * 0.75) * (1 - 0.7 * r.encontro), spin, fly), -0.04, final) + r.jump * 0.15 + move.angulo
+    : lerp(lerp((-lean * 0.225 + bank(r.s) * 0.75) * (1 - 0.7 * r.encontro), spin, fly), -0.04, final) + r.jump * 0.15 + move.angulo + extra
   return {
     tail,
     sheet,
@@ -102,7 +107,8 @@ export function shot(r: Run, aspect: number, reduced: boolean) {
     final,
     lean,
     spinning: move.envelope,
-    trickRoll: move.angulo,
+    grab,
+    trickRoll: move.angulo + extra,
     pan: reduced ? 0 : clamp(lean, -1, 1) * 0.067 * (1 - fly),
   }
 }

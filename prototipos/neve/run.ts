@@ -63,9 +63,13 @@ export function gradients(s: number, x: number, chapter = 0) {
   return { dx, ds: ds + lip - dx * (curve(s + 0.05, chapter) - curve(s - 0.05, chapter)) * 10 }
 }
 export const ice = (s: number) => smooth(s, 88, 101) * (1 - smooth(s, 111, 123))
+export const placas = [[115, 165], [327, 382], [516, 571]] as const
 export function iceAt(s: number, chapter: number) {
   if (!chapter) return ice(s)
-  return chapter === 1 ? smooth(s, 115, 130) * (1 - smooth(s, 146, 165)) : 0
+  if (chapter === 1) for (const [a, b] of placas) {
+    if (s >= a && s <= b) return smooth(s, a, a + 11) * (1 - smooth(s, b - 11, b))
+  }
+  return 0
 }
 export const loose = (s: number, x: number) => smooth(abs(x) / halfRoad(s), 0.52, 0.91)
 
@@ -210,6 +214,16 @@ export class Run {
   streak = 0
   best = 0
   trick = false
+  protected inicioManobra = -Infinity
+  // Extra grab around the board's long axis. The rig and landing judge
+  // sample the same curve. An unfinished grab releases on contact.
+  get torcao() {
+    const tempo = min(this.t, landingTime) - this.inicioManobra
+    if (tempo < 0 || tempo >= 1.55) return 0
+    return sin(PI * tempo / 1.55) ** 2 * (1 - smooth(this.t, landingTime, landingTime + .32))
+  }
+  get alcance() { return 1.34 }
+  get aderenciaGelo() { return .47 }
   touches = 0
   coins = gems.map((c) => ({ ...c }))
   /** Smoothed turbo intensity, 0..1. Scales progression speed by up to +12%. */
@@ -318,7 +332,7 @@ export class Run {
     this.edge = lerp(this.edge, targetEdge, 1 - Math.exp(-dt * 10 * (1 + handling.reverse * reversing)))
     if (!this.flying) {
       const { ds, dx } = gradients(old, this.offset, this.chapter)
-      const gradeAlong = ds + dx * ((curve(old + 0.1) - curve(old - 0.1)) * 5 + this.velocity / this.forward)
+      const gradeAlong = ds + dx * ((this.center(old + 0.1) - this.center(old - 0.1)) * 5 + this.velocity / this.forward)
       const gravity = (-handling.gravity * gradeAlong) / Math.hypot(1, gradeAlong)
       const friction =
         handling.resist * (0.65 + soft * 0.95 - 0.39 * icy + handling.edgeBrake * this.braking + 0.48 * this.edge ** 2)
@@ -374,7 +388,7 @@ export class Run {
     const outward = target * this.offset > 0
     const counter = target * this.velocity < 0 ? smooth(abs(target - this.velocity), 0, 6) : 0
     const grip =
-      handling.grip * (1 - 0.53 * icy + 0.34 * soft + assist) * (1 + handling.reverse * counter * (1 - assist))
+      handling.grip * (lerp(1, this.aderenciaGelo, icy) + 0.34 * soft + assist) * (1 + handling.reverse * counter * (1 - assist))
     this.velocity = lerp(this.velocity, target * (outward ? 1 - nearEdge : 1), 1 - Math.exp(-dt * grip))
     this.offset += this.velocity * dt
     if (abs(this.offset) > limit) {
@@ -390,7 +404,7 @@ export class Run {
     this.braidLean = lerp(this.braidLean, this.steer, 1 - Math.exp(-dt * 5.8))
     for (const c of this.coins) {
       if (c.got || old > c.s + 1 || s < c.s - 0.9) continue
-      if (abs(c.x - this.offset) < 1.34) {
+      if (abs(c.x - this.offset) < this.alcance) {
         c.got = true
         this.score++
         this.energy = min(4, this.energy + 0.22)

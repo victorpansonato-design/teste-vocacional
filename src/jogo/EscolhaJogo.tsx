@@ -36,7 +36,12 @@ export function EscolhaJogo({ escolhido, mudo, transitando, selecionar, avancar,
             </button>
           )}
         </nav>
-        <h1 id="jogos-titulo" tabIndex={-1} ref={titulo}>Escolha seu<br />jogo</h1>
+        <header>
+          <h1 id="jogos-titulo" tabIndex={-1} ref={titulo}>Escolha seu<br />jogo</h1>
+          {escolhido === 'altitude' && (
+            <p id="neve-resumo" role="status">Leve a luz ao porto com a Lia. Em 3 pistas, 8 escolhas revelam seus interesses.</p>
+          )}
+        </header>
         <div className="escolha-hq-area">
           <div className="escolha-hq-quadros" role="group" aria-label="Jogos" data-com-escolha={!!escolhido}>
             {opcoes.map(({ id, nome, apoio, arte }) => (
@@ -68,8 +73,9 @@ export function EscolhaJogo({ escolhido, mudo, transitando, selecionar, avancar,
         </div>
         <footer className="escolha-hq-rodape">
           {escolhido && (
-            <button type="button" className="escolha-hq-comecar" onClick={avancar}>
-              Escolher personagem <ArrowRight size={22} aria-hidden="true" />
+            <button type="button" className="escolha-hq-comecar" onClick={avancar}
+              aria-describedby={escolhido === 'altitude' ? 'neve-resumo' : undefined}>
+              {escolhido === 'altitude' ? 'Descer com a Lia' : 'Escolher personagem'} <ArrowRight size={22} aria-hidden="true" />
             </button>
           )}
         </footer>

@@ -99,7 +99,10 @@ export function pisteGeometry() {
 
 export function snowMaterial(shadows: T.Texture, light: boolean, tint: T.Vector3) {
   return new T.ShaderMaterial({
-    uniforms: { firMask: { value: shadows }, tint: { value: tint } },
+    uniforms: {
+      firMask: { value: shadows }, tint: { value: tint },
+      rider: { value: new T.Vector2() }, power: { value: new T.Vector3() },
+    },
     defines: light ? { LIGHT_MODE: 1 } : {},
     vertexShader: `
     attribute vec2 zone;
@@ -119,6 +122,8 @@ export function snowMaterial(shadows: T.Texture, light: boolean, tint: T.Vector3
     varying float dist,sun;
     uniform sampler2D firMask;
     uniform vec3 tint;
+    uniform vec2 rider;
+    uniform vec3 power;
     float hash(vec2 p){
        vec3 u=fract(p.xyx*vec3(.1031,.11369,.13787));
        u+=dot(u,u.yzx+19.19);
@@ -158,6 +163,17 @@ export function snowMaterial(shadows: T.Texture, light: boolean, tint: T.Vector3
          col+=near*((chip-.5)*.039+.025*worn+.11*step(.998,crystals));
          col+=smoothstep(.65,.72,brush+.07*chip)*.022;
        #endif
+       // The village edge lights in steps with each crown. A charged ice
+       // slab changes colour. In the port, show the magnet's actual reach.
+       vec2 delta=q-rider;
+       float stripe=1.-smoothstep(.012,.036,abs(terrain.x-.79));
+       float lamp=1.-smoothstep(.5,1.,abs(mod(q.y,4.)-2.));
+       float lit=power.x*stripe*lamp*(1.-smoothstep(10.,49.,delta.y));
+       col=mix(col,vec3(1.,.66,.04),lit);
+       col=mix(col,vec3(.17,1.,.86)+.26*facet,power.y*frost*.87);
+       float field=length(delta);
+       float ring=1.-smoothstep(.05,.17,abs(field-(1.34+1.65*power.z)));
+       col=mix(col,vec3(.87,.21,.91),power.z*(.15*(1.-step(3.,field))+.76*ring));
        col=mix(col,vec3(.72,.8,.99),smoothstep(16.,178.,dist)*.77);
        gl_FragColor=vec4(col*tint,1.);
     }`,
