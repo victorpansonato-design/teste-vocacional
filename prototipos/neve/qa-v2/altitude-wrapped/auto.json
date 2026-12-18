@@ -1,0 +1,43 @@
+{
+  "gpu": "ANGLE (Intel, Intel(R) Graphics (0x00007D45) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "width": 390,
+  "height": 844,
+  "quality": "auto",
+  "chrome": "159.0.8154.107",
+  "passagens": [
+    {
+      "stage": "2/3",
+      "frameMs": 13.3,
+      "maxMs": 26.7
+    },
+    {
+      "stage": "3/3",
+      "frameMs": 13.3,
+      "maxMs": 26.7
+    }
+  ],
+  "gpuSamples": 1900,
+  "gpuMedianMs": 5.138489,
+  "frames": 5989,
+  "elapsedMs": 81425.69999999701,
+  "fps": 74.47,
+  "p50": 13.3,
+  "p95": 13.5,
+  "p99": 13.5,
+  "buffer": [
+    643,
+    1392
+  ],
+  "pistas": 3,
+  "escolhas": [
+    "Desenhar as projeções",
+    "Montar a programação",
+    "Filmar o passeio",
+    "Estudar os reflexos",
+    "Organizar os kits",
+    "Planejar os gastos",
+    "Fotografar o céu",
+    "Ilustrar a festa"
+  ],
+  "resultado": "40 de 120 coroas  ·  Melhor série de 3"
+}
