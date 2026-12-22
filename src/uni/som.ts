@@ -1,6 +1,7 @@
 /**
  * O som do teste rápido: instrumentos gravados (marimba, harpa, bumbo, tímpano, prato), todos na
- * tonalidade da música de fundo. Nada é sintetizado. Arquivos e fontes: scripts/preparar-sons-uni.py.
+ * tonalidade da música de fundo. A exceção é o toque macio da seleção de personagem do jogo, que se
+ * intercala com a marimba nas escolhas para elas não soarem todas iguais. Arquivos e fontes: scripts/preparar-sons-uni.py.
  *
  * Tem os mesmos gestos do motor antigo (`impacto`, `riser`, `slam`, `whoosh`), para a vinheta de abertura
  * tocar com estes sons sem mudar o ritmo dela.
@@ -26,6 +27,10 @@ const GANHO_MUSICA = 0.34
 /** Onde o prato chega ao auge dentro do arquivo (s): o corte da vinheta cai exatamente ali. */
 const AUGE_DA_SUBIDA = 1.5
 
+/** Volume do toque macio, nivelado com o da marimba. */
+const PICO_ESCOLHA = 0.26
+const PICO_CONFIRMA = 0.28
+
 /** Os gestos que a vinheta de abertura usa. */
 export type SomVinheta = Pick<typeof audio, 'destravar' | 'riser' | 'pararRiser' | 'impacto' | 'slam' | 'whoosh'> & { inicio?: () => void }
 
@@ -38,6 +43,8 @@ function criar() {
   let querMusica = false
   let subida: { fonte: AudioBufferSourceNode; volume: GainNode } | null = null
   let vez = 0
+  /** Qual timbre fez a última escolha: o do jogo ou a marimba. */
+  let doJogo = false
 
   /** A saída comum: um limitador segura a soma dos golpes, para nunca estourar no celular. */
   function saida() {
@@ -77,6 +84,28 @@ function criar() {
     ligar(b, GANHO[som] * (o.ganho ?? 1), o)
   }
 
+  /** O teclado macio da seleção de personagem do jogo (src/jogo/som.ts): nota [Hz], entrada e duração em segundos. */
+  function macio(notas: [hz: number, entrada: number, dura: number][], pico: number) {
+    const s = saida()
+    if (!s || mudo || s.ctx.state !== 'running') return
+    const t0 = s.ctx.currentTime + 0.012
+    for (const [hz, entrada, dura] of notas) {
+      for (const [f, p, d, ataque] of [[hz, pico, dura, 0.022], [hz * 2.006, pico * 0.22, dura * 0.45, 0.008]]) {
+        const onda = s.ctx.createOscillator()
+        const volume = s.ctx.createGain()
+        const quando = t0 + entrada
+        onda.frequency.value = f
+        volume.gain.setValueAtTime(0, quando)
+        volume.gain.linearRampToValueAtTime(p, quando + ataque)
+        volume.gain.exponentialRampToValueAtTime(0.0001, quando + d)
+        onda.connect(volume).connect(s.geral)
+        onda.onended = () => volume.disconnect()
+        onda.start(quando)
+        onda.stop(quando + d)
+      }
+    }
+  }
+
   const som = {
     /** Baixa e decodifica tudo (cerca de 300 KB), para nenhum som sair atrasado. */
     preparar() {
@@ -86,6 +115,17 @@ function criar() {
       void audio.preCarregar(MUSICA)
     },
     tocar,
+    /** Escolher: um toque com o som do jogo, o seguinte com a marimba. */
+    escolher() {
+      doJogo = !doJogo
+      if (doJogo) macio([[659.26, 0, 0.19]], PICO_ESCOLHA)
+      else tocar('selecao')
+    },
+    /** Confirmar responde com o timbre que a escolha não usou. */
+    confirmar() {
+      if (doJogo) tocar('confirma')
+      else macio([[493.88, 0, 0.25], [659.26, 0.07, 0.37]], PICO_CONFIRMA)
+    },
     /** Uma letra da pergunta sendo escrita. */
     tecla() {
       tocar(`tecla-${(vez++ % 3) + 1}` as Som, { tom: 0.94 + Math.random() * 0.12, ganho: 0.8 + Math.random() * 0.3 })

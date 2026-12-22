@@ -141,13 +141,13 @@ export default function TesteUni({ guia, origem, aoSair }: Props) {
     if (confirmado || p === personagem) return
     som.destravar()
     som.musica(true)
-    som.tocar('selecao')
+    som.escolher()
     setPersonagem(p)
   }
   const confirmar = () => {
     if (!personagem || confirmado) return
     som.destravar()
-    som.tocar('confirma')
+    som.confirmar()
     setConfirmado(true)
     const comecar = () => { setPasso({ i: proximaDe(respostas) % PERGUNTAS.length, sentido: 1 }); setTravada(false); som.musica(true); setFase('perguntas') }
     if (reduzir) { depois(300, comecar); return }
@@ -186,14 +186,15 @@ export default function TesteUni({ guia, origem, aoSair }: Props) {
     // o primeiro toque só escolhe: a moldura aparece e dá para trocar à vontade
     if (varias || !antes.includes(id)) {
       escolheuEm.current = performance.now()
-      som.tocar(novas.length < antes.length ? 'volta' : 'selecao')
+      if (novas.length < antes.length) som.tocar('volta')
+      else som.escolher()
       navigator.vibrate?.(8)
       setRespostas({ ...respostas, [p.id]: novas })
       return
     }
     // o segundo, na mesma foto, confirma
     if (performance.now() - escolheuEm.current < TOQUE_DUPLO) return
-    som.tocar('confirma')
+    som.confirmar()
     navigator.vibrate?.(14)
     // só o que já foi confirmado vira progresso salvo
     salvarUni({ personagem, respostas: Object.fromEntries(PERGUNTAS.slice(0, i + 1).map((x) => [x.id, respostas[x.id]])) })
@@ -208,7 +209,7 @@ export default function TesteUni({ guia, origem, aoSair }: Props) {
   const terminar = () => {
     if (travada || !personagem || !respostas[PERGUNTAS[i].id]?.length) return
     som.destravar()
-    som.tocar('confirma')
+    som.confirmar()
     salvarUni({ personagem, respostas })
     setTravada(true)
     setPasso({ i: PERGUNTAS.length, sentido: 1 })
