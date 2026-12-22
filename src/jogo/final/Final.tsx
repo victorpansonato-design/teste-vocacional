@@ -11,7 +11,9 @@ import type { PersonagemId } from '../EscolhaPersonagem'
 import { baixarCartao, compartilharCartao, desenharCartao } from './cartaoStories'
 import { urlOutfit } from './areas'
 import { resumir } from './resumo'
-import { ficha } from '../jogador/jogador'
+import { CURSOS } from '../teste/cursos'
+import { decisoesDa, type EdicaoId } from '../teste/edicoes'
+import { ficha, imagensDa } from '../jogador/jogador'
 import { Resultado } from './Resultado'
 import { Wrapped, type CartaoId } from './Wrapped'
 import { ConvidarAmigo, Dupla } from './Amigo'
@@ -29,12 +31,16 @@ type Props = {
   respostas: Respostas
   personagem: PersonagemId
   nome: string
+  /** De qual teste são as respostas (padrão: o jogo do Prédio). */
+  edicao?: EdicaoId
   aoRever: () => void
   aoSair: () => void
   /** Sapinhos achados na partida (se houver). */
   sapos?: number
   /** O som da HQ (na prévia sem jogar, o Final cria o seu). */
   som?: SomAbertura
+  /** Quem toca os efeitos dos cartões (padrão: o som da HQ). */
+  efeito?: (e: 'toque' | 'revelar' | 'escolha') => void
   mudo?: boolean
   aoAlternarSom?: () => void
 }
@@ -46,20 +52,21 @@ const AVISOS = {
   falhou: 'Não deu para abrir o compartilhamento. Use "Salvar" e poste pelo Instagram.',
 } as const
 
-export function Final({ respostas, personagem, nome, aoRever, aoSair, som: somDaHq, mudo, aoAlternarSom, sapos }: Props) {
+export function Final({ edicao, respostas, personagem, nome, aoRever, aoSair, som: somDaHq, efeito, mudo, aoAlternarSom, sapos }: Props) {
   const [somProprio] = useState(() => (somDaHq ? null : criarSomAbertura()))
   const som = somDaHq ?? somProprio!
   const [mudoProprio, setMudoProprio] = useState(false)
   const silencio = somDaHq ? !!mudo : mudoProprio
   const cartaoAtual = useRef<CartaoId>('predio')
-  const resumo = useMemo(() => resumir(respostas), [respostas])
+  const resumo = useMemo(() => resumir(respostas, CURSOS, decisoesDa(edicao)), [respostas, edicao])
+  const itens = useMemo(() => (edicao === 'uni' ? imagensDa(respostas, decisoesDa(edicao)) : ficha(respostas).itens), [respostas, edicao])
   const [area, setArea] = useState<Area>(resumo.area)
   const [fase, setFase] = useState<'wrapped' | 'cursos'>('wrapped')
   const [cartao, setCartao] = useState<{ url: string; blob: Blob } | null>(null)
   const [aviso, setAviso] = useState('')
 
   // "jogue e compare comigo": o meu convite (QR/link) e, se cheguei por convite, a dupla com quem chamou
-  const eu = useMemo<Convite>(() => ({ nome: primeiroNomeSalvo() ?? nome, personagem, respostas }), [nome, personagem, respostas])
+  const eu = useMemo<Convite>(() => ({ nome: primeiroNomeSalvo() ?? nome, personagem, respostas, edicao }), [nome, personagem, respostas, edicao])
   const [doAmigo, setDoAmigo] = useState(() => { const c = lerConvite(); return c ? decodificar(c.codigo) : null })
   const [amigoAberto, setAmigoAberto] = useState<'convidar' | 'dupla' | null>(null)
   const [duplaVista, setDuplaVista] = useState(false)
@@ -91,13 +98,13 @@ export function Final({ respostas, personagem, nome, aoRever, aoSair, som: somDa
     let vivo = true
     let url = ''
     setCartao(null)
-    void desenharCartao(resumo, personagem, area, nome).then((blob) => {
+    void desenharCartao(resumo, personagem, area, nome, edicao === 'uni' ? '/uni' : '').then((blob) => {
       if (!vivo || !blob) return
       url = URL.createObjectURL(blob)
       setCartao({ url, blob })
     })
     return () => { vivo = false; if (url) URL.revokeObjectURL(url) }
-  }, [resumo, personagem, area, nome])
+  }, [resumo, personagem, area, nome, edicao])
 
   const compartilhar = () => {
     if (!cartao) return
@@ -119,9 +126,10 @@ export function Final({ respostas, personagem, nome, aoRever, aoSair, som: somDa
       aoBaixar={baixar}
       aviso={aviso}
       aoCursos={() => { setAviso(''); setFase('cursos'); if (doAmigo && !duplaVista) { setDuplaVista(true); setAmigoAberto('dupla') } }}
-      aoSom={(e) => som.tocar(e)}
+      aoSom={(e) => (efeito ?? som.tocar)(e)}
       aoCartao={aoCartao}
-      itens={ficha(respostas).itens}
+      edicao={edicao}
+      itens={itens}
       sapos={sapos}
       aoToque={aoToque}
       mudo={silencio}

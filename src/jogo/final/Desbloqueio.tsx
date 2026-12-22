@@ -19,7 +19,7 @@ const mascararData = (v: string) => {
 }
 const dataDoIso = (iso?: string) => (iso ? iso.split('-').reverse().join('/') : '')
 
-export function Desbloqueio({ aoDesbloquear }: { aoDesbloquear: (d: Dados) => void }) {
+export function Desbloqueio({ aoDesbloquear, aoEnviar, chamada = 'Completa sua carteirinha de jogador pra desbloquear.' }: { aoDesbloquear: (d: Dados) => void; /** Os dados foram aceitos (o cadeado começa a abrir). */ aoEnviar?: () => void; chamada?: string }) {
   const salvo = useMemo(lerJogador, [])
   const [v, setV] = useState({
     nome: salvo.nomeCompleto ?? '',
@@ -73,6 +73,7 @@ export function Desbloqueio({ aoDesbloquear }: { aoDesbloquear: (d: Dados) => vo
     }
     salvarJogador(dados)
     setAbrindo(true)
+    aoEnviar?.()
     window.setTimeout(() => aoDesbloquear(dados), 900)
   }
 
@@ -83,7 +84,7 @@ export function Desbloqueio({ aoDesbloquear }: { aoDesbloquear: (d: Dados) => vo
           <span className="db-cadeado" aria-hidden="true">{abrindo ? <LockOpen size={22} /> : <Lock size={22} />}</span>
           <div>
             <h2 id="db-titulo">Seu resultado tá pronto</h2>
-            <p>Completa sua carteirinha de jogador pra desbloquear.</p>
+            <p>{chamada}</p>
           </div>
         </header>
 

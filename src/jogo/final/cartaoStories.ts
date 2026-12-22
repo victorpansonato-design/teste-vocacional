@@ -70,7 +70,7 @@ function painel(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, 
   ctx.restore()
 }
 
-export async function desenharCartao(resumo: Resumo, personagem: PersonagemId, area: Area, nome: string): Promise<Blob | null> {
+export async function desenharCartao(resumo: Resumo, personagem: PersonagemId, area: Area, nome: string, caminho = ''): Promise<Blob | null> {
   const canvas = document.createElement('canvas')
   canvas.width = LARGURA
   canvas.height = ALTURA
@@ -157,7 +157,7 @@ export async function desenharCartao(resumo: Resumo, personagem: PersonagemId, a
   ctx.fillStyle = vis.tinta
   ctx.font = `700 34px ${FONTE}`
   ctx.textAlign = 'center'
-  ctx.fillText(`Qual é o seu? Faça o teste: ${location.host}`, LARGURA / 2, 1878)
+  ctx.fillText(`Qual é o seu? Faça o teste: ${location.host}${caminho}`, LARGURA / 2, 1878)
 
   return new Promise((ok) => canvas.toBlob((b) => ok(b), 'image/png'))
 }

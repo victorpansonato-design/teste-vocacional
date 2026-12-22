@@ -1,0 +1,578 @@
+[
+  {
+    "id": "q1-construir",
+    "file": "/jogo/uni/q1-construir.webp",
+    "pexels_url": "https://www.pexels.com/photo/8487754/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Engenheira sorri de capacete amarelo e colete laranja."
+  },
+  {
+    "id": "q1-descobrir",
+    "file": "/jogo/uni/q1-descobrir.webp",
+    "pexels_url": "https://www.pexels.com/photo/5726804/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Cientista observa uma amostra no microscópio, sobre fundo azul."
+  },
+  {
+    "id": "q1-criar",
+    "file": "/jogo/uni/q1-criar.webp",
+    "pexels_url": "https://www.pexels.com/photo/7147737/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Ilustradora desenha num tablet, de pé diante da mesa."
+  },
+  {
+    "id": "q1-cuidar",
+    "file": "/jogo/uni/q1-cuidar.webp",
+    "pexels_url": "https://www.pexels.com/photo/7551667/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Cuidadora apoia um senhor sentado na poltrona."
+  },
+  {
+    "id": "q1-liderar",
+    "file": "/jogo/uni/q1-liderar.webp",
+    "pexels_url": "https://www.pexels.com/photo/6914416/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Mulher apresenta uma ideia para a equipe diante de um quadro-negro."
+  },
+  {
+    "id": "q1-organizar",
+    "file": "/jogo/uni/q1-organizar.webp",
+    "pexels_url": "https://www.pexels.com/photo/6804091/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Pessoa organiza tarefas num quadro com notas coloridas."
+  },
+  {
+    "id": "q2-robo",
+    "file": "/jogo/uni/q2-robo.webp",
+    "pexels_url": "https://www.pexels.com/photo/7869033/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Mãos ligam os fios de um robô vermelho."
+  },
+  {
+    "id": "q2-video",
+    "file": "/jogo/uni/q2-video.webp",
+    "pexels_url": "https://www.pexels.com/photo/3917681/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Cinegrafista sorri atrás da câmera de cinema num set."
+  },
+  {
+    "id": "q2-social",
+    "file": "/jogo/uni/q2-social.webp",
+    "pexels_url": "https://www.pexels.com/photo/5029923/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Grupo planta uma árvore num mutirão."
+  },
+  {
+    "id": "q2-app",
+    "file": "/jogo/uni/q2-app.webp",
+    "pexels_url": "https://www.pexels.com/photo/11780441/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Mão testa um aplicativo no celular sobre esboços de telas."
+  },
+  {
+    "id": "q3-apresentar",
+    "file": "/jogo/uni/q3-apresentar.webp",
+    "pexels_url": "https://www.pexels.com/photo/9034773/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Mulher apresenta diante do grupo com um quadro de papel."
+  },
+  {
+    "id": "q3-pesquisar",
+    "file": "/jogo/uni/q3-pesquisar.webp",
+    "pexels_url": "https://www.pexels.com/photo/6549376/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Estudante procura um livro na estante da biblioteca."
+  },
+  {
+    "id": "q3-visual",
+    "file": "/jogo/uni/q3-visual.webp",
+    "pexels_url": "https://www.pexels.com/photo/16313501/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Mãos desenham numa mesa digitalizadora ao lado da câmera."
+  },
+  {
+    "id": "q3-organizar",
+    "file": "/jogo/uni/q3-organizar.webp",
+    "pexels_url": "https://www.pexels.com/photo/7680088/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Mulher cola notas coloridas na parede para organizar tarefas."
+  },
+  {
+    "id": "q4-eletronica",
+    "file": "/jogo/uni/q4-eletronica.webp",
+    "pexels_url": "https://www.pexels.com/photo/2136243/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Bancada de eletrônica com placa e multímetro."
+  },
+  {
+    "id": "q4-arte",
+    "file": "/jogo/uni/q4-arte.webp",
+    "pexels_url": "https://www.pexels.com/photo/16220510/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Mesa de artista coberta de tintas e pincéis."
+  },
+  {
+    "id": "q4-leis",
+    "file": "/jogo/uni/q4-leis.webp",
+    "pexels_url": "https://www.pexels.com/photo/5668882/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Mesa de madeira com balança da Justiça e martelo de juiz."
+  },
+  {
+    "id": "q4-numeros",
+    "file": "/jogo/uni/q4-numeros.webp",
+    "pexels_url": "https://www.pexels.com/photo/669613/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Mesa com notebook, caderno e folha de gráficos."
+  },
+  {
+    "id": "q5-cuidar",
+    "file": "/jogo/uni/q5-cuidar.webp",
+    "pexels_url": "https://www.pexels.com/photo/20860621/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Fisioterapeuta apoia um paciente durante um exercício."
+  },
+  {
+    "id": "q5-ouvir",
+    "file": "/jogo/uni/q5-ouvir.webp",
+    "pexels_url": "https://www.pexels.com/photo/7176321/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Psicóloga escuta com atenção durante uma conversa."
+  },
+  {
+    "id": "q5-causa",
+    "file": "/jogo/uni/q5-causa.webp",
+    "pexels_url": "https://www.pexels.com/photo/4226138/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Médica aponta um detalhe numa radiografia."
+  },
+  {
+    "id": "q5-direitos",
+    "file": "/jogo/uni/q5-direitos.webp",
+    "pexels_url": "https://www.pexels.com/photo/7841452/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Advogado conversa com uma cliente à mesa."
+  },
+  {
+    "id": "q6-energia",
+    "file": "/jogo/uni/q6-energia.webp",
+    "pexels_url": "https://www.pexels.com/photo/8853502/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Técnico de capacete instala painéis solares."
+  },
+  {
+    "id": "q6-golpes",
+    "file": "/jogo/uni/q6-golpes.webp",
+    "pexels_url": "https://www.pexels.com/photo/34258667/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Pessoa de capuz diante de telas com código."
+  },
+  {
+    "id": "q6-criancas",
+    "file": "/jogo/uni/q6-criancas.webp",
+    "pexels_url": "https://www.pexels.com/photo/8466772/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Professor ajuda uma menina com o livro na escola."
+  },
+  {
+    "id": "q6-negocio",
+    "file": "/jogo/uni/q6-negocio.webp",
+    "pexels_url": "https://www.pexels.com/photo/7518950/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Mulher discute um plano com notebook numa reunião."
+  },
+  {
+    "id": "q7-estetoscopio",
+    "file": "/jogo/uni/q7-estetoscopio.webp",
+    "pexels_url": "https://www.pexels.com/photo/20100296/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Mãos seguram um estetoscópio sobre o jaleco."
+  },
+  {
+    "id": "q7-teclado",
+    "file": "/jogo/uni/q7-teclado.webp",
+    "pexels_url": "https://www.pexels.com/photo/7988086/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Mãos digitam código num notebook."
+  },
+  {
+    "id": "q7-camera",
+    "file": "/jogo/uni/q7-camera.webp",
+    "pexels_url": "https://www.pexels.com/photo/12319287/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Mão ajusta uma câmera profissional com lente grande."
+  },
+  {
+    "id": "q7-furadeira",
+    "file": "/jogo/uni/q7-furadeira.webp",
+    "pexels_url": "https://www.pexels.com/photo/30413428/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Furadeira sobre a bancada."
+  },
+  {
+    "id": "q7-calculadora",
+    "file": "/jogo/uni/q7-calculadora.webp",
+    "pexels_url": "https://www.pexels.com/photo/33175669/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Calculadora e gráfico impresso sobre a mesa."
+  },
+  {
+    "id": "q7-microfone",
+    "file": "/jogo/uni/q7-microfone.webp",
+    "pexels_url": "https://www.pexels.com/photo/34774346/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Homem fala ao microfone para o público."
+  },
+  {
+    "id": "q8-explica",
+    "file": "/jogo/uni/q8-explica.webp",
+    "pexels_url": "https://www.pexels.com/photo/7964018/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Estudantes explicam uma ideia no quadro branco."
+  },
+  {
+    "id": "q8-criativa",
+    "file": "/jogo/uni/q8-criativa.webp",
+    "pexels_url": "https://www.pexels.com/photo/33246818/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Artista pinta um mural amarelo no alto de uma escada."
+  },
+  {
+    "id": "q8-ordem",
+    "file": "/jogo/uni/q8-ordem.webp",
+    "pexels_url": "https://www.pexels.com/photo/4484077/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Pessoa com um tablet no corredor de um estoque organizado."
+  },
+  {
+    "id": "q8-aconteceu",
+    "file": "/jogo/uni/q8-aconteceu.webp",
+    "pexels_url": "https://www.pexels.com/photo/8145336/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Equipe comemora com as mãos juntas no alto."
+  },
+  {
+    "id": "q9-gente",
+    "file": "/jogo/uni/q9-gente.webp",
+    "pexels_url": "https://www.pexels.com/photo/7983549/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Professor jovem ensina duas pessoas idosas a usar o notebook."
+  },
+  {
+    "id": "q9-ideias",
+    "file": "/jogo/uni/q9-ideias.webp",
+    "pexels_url": "https://www.pexels.com/photo/5428673/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Designer desenha num tablet com caneta."
+  },
+  {
+    "id": "q9-dados",
+    "file": "/jogo/uni/q9-dados.webp",
+    "pexels_url": "https://www.pexels.com/photo/7109291/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Pessoa analisa gráficos na tela de um notebook."
+  },
+  {
+    "id": "q9-maquinas",
+    "file": "/jogo/uni/q9-maquinas.webp",
+    "pexels_url": "https://www.pexels.com/photo/36692505/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Engenheira de capacete ao lado de um braço robótico laranja."
+  },
+  {
+    "id": "q9-animais",
+    "file": "/jogo/uni/q9-animais.webp",
+    "pexels_url": "https://www.pexels.com/photo/6235235/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Veterinário examina um cachorro."
+  },
+  {
+    "id": "q9-livros",
+    "file": "/jogo/uni/q9-livros.webp",
+    "pexels_url": "https://www.pexels.com/photo/9572630/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Dois estudantes conversam sobre um livro na biblioteca."
+  },
+  {
+    "id": "q10-laboratorio",
+    "file": "/jogo/uni/q10-laboratorio.webp",
+    "pexels_url": "https://www.pexels.com/photo/8325975/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Cientista de óculos de proteção trabalha com tubos de ensaio coloridos."
+  },
+  {
+    "id": "q10-oficina",
+    "file": "/jogo/uni/q10-oficina.webp",
+    "pexels_url": "https://www.pexels.com/photo/40658647/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Mecânico sorri apoiado no motor de um carro."
+  },
+  {
+    "id": "q10-palco",
+    "file": "/jogo/uni/q10-palco.webp",
+    "pexels_url": "https://www.pexels.com/photo/8547680/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Silhueta de cantora no palco com luzes laranja."
+  },
+  {
+    "id": "q10-cozinha",
+    "file": "/jogo/uni/q10-cozinha.webp",
+    "pexels_url": "https://www.pexels.com/photo/36430091/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Chef finaliza um prato na cozinha do restaurante."
+  },
+  {
+    "id": "q10-quadra",
+    "file": "/jogo/uni/q10-quadra.webp",
+    "pexels_url": "https://www.pexels.com/photo/6767216/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Treinador com a bola de basquete orienta o time na quadra."
+  },
+  {
+    "id": "q10-escritorio",
+    "file": "/jogo/uni/q10-escritorio.webp",
+    "pexels_url": "https://www.pexels.com/photo/4623334/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Equipe trabalha com notebooks num escritório colorido."
+  },
+  {
+    "id": "q11-desabafar",
+    "file": "/jogo/uni/q11-desabafar.webp",
+    "pexels_url": "https://www.pexels.com/photo/7395305/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Duas amigas conversam de perto."
+  },
+  {
+    "id": "q11-consertar",
+    "file": "/jogo/uni/q11-consertar.webp",
+    "pexels_url": "https://www.pexels.com/photo/7639370/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Mão conserta a placa de um notebook com uma chave."
+  },
+  {
+    "id": "q11-explicar",
+    "file": "/jogo/uni/q11-explicar.webp",
+    "pexels_url": "https://www.pexels.com/photo/8472987/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Professora explica a matéria para um estudante."
+  },
+  {
+    "id": "q11-acordo",
+    "file": "/jogo/uni/q11-acordo.webp",
+    "pexels_url": "https://www.pexels.com/photo/8111895/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Advogada e cliente apertam as mãos."
+  },
+  {
+    "id": "q12-medica",
+    "file": "/jogo/uni/q12-medica.webp",
+    "pexels_url": "https://www.pexels.com/photo/30348333/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Equipe médica opera sob as luzes do centro cirúrgico."
+  },
+  {
+    "id": "q12-investigacao",
+    "file": "/jogo/uni/q12-investigacao.webp",
+    "pexels_url": "https://www.pexels.com/photo/8369517/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Investigador diante de um mural de pistas."
+  },
+  {
+    "id": "q12-futuro",
+    "file": "/jogo/uni/q12-futuro.webp",
+    "pexels_url": "https://www.pexels.com/photo/4389742/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Pessoa de óculos de realidade virtual entre luzes neon."
+  },
+  {
+    "id": "q12-historia",
+    "file": "/jogo/uni/q12-historia.webp",
+    "pexels_url": "https://www.pexels.com/photo/30282076/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Estátua de um faraó num museu."
+  },
+  {
+    "id": "q13-resgate",
+    "file": "/jogo/uni/q13-resgate.webp",
+    "pexels_url": "https://www.pexels.com/photo/6520084/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Socorristas levam uma maca até a ambulância."
+  },
+  {
+    "id": "q13-ponte",
+    "file": "/jogo/uni/q13-ponte.webp",
+    "pexels_url": "https://www.pexels.com/photo/11239430/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Ponte estaiada em construção com guindastes."
+  },
+  {
+    "id": "q13-festival",
+    "file": "/jogo/uni/q13-festival.webp",
+    "pexels_url": "https://www.pexels.com/photo/167636/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Banda no palco com feixes de luz e plateia."
+  },
+  {
+    "id": "q13-defesa",
+    "file": "/jogo/uni/q13-defesa.webp",
+    "pexels_url": "https://www.pexels.com/photo/34817106/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Advogada defende um caso no tribunal."
+  },
+  {
+    "id": "q14-roteiro",
+    "file": "/jogo/uni/q14-roteiro.webp",
+    "pexels_url": "https://www.pexels.com/photo/7368300/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Mãos marcam um mapa para planejar a viagem."
+  },
+  {
+    "id": "q14-fotos",
+    "file": "/jogo/uni/q14-fotos.webp",
+    "pexels_url": "https://www.pexels.com/photo/17837913/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Fotógrafo registra a cidade do alto de um terraço."
+  },
+  {
+    "id": "q14-turma",
+    "file": "/jogo/uni/q14-turma.webp",
+    "pexels_url": "https://www.pexels.com/photo/708392/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Grupo de amigos ri junto no pôr do sol."
+  },
+  {
+    "id": "q14-trilha",
+    "file": "/jogo/uni/q14-trilha.webp",
+    "pexels_url": "https://www.pexels.com/photo/20446154/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Pessoa de mochila caminha entre montanhas."
+  },
+  {
+    "id": "q15-saude",
+    "file": "/jogo/uni/q15-saude.webp",
+    "pexels_url": "https://www.pexels.com/photo/7108346/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Médica mede a pressão de um paciente no consultório."
+  },
+  {
+    "id": "q15-tecnologia",
+    "file": "/jogo/uni/q15-tecnologia.webp",
+    "pexels_url": "https://www.pexels.com/photo/7988745/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Dois desenvolvedores conversam diante de um monitor com código."
+  },
+  {
+    "id": "q15-obra",
+    "file": "/jogo/uni/q15-obra.webp",
+    "pexels_url": "https://www.pexels.com/photo/8961146/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Engenheira e engenheiro de capacete consultam uma planta."
+  },
+  {
+    "id": "q15-empresa",
+    "file": "/jogo/uni/q15-empresa.webp",
+    "pexels_url": "https://www.pexels.com/photo/7698712/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Equipe reunida num escritório com notebooks."
+  },
+  {
+    "id": "q15-direito",
+    "file": "/jogo/uni/q15-direito.webp",
+    "pexels_url": "https://www.pexels.com/photo/34817109/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Advogadas à mesa numa sala de tribunal."
+  },
+  {
+    "id": "q15-estudio",
+    "file": "/jogo/uni/q15-estudio.webp",
+    "pexels_url": "https://www.pexels.com/photo/39190667/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Fotógrafo trabalha num estúdio com luzes e equipe."
+  },
+  {
+    "id": "q15-escola",
+    "file": "/jogo/uni/q15-escola.webp",
+    "pexels_url": "https://www.pexels.com/photo/8199166/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Professor dá aula enquanto estudantes levantam a mão."
+  },
+  {
+    "id": "q15-social",
+    "file": "/jogo/uni/q15-social.webp",
+    "pexels_url": "https://www.pexels.com/photo/20859638/",
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/",
+    "descricao": "Mulher entrega pão numa refeição comunitária."
+  }
+]

@@ -51,16 +51,14 @@ export function resumir(respostas: Respostas, cursos: Curso[] = CURSOS, decisoes
     .map((c) => ({ c, a: afinidade(perfil, c) }))
     .sort((x, y) => y.a - x.a)[0]?.c
   const evidencia = decisoes
+    .filter((d) => (d.escolhas ?? 1) === 1) // a última (onde você se imagina) não é evidência de "fazer"
     .flatMap((d) => (respostas[d.id] ?? []).map((id) => d.opcoes.find((o) => o.id === id)))
-    .filter((o): o is NonNullable<typeof o> => !!o && (o.tipos[t2] ?? 0) > 0 && (d0(o.id)))
+    .filter((o): o is NonNullable<typeof o> => !!o && (o.tipos[t2] ?? 0) > 0)
     .sort((x, y) => (y.tipos[t2] ?? 0) - (x.tipos[t2] ?? 0))[0]?.evidencia ?? null
   const outroLado = candidato && perfil.tipos[t2] > 0 ? { tipo: t2, curso: candidato, porque: evidencia } : null
 
   return { perfil, sugestoes, area, areas, marcantes, explorar, outroLado, decisoes: decisoes.length }
 }
-
-/** A grade final (onde você se imagina) não conta como evidência de "fazer". */
-const d0 = (id: string) => !id.startsWith('d9-')
 
 /** Respostas prontas para a prévia do fim (?rota&final=lia&perfil=saude), sem jogar tudo. */
 export const PERFIS_DEMO: Record<string, string[]> = {
@@ -74,8 +72,8 @@ export const PERFIS_DEMO: Record<string, string[]> = {
   educacao: ['pessoas', 'd2-ligar', 'd3-tremula', 'd4-video', 'd5-post', 'd6-cuidar', 'd7-voluntarios', 'd8-aula', 'd9-sala-de-aula'],
 }
 
-export function respostasDemo(nome: string, decisoes: Decisao[] = DECISOES): Respostas {
-  const ids = PERFIS_DEMO[nome] ?? PERFIS_DEMO.saude
+export function respostasDemo(nome: string, decisoes: Decisao[] = DECISOES, perfis = PERFIS_DEMO): Respostas {
+  const ids = perfis[nome] ?? perfis.saude
   return Object.fromEntries(decisoes.map((d) => {
     const meus = d.opcoes.filter((o) => ids.includes(o.id)).map((o) => o.id)
     return [d.id, meus.length ? meus.slice(0, d.escolhas ?? 1) : [d.opcoes[0].id]]

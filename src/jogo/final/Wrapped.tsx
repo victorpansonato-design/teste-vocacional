@@ -7,6 +7,8 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { ArrowRight, Download, Share2, Users, Volume2, VolumeX, X } from 'lucide-react'
 import type { Area } from '../teste/decisoes'
 import { NOMES_TIPOS } from '../teste/diagnostico'
+import { CURSOS } from '../teste/cursos'
+import type { EdicaoId } from '../teste/edicoes'
 import type { PersonagemId } from '../EscolhaPersonagem'
 import { AREA_VISUAL, urlOutfit, versao } from './areas'
 import type { Resumo } from './resumo'
@@ -15,6 +17,8 @@ import { CartaItem } from '../jogador/Ficha'
 import './wrapped.css'
 
 type Props = {
+  /** No teste rápido não há prédio nem salas: os mesmos cartões falam das imagens escolhidas. */
+  edicao?: EdicaoId
   resumo: Resumo
   personagem: PersonagemId
   nome: string
@@ -152,7 +156,27 @@ function Contador({ ate, atraso = 0 }: { ate: number; atraso?: number }) {
   return <>{n}</>
 }
 
-function Predio({ nome, resumo }: Props) {
+/** O 1º cartão do teste rápido: no lugar do prédio aceso, o mural com as imagens escolhidas. */
+function Retrato({ nome, resumo, itens = [] }: Props) {
+  return (
+    <div className="wr-c wr-predio">
+      <p className="wr-sobre">Teste completo</p>
+      <h2 className="wr-titulo">{nome} e você montaram o seu retrato.</h2>
+      <figure className="wr-mapa wr-mural" aria-label="As imagens que você escolheu.">
+        {itens.slice(0, 15).map((it) => <img key={it.id} src={it.foto} alt="" />)}
+      </figure>
+      <ul className="wr-numeros">
+        <li style={{ '--i': 0 } as CSSProperties}><b><Contador ate={resumo.decisoes} atraso={700} /></b> perguntas</li>
+        <li style={{ '--i': 1 } as CSSProperties}><b><Contador ate={itens.length} atraso={1000} /></b> imagens com a sua cara</li>
+        <li style={{ '--i': 2 } as CSSProperties}><b><Contador ate={CURSOS.length} atraso={1300} /></b> cursos comparados</li>
+      </ul>
+    </div>
+  )
+}
+
+function Predio(props: Props) {
+  const { nome, resumo, edicao } = props
+  if (edicao === 'uni') return <Retrato {...props} />
   return (
     <div className="wr-c wr-predio">
       <p className="wr-sobre">Missão cumprida</p>
@@ -232,18 +256,20 @@ function Cursos({ resumo }: Props) {
   )
 }
 
-function Inventario({ itens = [], sapos, nome }: Props) {
+function Inventario({ itens = [], sapos, nome, edicao, resumo }: Props) {
+  const uni = edicao === 'uni'
   return (
-    <div className="wr-c wr-inventario">
+    <div className="wr-c wr-inventario" data-edicao={edicao}>
       <p className="wr-sobre">No caminho</p>
-      <h2 className="wr-titulo">O que {nome} juntou em cada sala</h2>
+      <h2 className="wr-titulo">{uni ? 'Um pouco do que você escolheu' : `O que ${nome} juntou em cada sala`}</h2>
       <ul className="wr-itens">
-        {itens.slice(0, 8).map((it, k) => (
+        {itens.slice(0, uni ? 9 : 8).map((it, k) => (
           <li key={it.id} style={{ '--i': k } as CSSProperties}><CartaItem item={it} /></li>
         ))}
       </ul>
       <ul className="wr-conquistas">
-        <li style={{ '--i': 0 } as CSSProperties}><b>100%</b> Dona Cida protegida</li>
+        <li style={{ '--i': 0 } as CSSProperties}><b>100%</b> {uni ? 'do teste completo' : 'Dona Cida protegida'}</li>
+        {uni && <li style={{ '--i': 1 } as CSSProperties}><b>{resumo.areas.length}</b> {resumo.areas.length === 1 ? 'área com a sua cara' : 'áreas com a sua cara'}</li>}
         {typeof sapos === 'number' && <li style={{ '--i': 1 } as CSSProperties}><b>{sapos}/8</b> {sapos === 8 ? 'sapinhos: achou todos!' : 'sapinhos de capelo achados'}</li>}
       </ul>
     </div>
@@ -265,10 +291,10 @@ function Outfit({ personagem, area, nome, className }: { personagem: PersonagemI
   )
 }
 
-function Visual({ resumo, personagem, nome, area, aoTrocarArea, aoSom, vestido, aoVestir }: Props & { vestido: boolean; aoVestir: () => void }) {
+function Visual({ edicao, resumo, personagem, nome, area, aoTrocarArea, aoSom, vestido, aoVestir }: Props & { vestido: boolean; aoVestir: () => void }) {
   return (
     <div className="wr-c wr-visual" data-vestido={vestido}>
-      <p className="wr-sobre">{vestido ? 'Montado com o que você juntou' : `E se ${nome} já estivesse lá?`}</p>
+      <p className="wr-sobre">{vestido ? (edicao === 'uni' ? 'Montado com o que você escolheu' : 'Montado com o que você juntou') : `E se ${nome} já estivesse lá?`}</p>
       <div className="wr-vitrine">
         <div className="wr-raios" aria-hidden="true" />
         <Outfit key={`${personagem}-${area}`} personagem={personagem} area={area} nome={nome} className="wr-outfit" />

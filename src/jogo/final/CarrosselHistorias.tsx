@@ -41,7 +41,7 @@ export function Historias({ areas }: { areas: Area[] }) {
 
       {/* as outras: grade de retratos, sem rolagem lateral; um toque abre o leitor */}
       <section className="rs-bloco hs" aria-labelledby="hs-mais">
-        <h3 id="hs-mais">Mais histórias</h3>
+        <h3 id="hs-mais">Algumas histórias</h3>
         <p className="rs-ajuda">Todo mundo começou com um sonho. Toque para ler.</p>
         <ul className="hs-grade">
           {outras.map((h, k) => (

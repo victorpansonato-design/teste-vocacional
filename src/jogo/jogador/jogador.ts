@@ -75,6 +75,13 @@ export function ficha(respostas: Respostas): Ficha {
   return { atributos: p.tipos, ordem: p.ordem, nivel: feitas.length + 1, itens, protecao: feitas.length / SALAS.length }
 }
 
+/** No teste rápido não há itens de sala: as imagens escolhidas em cada pergunta viram as cartas. */
+export const imagensDa = (respostas: Respostas, decisoes: Decisao[]): Item[] =>
+  decisoes.flatMap((d) => (respostas[d.id] ?? []).flatMap((id) => {
+    const o = d.opcoes.find((x) => x.id === id)
+    return o ? [{ id: o.id, nome: o.rotulo, foto: o.foto }] : []
+  }))
+
 /** O que a última escolha somou na ficha: os tipos da opção, do maior para o menor (só para mostrar). */
 export function ganhoDa(d: Decisao, opcaoId: string) {
   const o = d.opcoes.find((x) => x.id === opcaoId)

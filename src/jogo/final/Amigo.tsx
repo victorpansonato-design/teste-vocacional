@@ -14,14 +14,19 @@ import { linkDoConvite, type Convite } from './convite'
 import { comparar } from './comparar'
 import { AREA_VISUAL, urlOutfit } from './areas'
 import { resumir } from './resumo'
+import { CURSOS } from '../teste/cursos'
+import { decisoesDa } from '../teste/edicoes'
 import './amigo.css'
 
+const resumoDe = (c: Convite) => resumir(c.respostas, CURSOS, decisoesDa(c.edicao))
+
 export function ConvidarAmigo({ convite, aoFechar }: { convite: Convite; aoFechar: () => void }) {
+  const uni = convite.edicao === 'uni'
   const link = useMemo(() => linkDoConvite(convite), [convite])
   const qr = useMemo(() => renderSVG(link, { border: 2, pixelSize: 1, blackColor: '#07162f', whiteColor: '#ffffff' }), [link])
   const [copiado, setCopiado] = useState(false)
   const mandar = async () => {
-    const dados = { title: 'Teste vocacional UniAnchieta', text: `${convite.nome} te chamou: joga o teste vocacional e compara com o meu resultado!`, url: link }
+    const dados = { title: 'Teste vocacional UniAnchieta', text: `${convite.nome} te chamou: ${uni ? 'faz' : 'joga'} o teste vocacional e compara com o meu resultado!`, url: link }
     try {
       if (navigator.share) { await navigator.share(dados); return }
     } catch (e) {
@@ -34,12 +39,12 @@ export function ConvidarAmigo({ convite, aoFechar }: { convite: Convite; aoFecha
       <section className="am-folha" role="dialog" aria-modal="true" aria-labelledby="am-titulo" onClick={(e) => e.stopPropagation()}>
         <button type="button" className="am-fechar" aria-label="Fechar" onClick={aoFechar}><X size={20} aria-hidden="true" /></button>
         <h2 id="am-titulo">Compare com um amigo</h2>
-        <p>Seu amigo aponta a câmera, joga e vocês descobrem a sintonia da dupla.</p>
+        <p>Seu amigo aponta a câmera, {uni ? 'faz o teste' : 'joga'} e vocês descobrem a sintonia da dupla.</p>
         <figure className="am-qr" aria-label="QR code do convite" dangerouslySetInnerHTML={{ __html: qr }} />
         <button type="button" className="am-mandar" onClick={mandar}>
           {copiado ? <><Check size={18} aria-hidden="true" /> Link copiado</> : <><Share2 size={18} aria-hidden="true" /> Mandar o link</>}
         </button>
-        <p className="am-privado"><Link2 size={13} aria-hidden="true" /> O link leva só seu primeiro nome e suas escolhas no jogo.</p>
+        <p className="am-privado"><Link2 size={13} aria-hidden="true" /> O link leva só seu primeiro nome e suas escolhas {uni ? 'no teste' : 'no jogo'}.</p>
       </section>
     </div>,
     document.body,
@@ -49,7 +54,7 @@ export function ConvidarAmigo({ convite, aoFechar }: { convite: Convite; aoFecha
 type Jogador = Convite
 
 export function Dupla({ eu, amigo, aoFechar, aoOutro, rotuloFechar = 'Fechar' }: { eu: Jogador; amigo: Jogador; aoFechar: () => void; aoOutro?: () => void; rotuloFechar?: string }) {
-  const [meu, dele] = useMemo(() => [resumir(eu.respostas), resumir(amigo.respostas)], [eu, amigo])
+  const [meu, dele] = useMemo(() => [resumoDe(eu), resumoDe(amigo)], [eu, amigo])
   const c = useMemo(() => comparar(meu, dele), [meu, dele])
   const frase = c.meu === c.dele
     ? `Os dois resolvem pelo mesmo jeito: ${NOMES_TIPOS[c.meu].nome.toLowerCase()}.`

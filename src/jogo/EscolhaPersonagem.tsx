@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { ArrowLeft, ArrowRight, Check, Volume2, VolumeX } from 'lucide-react'
 import { audioSuportado } from '@/voz/audio'
 import './escolha-personagem.css'
@@ -27,17 +27,23 @@ interface Props {
   aoConfirmar: () => void
   aoVoltar: () => void
   aoAlternarSom: () => void
+  /** Textos do teste rápido, que não é um jogo. */
+  rotulo?: string
+  rotuloVoltar?: string
+  titulo?: ReactNode
+  /** Os quadros só entram depois que o título terminou de aparecer. */
+  esperando?: boolean
 }
 
-export function EscolhaPersonagem({ selecionado, confirmado, mudo, transitando, aoSelecionar, aoConfirmar, aoVoltar, aoAlternarSom }: Props) {
+export function EscolhaPersonagem({ selecionado, confirmado, mudo, transitando, aoSelecionar, aoConfirmar, aoVoltar, aoAlternarSom, rotulo = 'Começar o jogo', rotuloVoltar = 'Voltar aos jogos', titulo: frase, esperando }: Props) {
   const titulo = useRef<HTMLHeadingElement>(null)
   useEffect(() => { if (!transitando) titulo.current?.focus({ preventScroll: true }) }, [transitando])
 
   return (
-    <section className="escolha-hq" aria-labelledby="escolha-hq-titulo">
+    <section className="escolha-hq" data-esperando={esperando || undefined} aria-labelledby="escolha-hq-titulo">
       <div className="escolha-hq-pagina">
         <nav className="escolha-hq-acoes" aria-label="Controles da seleção">
-          <button type="button" aria-label="Voltar aos jogos" onClick={aoVoltar}>
+          <button type="button" aria-label={rotuloVoltar} onClick={aoVoltar}>
             <ArrowLeft size={22} aria-hidden="true" />
           </button>
           {audioSuportado && (
@@ -49,7 +55,7 @@ export function EscolhaPersonagem({ selecionado, confirmado, mudo, transitando, 
 
         <header>
           <h1 id="escolha-hq-titulo" ref={titulo} tabIndex={-1}>
-            Escolha seu<br />personagem
+            {frase ?? <>Escolha seu<br />personagem</>}
           </h1>
         </header>
 
@@ -76,7 +82,7 @@ export function EscolhaPersonagem({ selecionado, confirmado, mudo, transitando, 
         <div className="escolha-hq-rodape">
           {selecionado && (
             <button type="button" className="escolha-hq-comecar" aria-disabled={confirmado} onClick={aoConfirmar}>
-              {confirmado ? 'Escolha confirmada' : 'Começar o jogo'}
+              {confirmado ? 'Escolha confirmada' : rotulo}
               {confirmado ? <Check size={22} aria-hidden="true" /> : <ArrowRight size={22} aria-hidden="true" />}
             </button>
           )}

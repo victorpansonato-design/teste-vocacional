@@ -20,6 +20,14 @@ Use [a prévia local da Rota](http://localhost:5180/?rota) para testar o jogo di
 Parâmetros úteis na URL: `?vinheta` (rever a vinheta), `?stt=servidor` / `?stt=navegador` (forçar o motor de
 reconhecimento), `?medir` (ferramentas de medição de quadros).
 
+## Teste rápido do Uni por um dia (`/uni`)
+
+Mesma entrada (nome, guia, personagem) e mesmo resultado do jogo, sem a história: quinze perguntas por imagem, em 3 a
+4 minutos. O código fica em `src/uni` e as perguntas, com os pesos do diagnóstico, em `src/uni/perguntas.ts`.
+[Prévia do resultado](http://localhost:5180/uni?final=lia&perfil=saude). As fotos são do Pexels (autores em
+`public/jogo/uni/creditos.json`); `python scripts/baixar-fotos-uni.py <id>` refaz uma delas. Os sons são gravações
+CC0 montadas por `scripts/preparar-sons-uni.py` (fontes em `public/jogo/uni/som/creditos.json`).
+
 ## Estrutura
 
 | Pasta | O quê |

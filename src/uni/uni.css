@@ -1,0 +1,190 @@
+/*
+ * Teste rápido (/uni). Mesma identidade da seleção de personagem: papel, marinho, cobalto, Inter itálico
+ * pesado e quadros de HQ inclinados. A moldura, o reflexo e o escurecer dos outros quadros são as próprias
+ * classes de escolha-personagem.css; aqui só mudam a grade e as fotos.
+ */
+.uni {
+  --papel: #f4f2ed;
+  --marinho: #07162f;
+  --cobalto: #1249da;
+  position: relative;
+  isolation: isolate;
+  height: 100%;
+  overflow: hidden;
+  overflow: clip;
+  transition: background-color 700ms cubic-bezier(.4, 0, .2, 1);
+}
+.uni-camada-cheia { position: absolute; inset: 0; }
+
+/* ── seleção: o papel é uma camada própria, para se apagar enquanto os quadros saem ── */
+.uni-papel { position: absolute; inset: 0; background: radial-gradient(ellipse at 55% 27%, #fffefa, transparent 75%), var(--papel); transition: opacity 600ms cubic-bezier(.4, 0, .2, 1); }
+.uni-elenco .escolha-hq { position: relative; background: none; animation: none; }
+.uni[data-fase='perguntas'] .uni-elenco { pointer-events: none; }
+.uni[data-fase='perguntas'] .uni-elenco .uni-papel { opacity: 0; }
+.uni[data-fase='perguntas'] .uni-elenco .escolha-hq { overflow: hidden; }
+.uni-elenco header, .uni-elenco nav, .uni-elenco .escolha-hq-rodape { transition: transform 420ms cubic-bezier(.5, 0, .75, .2), opacity 320ms ease-in; }
+.uni[data-fase='perguntas'] .uni-elenco :is(header, nav) { opacity: 0; transform: translateY(-50px); }
+.uni[data-fase='perguntas'] .uni-elenco .escolha-hq-rodape { opacity: 0; transform: translateY(50px); }
+.uni[data-fase='perguntas'] .uni-elenco .escolha-hq-quadro { transition: transform 560ms cubic-bezier(.5, 0, .75, .2); }
+.uni[data-fase='perguntas'] .uni-elenco .escolha-hq-quadro[data-selecionado='false'] { transform: translateX(min(-135%, -75vw)) rotate(-7deg); }
+.uni[data-fase='perguntas'] .uni-elenco .escolha-hq-quadro[data-selecionado='false']:nth-child(even) { transform: translateX(max(135%, 75vw)) rotate(7deg); }
+.uni[data-fase='perguntas'] .uni-elenco .escolha-hq-quadro[data-selecionado='true'] { visibility: hidden; }
+
+/* a frase sendo escrita: o que falta já ocupa o lugar */
+.uni-escrita { white-space: pre-line; }
+.uni-escrita i { visibility: hidden; font-style: inherit; }
+.escolha-hq[data-esperando] .escolha-hq-camada { animation-play-state: paused; }
+.escolha-hq[data-esperando] .escolha-hq-quadros { pointer-events: none; }
+
+/* ── o quadro do personagem, fora da seleção ── */
+.uni-retrato { position: relative; display: block; }
+.uni-retrato .escolha-hq-quadro { inset: 0; height: 100%; transform: none; transition: none; }
+.uni-retrato .escolha-hq-contorno, .uni-retrato .escolha-hq-filete { transition: none; }
+.uni-voo { position: absolute; z-index: 6; pointer-events: none; }
+
+/* ── perguntas ── */
+.uni-perguntas {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  width: min(100%, 510px);
+  margin-inline: auto;
+  padding: max(6px, env(safe-area-inset-top)) max(13px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(13px, env(safe-area-inset-left));
+  color: var(--marinho);
+}
+.uni-topo > div { display: flex; align-items: center; gap: 8px; }
+.uni-topo button { display: grid; place-items: center; width: 44px; height: 44px; margin-inline: -6px; border-radius: 50%; }
+.uni-topo button:active { background: #102c6d14; }
+.uni button:focus-visible { outline: 2px solid var(--cobalto); outline-offset: 2px; }
+.uni-lugar { width: 72px; visibility: hidden; }
+.uni-lugar[data-chegou] { visibility: visible; }
+.uni-topo p { margin: 0 auto 0 4px; font-size: 19px; font-style: italic; font-weight: 850; letter-spacing: -.03em; }
+
+/* a tira: cada foto escolhida ganha a sua vaga */
+.uni-tira { display: flex; gap: 3px; margin: 7px 0 0; padding: 0; list-style: none; }
+.uni-tira li { flex: 0 0 calc((100% - (var(--vagas) - 1) * 3px) / var(--vagas)); height: 27px; overflow: hidden; background: #07162f1f; clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%); transition: background 300ms; animation: uni-vaga-nova 420ms cubic-bezier(.2, .78, .24, 1) backwards; }
+@keyframes uni-vaga-nova { from { opacity: 0; transform: translateX(-60%); } }
+.uni-tira li[data-agora] { background: var(--cobalto); }
+.uni-tira img { width: 100%; height: 100%; object-fit: cover; animation: uni-vaga 200ms ease-out 480ms backwards; }
+@keyframes uni-vaga { from { opacity: 0; } }
+
+.uni-palco { position: relative; min-height: 0; }
+.uni-pergunta { position: absolute; inset: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.uni-pergunta:has(.uni-rodape) { grid-template-rows: auto minmax(0, 1fr) 54px; }
+.uni-pergunta h1 {
+  display: grid;
+  gap: 5px;
+  margin: clamp(9px, 1.9vh, 18px) 4px clamp(8px, 1.5vh, 15px);
+  font-size: clamp(27px, min(8.5vw, 4.7vh), 42px);
+  font-weight: 850;
+  line-height: .96;
+  letter-spacing: -.05em;
+  text-wrap: balance;
+  outline: none;
+}
+.uni-pergunta h1 small { font-size: clamp(15px, 4.2vw, 18px); font-weight: 600; line-height: 1.2; letter-spacing: -.015em; opacity: .72; transition: opacity 250ms; }
+.uni-pergunta:not([data-escrita]) h1 small { opacity: 0; }
+/* as fotos só existem para o toque depois que a frase terminou */
+.uni-pergunta:not([data-escrita]) .uni-grade { visibility: hidden; }
+
+.uni-grade {
+  --corte: 11px;  /* inclinação dos lados */
+  --subida: 13px; /* inclinação do topo e da base */
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 8px 3px;
+  min-height: 0;
+  padding: var(--subida) 4px 5px;
+}
+/* a coluna da direita sobe para as diagonais continuarem de um quadro no outro */
+.uni-peca { position: relative; z-index: 0; min-width: 0; min-height: 0; }
+.uni-peca:nth-child(even) { top: calc(var(--subida) * -1); }
+.uni-peca:has([data-selecionado='true']) { z-index: 2; }
+[data-faixas] .uni-grade { --subida: 22px; --corte: 9px; grid-template-columns: 1fr; gap: 0; padding-top: 2px; }
+[data-faixas] .uni-peca:nth-child(even) { top: 0; }
+[data-faixas] .uni-peca { margin-bottom: -13px; }
+[data-faixas] .uni-peca:last-child { margin-bottom: 0; }
+[data-faixas] .uni-grade { grid-auto-rows: auto; grid-template-rows: repeat(4, minmax(0, 1fr)); }
+
+.uni-peca .escolha-hq-quadro {
+  --forma: polygon(var(--corte) var(--subida), 100% 0, calc(100% - var(--corte)) calc(100% - var(--subida)), 0 100%);
+  --recorte: var(--forma);
+  --origem: 50% 50%;
+  inset: 0;
+  height: 100%;
+}
+.uni-peca .escolha-hq-quadro[data-selecionado='true'] { transform: scale(1.03); }
+.uni-camada { position: absolute; inset: 0; }
+.uni-peca .escolha-hq-contorno { inset: -5px; transform: scale(.95); }
+.uni-peca .escolha-hq-filete { inset: -2px; transform: scale(.96); }
+.uni-peca .escolha-hq-quadro[data-selecionado='true'] :is(.escolha-hq-contorno, .escolha-hq-filete),
+.uni-peca .escolha-hq-quadro:has(button:focus-visible) :is(.escolha-hq-contorno, .escolha-hq-filete) { transform: none; }
+.uni-peca .escolha-hq-retrato img { inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 250ms, transform 700ms cubic-bezier(.2, .78, .24, 1); }
+.uni-peca .escolha-hq-retrato img[data-pronta='true'] { opacity: 1; }
+.uni-peca .escolha-hq-quadro[data-selecionado='true'] img { transform: scale(1.06); }
+.uni-grade[data-com-escolha='true'] .escolha-hq-quadro[data-selecionado='false'] .escolha-hq-sombra { opacity: .38; }
+
+.uni-rotulo {
+  position: absolute;
+  left: 7px;
+  bottom: calc(var(--subida) + 5px);
+  max-width: calc(100% - 26px);
+  rotate: -4.2deg;
+  transform-origin: 0 100%;
+  transition: translate 300ms cubic-bezier(.2, .78, .24, 1);
+}
+/* escolhida: o nome sobe e embaixo dele aparece o convite para confirmar */
+.uni-rotulo[data-convite] { translate: 0 -23px; }
+.uni-rotulo em {
+  position: absolute;
+  top: calc(100% - 1px);
+  left: 0;
+  padding: .3em .8em .36em .6em;
+  background: #ffd23f;
+  clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
+  color: var(--marinho);
+  font-size: 13.5px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -.015em;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateY(-9px);
+  transition: opacity 180ms, transform 300ms cubic-bezier(.2, .78, .24, 1);
+}
+.uni-rotulo[data-convite] em { opacity: 1; transform: none; transition-delay: 90ms; }
+.uni-rotulo b {
+  display: block;
+  padding: .3em .72em .36em .5em;
+  background: var(--marinho);
+  clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
+  color: #fffdf4;
+  font-size: clamp(15px, 4.2vw, 19px);
+  font-style: italic;
+  font-weight: 800;
+  line-height: 1.04;
+  letter-spacing: -.025em;
+  white-space: nowrap;
+  transition: background 220ms;
+}
+.uni-rotulo span { display: block; }
+[data-faixas] .uni-rotulo { rotate: -3.4deg; }
+/* confirmada: a foto dá um passo à frente antes de voar */
+.uni-peca .escolha-hq-quadro[data-confirmado] { transform: scale(1.06); }
+[data-selecionado='true'] .uni-rotulo b { background: var(--cobalto); }
+.uni-peca .jogo-check { top: calc(var(--subida) + 5px); right: 14px; width: 30px; height: 30px; padding: 5px; }
+
+.uni-rodape { display: grid; justify-items: center; align-items: stretch; padding: 6px 7px 0; }
+
+/* ── o fim: o mural das fotos escolhidas ── */
+.uni-fim { overflow: hidden; }
+.uni-mural { position: absolute; inset: -9% -14%; rotate: -5deg; }
+.uni-mural > div { display: grid; grid-template-columns: repeat(var(--colunas, 3), 1fr); grid-auto-rows: 1fr; gap: 7px; height: 100%; animation: uni-deriva 26s ease-in-out infinite alternate; }
+.uni-mural img { width: 100%; height: 100%; min-height: 0; object-fit: cover; }
+.uni-mural::after { position: absolute; inset: 0; background: #04102680; content: ''; animation: uni-vaga 900ms ease-out 250ms backwards; }
+.uni[data-fase='final'] .uni-mural > div { animation-play-state: paused; }
+@keyframes uni-deriva { to { transform: translateY(-3%) scale(1.04); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .uni, .uni * { animation: none !important; transition: none !important; }
+}

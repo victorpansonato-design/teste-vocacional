@@ -27,9 +27,10 @@ type Props = {
   origem?: DOMRect | null
   /** Vindo da vinheta: o guia principal nasce como uma bolinha e cresce até o tamanho normal. */
   nascer?: boolean
+  dica?: string
 }
 
-export function BoasVindas({ guiaInicial, nomeInicial = '', aoComecar, aoResultados, origem, nascer }: Props) {
+export function BoasVindas({ guiaInicial, nomeInicial = '', aoComecar, aoResultados, origem, nascer, dica = 'É o nome que vai na sua carteirinha de jogador.' }: Props) {
   const presente = useIsPresent()
   const [guia, setGuia] = useState<GuiaId>(guiaInicial)
   // o nome completo é a única coisa pedida antes do jogo (o contato fica para o fim)
@@ -84,7 +85,7 @@ export function BoasVindas({ guiaInicial, nomeInicial = '', aoComecar, aoResulta
             className="h-[52px] w-full rounded-2xl border border-white/10 bg-superficie px-4 text-[17px] text-tinta outline-none placeholder:text-tinta-3 focus:border-white/35"
           />
           <p id="bv-nome-dica" className={cn('px-1 leading-snug', compacto ? 'mt-1.5 min-h-[1.4em] text-[12px]' : 'mt-2 min-h-[1.4em] text-[13px]', tentou && problema ? 'text-[#ff8a8a]' : 'text-tinta-3')}>
-            {tentou && problema ? problema : 'É o nome que vai na sua carteirinha de jogador.'}
+            {tentou && problema ? problema : dica}
           </p>
 
           <div className={cn('flex flex-col', compacto ? 'mt-2 gap-2' : 'mt-4 gap-3')}>

@@ -15,6 +15,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { TextShimmer } from '@/components/ui/text-shimmer'
 import { audio } from '@/voz/audio'
+import type { SomVinheta } from '@/uni/som'
 import logo from '@/assets/logo-grupo-anchieta.png'
 
 // Cursos do trailer (ajustar para a lista oficial da UniAnchieta)
@@ -42,7 +43,7 @@ function medir(texto: string, tracking: number) {
   return ctx.measureText(texto).width + tracking * 100 * (texto.length - 1)
 }
 
-export function Vinheta({ aoEntrar }: { aoEntrar: () => void }) {
+export function Vinheta({ aoEntrar, som = audio }: { aoEntrar: () => void; /** Quem toca a vinheta (padrão: o motor de áudio). */ som?: SomVinheta }) {
   const reduzir = useReducedMotion()
   const [fase, setFase] = useState<Fase>('portao')
   const [palavra, setPalavra] = useState(-1)
@@ -65,8 +66,8 @@ export function Vinheta({ aoEntrar }: { aoEntrar: () => void }) {
 
   useEffect(() => () => {
     timers.current.forEach(clearTimeout)
-    audio.pararRiser()
-  }, [])
+    som.pararRiser()
+  }, [som])
 
   const saiu = useRef(false)
   const sair = () => {
@@ -74,8 +75,8 @@ export function Vinheta({ aoEntrar }: { aoEntrar: () => void }) {
     if (saiu.current) return
     saiu.current = true
     timers.current.forEach(clearTimeout)
-    audio.pararRiser()
-    audio.whoosh()
+    som.pararRiser()
+    som.whoosh()
     navigator.vibrate?.(14)
     setFase('saindo')
     aoEntrar()
@@ -93,28 +94,29 @@ export function Vinheta({ aoEntrar }: { aoEntrar: () => void }) {
 
   // ── linha do tempo, a partir do toque ──
   const comecar = () => {
-    audio.destravar()
+    som.destravar()
+    som.inicio?.()
     navigator.vibrate?.(10)
     if (reduzir) {
       setFase('letreiro')
-      audio.slam()
+      som.slam()
       depois(SEGURA_LETREIRO, sair)
       return
     }
     setFase('trailer')
-    depois(INICIO_TRAILER - 120, () => audio.riser((FIM_TRAILER - INICIO_TRAILER + 120) / 1000))
+    depois(INICIO_TRAILER - 120, () => som.riser((FIM_TRAILER - INICIO_TRAILER + 120) / 1000))
     let t = INICIO_TRAILER
     CURSOS.forEach((_, i) => {
       depois(t, () => {
         setPalavra(i)
-        audio.impacto(i / CURSOS.length, 1 + i * 0.035)
+        som.impacto(i / CURSOS.length, 1 + i * 0.035)
       })
       t += DURACOES[i]
     })
-    depois(FIM_TRAILER, () => { setFase('corte'); audio.pararRiser() })
+    depois(FIM_TRAILER, () => { setFase('corte'); som.pararRiser() })
     depois(FIM_TRAILER + 200, () => setFase('letreiro'))
-    depois(FIM_TRAILER + 200 + 210, () => { audio.slam(1); navigator.vibrate?.(12) })
-    depois(FIM_TRAILER + 200 + 290, () => audio.slam(1.32))
+    depois(FIM_TRAILER + 200 + 210, () => { som.slam(1); navigator.vibrate?.(12) })
+    depois(FIM_TRAILER + 200 + 290, () => som.slam(1.32))
     depois(FIM_TRAILER + 200 + SEGURA_LETREIRO, sair)
   }
 
@@ -142,7 +144,7 @@ export function Vinheta({ aoEntrar }: { aoEntrar: () => void }) {
       className="fixed inset-0 overflow-hidden select-none"
       onPointerDown={tocar}
       // o iPhone só libera o som no FIM do toque: destrava de novo aqui (não custa nada se já estiver)
-      onClick={() => audio.destravar()}
+      onClick={() => som.destravar()}
       initial={{ backgroundColor: 'rgba(12,12,12,1)' }}
       animate={{ backgroundColor: saindo ? 'rgba(32,32,32,0)' : 'rgba(12,12,12,1)' }}
       transition={{ duration: 0.6 }}

@@ -8,6 +8,7 @@
 import type { Dados } from '@/conversa/motor'
 import type { GuiaId } from '@/conversa/roteiro'
 import type { Respostas } from '@/jogo/teste/diagnostico'
+import type { EdicaoId } from '@/jogo/teste/edicoes'
 
 export type PersonagemSalvo = 'caio' | 'lia' | 'victor'
 
@@ -59,9 +60,21 @@ export const lerPartida = () => ler<PartidaSalva>(CHAVE_PARTIDA)
 export const salvarPartida = (p: Omit<PartidaSalva, 'em'>) => gravar(CHAVE_PARTIDA, { ...p, em: new Date().toISOString() })
 export const apagarPartida = () => apagar(CHAVE_PARTIDA)
 
+// ───────────── teste rápido (Uni por um dia) ─────────────
+
+const CHAVE_UNI = 'tv-anchieta:uni'
+export type UniSalvo = { personagem: PersonagemSalvo; respostas: Respostas; em: string }
+/** Recarregou a página no meio do teste: volta à pergunta em que estava (vale por meia hora). */
+export function lerUni(): UniSalvo | null {
+  const u = ler<UniSalvo>(CHAVE_UNI)
+  return u?.respostas && Date.now() - Date.parse(u.em) < 30 * 60e3 ? u : null
+}
+export const salvarUni = (u: Omit<UniSalvo, 'em'>) => gravar(CHAVE_UNI, { ...u, em: new Date().toISOString() })
+export const apagarUni = () => apagar(CHAVE_UNI)
+
 // ───────────── resultados ─────────────
 
-export type ResultadoSalvo = { id: string; em: string; personagem: PersonagemSalvo; guia: GuiaId; respostas: Respostas; sapos?: number }
+export type ResultadoSalvo = { id: string; em: string; personagem: PersonagemSalvo; guia: GuiaId; respostas: Respostas; sapos?: number; /** Sem edição: o jogo do Prédio. */ edicao?: EdicaoId }
 
 export function lerResultados(): ResultadoSalvo[] {
   const r = ler<ResultadoSalvo[]>(CHAVE_RESULTADOS)
@@ -78,7 +91,7 @@ export function salvarResultado(r: Omit<ResultadoSalvo, 'id' | 'em'>) {
 
 const CHAVE_ABERTURA = 'tv-anchieta:abertura-vista'
 /** Quem já viu a abertura da HQ (ou já terminou uma partida) pode pulá-la na próxima vez. */
-export const aberturaVista = () => ler<boolean>(CHAVE_ABERTURA) === true || lerResultados().length > 0
+export const aberturaVista = () => ler<boolean>(CHAVE_ABERTURA) === true || lerResultados().some((r) => r.edicao !== 'uni')
 export const marcarAberturaVista = () => gravar(CHAVE_ABERTURA, true)
 
 // ───────────── convite de amigo ("jogue e compare comigo") ─────────────

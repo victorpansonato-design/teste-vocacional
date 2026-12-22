@@ -28,6 +28,9 @@ type Props = {
   origem?: DOMRect | null
   /** Voltando do seletor: abre com a fala inteira, sem narrar de novo, e o botão já visível. */
   voltar?: boolean
+  rotulo?: string
+  /** O botão já nasce visível: no evento, quem quiser não espera a fala. */
+  livre?: boolean
 }
 
 /** Fala aprovada da introdução (a mesma do balão da Rota): sai em texto. */
@@ -129,7 +132,7 @@ function recortar(t: Trecho) {
 
 // ───────────── tela ─────────────
 
-export function IntroducaoRota({ guia, origem, aoAvancar, aoSair, voltar = false }: Props) {
+export function IntroducaoRota({ guia, origem, aoAvancar, aoSair, voltar = false, rotulo = 'Escolher jogo', livre = false }: Props) {
   const reduzir = useReducedMotion() ?? false
   const presente = useIsPresent()
   const { nome, cor } = GUIAS[guia]
@@ -414,12 +417,12 @@ export function IntroducaoRota({ guia, origem, aoAvancar, aoSair, voltar = false
         <button
           type="button"
           className="ir-acao"
-          data-visivel={concluida}
-          aria-hidden={!concluida}
-          tabIndex={concluida ? undefined : -1}
+          data-visivel={concluida || livre}
+          aria-hidden={!concluida && !livre}
+          tabIndex={concluida || livre ? undefined : -1}
           onClick={avancar}
         >
-          Escolher jogo
+          {rotulo}
           <span className="ir-acao-seta" aria-hidden="true"><ArrowRight size={20} /></span>
         </button>
       </footer>

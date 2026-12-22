@@ -1,5 +1,5 @@
 import { useRef, useState, type CSSProperties } from 'react'
-import { ArrowLeft, ChevronRight, Gamepad2 } from 'lucide-react'
+import { ArrowLeft, ChevronRight, Gamepad2, RotateCcw } from 'lucide-react'
 import lia from '../../prototipos/neve/texturas/lia.webp'
 import { lerHistorico, type EntradaHistorico } from '@/progresso/altitude'
 import { cadastroCompleto } from '@/progresso/salvo'
@@ -10,6 +10,8 @@ import { Final } from './final/Final'
 import { AREA_VISUAL, urlOutfit, versao } from './final/areas'
 import { resumir } from './final/resumo'
 import { NOMES_TIPOS } from './teste/diagnostico'
+import { CURSOS } from './teste/cursos'
+import { decisoesDa } from './teste/edicoes'
 import './final/historico.css'
 
 const data = new Intl.DateTimeFormat('pt-BR', { weekday: 'short', day: '2-digit', month: 'short' })
@@ -41,17 +43,17 @@ function cartao(item: EntradaHistorico, liberado: boolean) {
       legenda: liberado ? 'Snowboard com a Lia' : 'Desbloqueie seus interesses',
     }
   }
-  const { personagem, respostas } = item.resultado
+  const { personagem, respostas, edicao } = item.resultado
   const nome = NOMES[personagem]
   if (!liberado)
     return {
-      titulo: 'O Prédio',
+      titulo: edicao === 'uni' ? 'Teste rápido' : 'O Prédio',
       foto: `/jogo/abertura/${personagem}/close.webp`,
       cor: '#07162f',
       detalhe: nome,
       legenda: 'Desbloqueie seus interesses',
     }
-  const { perfil, area, sugestoes } = resumir(respostas)
+  const { perfil, area, sugestoes } = resumir(respostas, CURSOS, decisoesDa(edicao))
   return {
     titulo: perfil.equilibrado ? 'Muitas portas abertas' : NOMES_TIPOS[perfil.ordem[0]].nome,
     foto: urlOutfit(personagem, area),
@@ -61,9 +63,9 @@ function cartao(item: EntradaHistorico, liberado: boolean) {
   }
 }
 
-type Props = { aoVoltar: () => void; aoJogar: () => void }
+type Props = { aoVoltar: () => void; aoJogar: () => void; /** O botão do fim da lista (no teste rápido não é um jogo). */ rotuloJogar?: string }
 
-export default function HistoricoJogos({ aoVoltar, aoJogar }: Props) {
+export default function HistoricoJogos({ aoVoltar, aoJogar, rotuloJogar = 'Jogar de novo' }: Props) {
   const [aberto, setAberto] = useState<EntradaHistorico | null>(null)
   const [mudo, setMudo] = useState(false)
   const [liberouHq, setLiberouHq] = useState(false)
@@ -93,10 +95,11 @@ export default function HistoricoJogos({ aoVoltar, aoJogar }: Props) {
           }}
         />
       )
-    const { respostas, personagem, sapos } = aberto.resultado
+    const { respostas, personagem, sapos, edicao } = aberto.resultado
     return (
       <div className="relative isolate h-full overflow-hidden">
         <Final
+          edicao={edicao}
           respostas={respostas}
           personagem={personagem}
           nome={NOMES[personagem]}
@@ -157,7 +160,7 @@ export default function HistoricoJogos({ aoVoltar, aoJogar }: Props) {
         })}
       </ol>
       <button type="button" className="hi-jogar" onClick={aoJogar}>
-        <Gamepad2 size={19} aria-hidden="true" /> Jogar de novo
+        {rotuloJogar === 'Jogar de novo' ? <Gamepad2 size={19} aria-hidden="true" /> : <RotateCcw size={18} aria-hidden="true" />} {rotuloJogar}
       </button>
     </main>
   )

@@ -6,8 +6,9 @@ import type { GuiaId } from '@/conversa/roteiro'
 import { BoasVindas } from '@/telas/BoasVindas'
 import { Vinheta } from '@/telas/Vinheta'
 import { audio } from '@/voz/audio'
+import { somUni } from '@/uni/som'
 
-import { cadastroCompleto, lerConversa, lerJogador, lerResultados, primeiroNomeSalvo, salvarConvite, salvarJogador } from '@/progresso/salvo'
+import { cadastroCompleto, lerConversa, lerJogador, lerResultados, lerUni, primeiroNomeSalvo, salvarConvite, salvarJogador } from '@/progresso/salvo'
 import { lerHistorico } from '@/progresso/altitude'
 import { decodificar, PARAMETRO, type Convite } from '@/jogo/final/convite'
 
@@ -15,6 +16,8 @@ type Tela = 'vinheta' | 'inicio' | 'jogo' | 'resultados'
 const CHAVE_VINHETA = 'tv-anchieta:vinheta-vista'
 const carregarAberturaRota = () => import('@/jogo/AberturaRota')
 const AberturaRota = lazy(carregarAberturaRota)
+const carregarUni = () => import('@/uni/TesteUni')
+const TesteUni = lazy(carregarUni)
 const Historico = lazy(() => import('@/jogo/HistoricoJogos'))
 const Dupla = lazy(() => import('@/jogo/final/Amigo').then((m) => ({ default: m.Dupla })))
 
@@ -35,15 +38,22 @@ function conviteDaUrl(): Convite | null {
   return c
 }
 
+/** O teste rápido do Uni por um dia mora em /uni: mesma entrada e mesmo resultado, sem o jogo. */
+const UNI = /^\/uni\/?$/.test(location.pathname)
+
 function previaRota() {
   return new URLSearchParams(location.search).has('rota')
 }
 
-/** Vinheta só na primeira visita. Para rever: adicione ?vinheta na URL. */
+/** Vinheta só na primeira visita. Para rever: adicione ?vinheta na URL. No evento (/uni), sempre: é o começo do teste. */
 function deveMostrarVinheta() {
+  if (UNI) return true
   if (new URLSearchParams(location.search).has('vinheta')) return true
   try { return !localStorage.getItem(CHAVE_VINHETA) } catch { return true }
 }
+
+/** Recarregou no meio do teste rápido (ou abriu a prévia do resultado): volta direto para ele. */
+const emAndamento = () => !!lerUni() || new URLSearchParams(location.search).has('final')
 
 /** O guia escolhido da última vez (a conversa antiga também guardava). */
 const GUIA_SALVO = 'tv-anchieta:guia'
@@ -58,7 +68,7 @@ function guiaSalvo(): GuiaId | null {
  * a tela nova recebe o retângulo do orbe antigo (`origem`) e o faz deslizar até o lugar novo.
  */
 export default function App() {
-  const [tela, setTela] = useState<Tela>(() => (previaRota() ? 'jogo' : deveMostrarVinheta() ? 'vinheta' : 'inicio'))
+  const [tela, setTela] = useState<Tela>(() => (previaRota() || (UNI && emAndamento()) ? 'jogo' : deveMostrarVinheta() ? 'vinheta' : 'inicio'))
   const [origem, setOrigem] = useState<DOMRect | null>(null)
   const [nascer, setNascer] = useState(false)
   const [guia, setGuia] = useState<GuiaId>(() => (previaRota() ? 'nina' : guiaSalvo() ?? 'theo'))
@@ -74,13 +84,20 @@ export default function App() {
     setTela(t)
   }
 
+  useEffect(() => { if (UNI) somUni.preparar() }, [])
+
   // na tela inicial, o jogo já vai baixando (o "Começar" abre sem espera)
-  useEffect(() => { if (tela === 'inicio') void carregarAberturaRota().catch(() => {}) }, [tela])
+  useEffect(() => { if (tela === 'inicio') void (UNI ? carregarUni() : carregarAberturaRota()).catch(() => {}) }, [tela])
 
   // começar: guarda o nome (a única coisa pedida antes do jogo) e vai direto para o jogo
   const comecar = (g: GuiaId, nome: { primeiro: string; completo: string }, rect: DOMRect | null) => {
     audio.destravar() // dentro do toque: libera o áudio no iOS (a narração do jogo)
-    salvarJogador({ nome: nome.primeiro, nomeCompleto: nome.completo })
+    // outra pessoa no mesmo aparelho: o cadastro do evento não pode vir com o contato de quem fez antes
+    const outra = UNI && lerJogador().nomeCompleto?.toLowerCase() !== nome.completo.toLowerCase()
+    salvarJogador({
+      nome: nome.primeiro, nomeCompleto: nome.completo,
+      ...(outra && { nascimento: undefined, idade: undefined, escolaridade: undefined, cidade: undefined, telefone: undefined, email: undefined, consentimento: undefined }),
+    })
     try { localStorage.setItem(GUIA_SALVO, g) } catch { /* ok */ }
     setGuia(g)
     setSessao((x) => x + 1)
@@ -100,8 +117,10 @@ export default function App() {
         >
           {tela === 'vinheta' && (
             <Vinheta
+              som={UNI ? somUni : undefined}
               aoEntrar={() => {
                 try { localStorage.setItem(CHAVE_VINHETA, '1') } catch { /* ok */ }
+                if (UNI) somUni.tocar('revelar', { ganho: 0.55, atraso: 0.35 }) // o orbe nasce
                 ir('inicio', null, true)
               }}
             />
@@ -114,16 +133,17 @@ export default function App() {
               aoResultados={lerHistorico().length > 0 ? () => ir('resultados') : undefined}
               origem={origem}
               nascer={nascer}
+              dica={UNI ? 'É o nome que vai no seu resultado.' : undefined}
             />
           )}
           {tela === 'resultados' && (
             <Suspense fallback={<p role="status" className="grid h-full place-items-center">Abrindo seus resultados…</p>}>
-              <Historico aoVoltar={() => ir('inicio')} aoJogar={() => ir('jogo')} />
+              <Historico aoVoltar={() => ir('inicio')} aoJogar={() => ir('jogo')} rotuloJogar={UNI ? 'Fazer de novo' : undefined} />
             </Suspense>
           )}
           {tela === 'jogo' && (
             <Suspense fallback={<p role="status" className="grid h-full place-items-center">Abrindo o teste vocacional…</p>}>
-              <AberturaRota guia={guia} origem={origem} aoSair={() => {
+              {UNI ? <TesteUni guia={guia} origem={origem} aoSair={() => ir('inicio')} /> : <AberturaRota guia={guia} origem={origem} aoSair={() => {
                 if (previaRota()) {
                   const url = new URL(location.href)
                   url.searchParams.delete('rota')
@@ -131,7 +151,7 @@ export default function App() {
                   history.replaceState(history.state, '', url)
                 }
                 ir('inicio')
-              }} />
+              }} />}
             </Suspense>
           )}
         </motion.div>
@@ -141,7 +161,7 @@ export default function App() {
       {convite && ultimo && (
         <Suspense fallback={null}>
           <Dupla
-            eu={{ nome: primeiroNomeSalvo() ?? 'Você', personagem: ultimo.personagem, respostas: ultimo.respostas }}
+            eu={{ nome: primeiroNomeSalvo() ?? 'Você', personagem: ultimo.personagem, respostas: ultimo.respostas, edicao: ultimo.edicao }}
             amigo={convite}
             rotuloFechar="Ver meus resultados"
             aoFechar={() => { setConvite(null); ir('resultados') }}
@@ -159,7 +179,7 @@ export default function App() {
             transition={{ type: 'spring', bounce: 0.35, duration: 0.6, delay: 0.6 }}
             onClick={() => setConvite(null)}
           >
-            <b className="font-[900] italic">{convite.nome} te chamou!</b> Joga até o fim pra ver a sintonia de vocês dois.
+            <b className="font-[900] italic">{convite.nome} te chamou!</b> {UNI ? 'Faz o teste' : 'Joga'} até o fim pra ver a sintonia de vocês dois.
           </motion.button>
         )}
       </AnimatePresence>
