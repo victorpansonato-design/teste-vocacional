@@ -13,9 +13,9 @@ import { urlOutfit } from './areas'
 import { resumir } from './resumo'
 import { CURSOS } from '../teste/cursos'
 import { decisoesDa, type EdicaoId } from '../teste/edicoes'
-import { ficha, imagensDa } from '../jogador/jogador'
+import { ficha } from '../jogador/jogador'
 import { Resultado } from './Resultado'
-import { Wrapped, type CartaoId } from './Wrapped'
+import { cartoesDa, Wrapped, type CartaoId } from './Wrapped'
 import { ConvidarAmigo, Dupla } from './Amigo'
 import { decodificar, type Convite } from './convite'
 import { apagarConvite, lerConvite, primeiroNomeSalvo } from '@/progresso/salvo'
@@ -26,6 +26,9 @@ const MUSICA_DO_CARTAO: Record<CartaoId, Musica> = {
   jeito: 'wrapped-revelacao', cursos: 'wrapped-revelacao',
   inventario: 'wrapped-final', visual: 'wrapped-final', compartilhar: 'wrapped-final',
 }
+
+/** No /uni o resultado abre os cartões: a música já começa na revelação e não volta para a abertura. */
+const musicaDo = (c: CartaoId, edicao?: EdicaoId) => (edicao === 'uni' && c === 'marcantes' ? 'wrapped-revelacao' : MUSICA_DO_CARTAO[c])
 
 type Props = {
   respostas: Respostas
@@ -57,9 +60,9 @@ export function Final({ edicao, respostas, personagem, nome, aoRever, aoSair, so
   const som = somDaHq ?? somProprio!
   const [mudoProprio, setMudoProprio] = useState(false)
   const silencio = somDaHq ? !!mudo : mudoProprio
-  const cartaoAtual = useRef<CartaoId>('predio')
+  const cartaoAtual = useRef<CartaoId>(cartoesDa(edicao)[0])
   const resumo = useMemo(() => resumir(respostas, CURSOS, decisoesDa(edicao)), [respostas, edicao])
-  const itens = useMemo(() => (edicao === 'uni' ? imagensDa(respostas, decisoesDa(edicao)) : ficha(respostas).itens), [respostas, edicao])
+  const itens = useMemo(() => (edicao === 'uni' ? undefined : ficha(respostas).itens), [respostas, edicao])
   const [area, setArea] = useState<Area>(resumo.area)
   const [fase, setFase] = useState<'wrapped' | 'cursos'>('wrapped')
   const [cartao, setCartao] = useState<{ url: string; blob: Blob } | null>(null)
@@ -88,8 +91,8 @@ export function Final({ edicao, respostas, personagem, nome, aoRever, aoSair, so
   }, [som, somProprio])
   useEffect(() => { if (somProprio) som.mutar(mudoProprio) }, [som, somProprio, mudoProprio])
   useEffect(() => { som.nivelMusica(fase === 'cursos' ? 0.35 : 1) }, [som, fase])
-  const aoCartao = useCallback((c: CartaoId) => { cartaoAtual.current = c; void som.musica(MUSICA_DO_CARTAO[c]) }, [som])
-  const aoToque = useCallback(() => { void som.musica(MUSICA_DO_CARTAO[cartaoAtual.current]) }, [som])
+  const aoCartao = useCallback((c: CartaoId) => { cartaoAtual.current = c; void som.musica(musicaDo(c, edicao)) }, [som, edicao])
+  const aoToque = useCallback(() => { void som.musica(musicaDo(cartaoAtual.current, edicao)) }, [som, edicao])
 
   // as roupas que dá para experimentar já vêm baixando enquanto os primeiros cartões passam
   useEffect(() => { for (const a of resumo.areas) new Image().src = urlOutfit(personagem, a) }, [resumo, personagem])

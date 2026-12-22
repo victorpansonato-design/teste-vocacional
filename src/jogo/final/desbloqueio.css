@@ -63,6 +63,7 @@
 .db-aceite input:checked + .db-check { background: #1249da; color: #fff; }
 .db-aceite input:focus-visible + .db-check { outline: 3px solid #1249da; outline-offset: 2px; }
 .db-aceite[data-erro] .db-check { border-color: #c0262d; box-shadow: 0 0 0 2px #c0262d40; }
+.db-aceite strong { display: block; margin-top: 8px; font-weight: 800; }
 .db-termos { margin: 10px 0 14px 38px; font-size: 11.5px; font-weight: 550; line-height: 1.4; color: #07162fa6; }
 
 .db-enviar {

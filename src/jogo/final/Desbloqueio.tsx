@@ -19,7 +19,7 @@ const mascararData = (v: string) => {
 }
 const dataDoIso = (iso?: string) => (iso ? iso.split('-').reverse().join('/') : '')
 
-export function Desbloqueio({ aoDesbloquear, aoEnviar, chamada = 'Completa sua carteirinha de jogador pra desbloquear.' }: { aoDesbloquear: (d: Dados) => void; /** Os dados foram aceitos (o cadeado começa a abrir). */ aoEnviar?: () => void; chamada?: string }) {
+export function Desbloqueio({ aoDesbloquear, aoEnviar, autorizacao, chamada = 'Completa sua carteirinha de jogador pra desbloquear.' }: { aoDesbloquear: (d: Dados) => void; /** Os dados foram aceitos (o cadeado começa a abrir). */ aoEnviar?: () => void; /** Autorização de uso de imagem, dada no mesmo aceite (eventos). */ autorizacao?: string; chamada?: string }) {
   const salvo = useMemo(lerJogador, [])
   const [v, setV] = useState({
     nome: salvo.nomeCompleto ?? '',
@@ -69,7 +69,7 @@ export function Desbloqueio({ aoDesbloquear, aoEnviar, chamada = 'Completa sua c
       cidade: cidade.nome,
       telefone: tel.digitos,
       email: email.email,
-      consentimento: { aceito: true, em: new Date().toISOString() },
+      consentimento: { aceito: true, em: new Date().toISOString(), ...(autorizacao && { imagem: autorizacao }) },
     }
     salvarJogador(dados)
     setAbrindo(true)
@@ -118,7 +118,10 @@ export function Desbloqueio({ aoDesbloquear, aoEnviar, chamada = 'Completa sua c
         <label className="db-aceite" data-erro={!!erro('aceite') || undefined}>
           <input id="db-aceite" type="checkbox" checked={v.aceite} onChange={(e) => { mudar('aceite', e.target.checked); tocar('aceite') }} />
           <span className="db-check" aria-hidden="true"><Check size={16} strokeWidth={3.2} /></span>
-          <span>Quero receber meu resultado e novidades dos cursos do Grupo Anchieta por WhatsApp e e-mail.</span>
+          <span>
+            Quero receber meu resultado e novidades dos cursos do Grupo Anchieta por WhatsApp e e-mail.
+            {autorizacao && <strong>{autorizacao}</strong>}
+          </span>
         </label>
         <p className="db-termos">
           Ao confirmar, você concorda com os Termos de Uso e a Política de Privacidade. Usamos seus dados só para enviar o resultado e falar dos cursos, não compartilhamos com terceiros e você pode pedir para apagar quando quiser (LGPD).

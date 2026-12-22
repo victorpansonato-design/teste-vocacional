@@ -35,6 +35,8 @@ type Caixa = { left: number; top: number; width: number; height: number }
 const FUNDO: Record<Fase, string> = {
   intro: '#202020', elenco: '#f4f2ed', perguntas: '#f4f2ed', mural: '#07162f', cadastro: '#07162f', final: '#07162f',
 }
+/** O evento é fotografado e filmado para as redes: quem participa autoriza junto com o cadastro. */
+const AUTORIZACAO = 'Autorizo o uso da minha imagem e voz em fotos e vídeos gravados durante o evento Uni por um Dia, para divulgação nas redes sociais e nos canais oficiais da UniAnchieta.'
 /** Entre confirmar e a foto decolar: o tempo de ver o "certo" aparecer. */
 const RESPIRO = 300
 /** Dois toques colados são um só: ninguém confirma sem querer. */
@@ -352,7 +354,7 @@ export default function TesteUni({ guia, origem, aoSair }: Props) {
       {noFim && fotos.length > 0 && (
         <div className="uni-camada-cheia uni-fim">
           <Mural fotos={fotos} />
-          {fase === 'cadastro' && <Desbloqueio chamada="Preenche seus dados pra ver o que combina com você." aoEnviar={() => som.tocar('sucesso')} aoDesbloquear={abrirFinal} />}
+          {fase === 'cadastro' && <Desbloqueio chamada="Preenche seus dados pra ver o que combina com você." autorizacao={AUTORIZACAO} aoEnviar={() => som.tocar('sucesso')} aoDesbloquear={abrirFinal} />}
         </div>
       )}
 

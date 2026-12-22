@@ -19,7 +19,7 @@ export type Dados = {
   cidade?: string
   telefone?: string
   email?: string
-  consentimento?: { aceito: boolean; em: string }
+  consentimento?: { aceito: boolean; em: string; /** O texto da autorização de uso de imagem que a pessoa aceitou. */ imagem?: string }
 }
 
 export type Campo = 'nome' | 'nascimento' | 'escolaridade' | 'cidade' | 'telefone' | 'email' | 'consentimento' | 'resumo' | 'confirmar' | 'comecar'

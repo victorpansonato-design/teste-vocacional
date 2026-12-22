@@ -4,11 +4,11 @@
  * o penúltimo veste o personagem com a roupa da área que mais combinou. O último é o cartão dos Stories.
  */
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import { ArrowRight, Download, Share2, Users, Volume2, VolumeX, X } from 'lucide-react'
+import { ArrowRight, ChevronsRight, Download, Share2, Users, Volume2, VolumeX, X } from 'lucide-react'
 import type { Area } from '../teste/decisoes'
 import { NOMES_TIPOS } from '../teste/diagnostico'
-import { CURSOS } from '../teste/cursos'
-import type { EdicaoId } from '../teste/edicoes'
+import { decisoesDa, type EdicaoId } from '../teste/edicoes'
+import { primeiroNomeSalvo } from '@/progresso/salvo'
 import type { PersonagemId } from '../EscolhaPersonagem'
 import { AREA_VISUAL, urlOutfit, versao } from './areas'
 import type { Resumo } from './resumo'
@@ -17,7 +17,7 @@ import { CartaItem } from '../jogador/Ficha'
 import './wrapped.css'
 
 type Props = {
-  /** No teste rápido não há prédio nem salas: os mesmos cartões falam das imagens escolhidas. */
+  /** No teste rápido o resultado abre no primeiro cartão, e são menos cartões. */
   edicao?: EdicaoId
   resumo: Resumo
   personagem: PersonagemId
@@ -47,22 +47,29 @@ type Props = {
 
 export const CARTOES = ['predio', 'marcantes', 'jeito', 'cursos', 'inventario', 'visual', 'compartilhar'] as const
 export type CartaoId = (typeof CARTOES)[number]
+/** No evento (/uni), quem acabou de mandar os dados quer o resultado: ele vem primeiro, e o resto é curto. */
+const CARTOES_UNI: readonly CartaoId[] = ['cursos', 'marcantes', 'visual', 'compartilhar']
+export const cartoesDa = (edicao?: EdicaoId): readonly CartaoId[] => (edicao === 'uni' ? CARTOES_UNI : CARTOES)
+/** O primeiro cartão do /uni tem mais o que ler (e uma seta para seguir quando quiser). */
+const DURACAO_RESULTADO = 15000
 /** Tempo de cada cartão; null espera a pessoa (vestir o personagem, compartilhar). */
 const DURACAO: Record<CartaoId, number | null> = { predio: 6500, marcantes: 8000, jeito: 9000, cursos: 9500, inventario: 7500, visual: 9000, compartilhar: null }
 
 export function Wrapped(props: Props) {
-  const { aoCursos, aoSom, aoCartao, aoToque, mudo, aoAlternarSom } = props
+  const { aoCursos, aoSom, aoCartao, aoToque, mudo, aoAlternarSom, edicao } = props
+  const uni = edicao === 'uni'
+  const cartoes = cartoesDa(edicao)
   const [i, setI] = useState(0)
   const [pausado, setPausado] = useState(false)
   const [vestido, setVestido] = useState(false)
   const toque = useRef<{ t: number; x: number } | null>(null)
-  const atual = CARTOES[i]
+  const atual = cartoes[i]
   // o cartão "visual" só corre depois que o personagem é vestido
-  const duracao = atual === 'visual' && !vestido ? null : DURACAO[atual]
+  const duracao = atual === 'visual' && !vestido ? null : uni && atual === 'cursos' ? DURACAO_RESULTADO : DURACAO[atual]
 
   useEffect(() => { aoCartao?.(atual) }, [atual, aoCartao])
 
-  const avancar = () => { if (i < CARTOES.length - 1) { setI(i + 1); aoSom?.('toque') } }
+  const avancar = () => { if (i < cartoes.length - 1) { setI(i + 1); aoSom?.('toque') } }
   const voltar = () => { if (i > 0) setI(i - 1) }
 
   useEffect(() => {
@@ -81,6 +88,7 @@ export function Wrapped(props: Props) {
     <section
       className="wr"
       data-cartao={atual}
+      data-edicao={edicao}
       aria-roledescription="stories"
       aria-label="Seu resultado em cartões"
       style={fundo ? ({ '--wr-fundo': fundo.cor, '--wr-tinta': fundo.tinta, '--wr-apoio': fundo.apoio } as CSSProperties) : undefined}
@@ -103,7 +111,7 @@ export function Wrapped(props: Props) {
     >
       <header className="wr-topo">
         <ol className="wr-barrinhas" aria-hidden="true">
-          {CARTOES.map((c, k) => (
+          {cartoes.map((c, k) => (
             <li key={c} data-estado={k < i ? 'feito' : k === i ? 'agora' : undefined}>
               {k === i && duracao && (
                 <i
@@ -121,7 +129,7 @@ export function Wrapped(props: Props) {
           </button>
         )}
         <button type="button" className="wr-pular" onClick={aoCursos}>
-          {i === CARTOES.length - 1 ? 'Fechar' : 'Pular'} <X size={16} aria-hidden="true" />
+          {i === cartoes.length - 1 ? 'Fechar' : 'Pular'} {uni && i < cartoes.length - 1 ? <ChevronsRight size={18} aria-hidden="true" /> : <X size={16} aria-hidden="true" />}
         </button>
       </header>
 
@@ -129,12 +137,12 @@ export function Wrapped(props: Props) {
         {atual === 'predio' && <Predio {...props} />}
         {atual === 'marcantes' && <Marcantes {...props} />}
         {atual === 'jeito' && <Jeito {...props} />}
-        {atual === 'cursos' && <Cursos {...props} />}
+        {atual === 'cursos' && (uni ? <TopCursos {...props} aoAvancar={avancar} /> : <Cursos {...props} />)}
         {atual === 'inventario' && <Inventario {...props} />}
         {atual === 'visual' && <Visual {...props} vestido={vestido} aoVestir={() => { setVestido(true); aoSom?.('revelar') }} />}
         {atual === 'compartilhar' && <Compartilhar {...props} />}
       </div>
-      <p className="sr-only">Cartão {i + 1} de {CARTOES.length}. Toque à direita para avançar e à esquerda para voltar.</p>
+      <p className="sr-only">Cartão {i + 1} de {cartoes.length}. Toque à direita para avançar e à esquerda para voltar.</p>
     </section>
   )
 }
@@ -156,27 +164,7 @@ function Contador({ ate, atraso = 0 }: { ate: number; atraso?: number }) {
   return <>{n}</>
 }
 
-/** O 1º cartão do teste rápido: no lugar do prédio aceso, o mural com as imagens escolhidas. */
-function Retrato({ nome, resumo, itens = [] }: Props) {
-  return (
-    <div className="wr-c wr-predio">
-      <p className="wr-sobre">Teste completo</p>
-      <h2 className="wr-titulo">{nome} e você montaram o seu retrato.</h2>
-      <figure className="wr-mapa wr-mural" aria-label="As imagens que você escolheu.">
-        {itens.slice(0, 15).map((it) => <img key={it.id} src={it.foto} alt="" />)}
-      </figure>
-      <ul className="wr-numeros">
-        <li style={{ '--i': 0 } as CSSProperties}><b><Contador ate={resumo.decisoes} atraso={700} /></b> perguntas</li>
-        <li style={{ '--i': 1 } as CSSProperties}><b><Contador ate={itens.length} atraso={1000} /></b> imagens com a sua cara</li>
-        <li style={{ '--i': 2 } as CSSProperties}><b><Contador ate={CURSOS.length} atraso={1300} /></b> cursos comparados</li>
-      </ul>
-    </div>
-  )
-}
-
-function Predio(props: Props) {
-  const { nome, resumo, edicao } = props
-  if (edicao === 'uni') return <Retrato {...props} />
+function Predio({ nome, resumo }: Props) {
   return (
     <div className="wr-c wr-predio">
       <p className="wr-sobre">Missão cumprida</p>
@@ -235,6 +223,43 @@ function Jeito({ resumo }: Props) {
   )
 }
 
+/**
+ * O primeiro cartão do teste rápido já é o resultado: o curso que mais combina, grande, com a foto que a
+ * pessoa escolheu e o porquê; logo abaixo, o 2º e o 3º.
+ */
+function TopCursos({ resumo, edicao, aoAvancar }: Props & { aoAvancar: () => void }) {
+  const [primeiro, ...outros] = resumo.sugestoes.slice(0, 3)
+  const quem = primeiroNomeSalvo()
+  if (!primeiro) return null
+  const porque = primeiro.porques[0]
+  const foto = decisoesDa(edicao).flatMap((d) => d.opcoes).find((o) => o.evidencia === porque)?.foto ?? resumo.marcantes[0]?.foto
+  const visual = AREA_VISUAL[primeiro.curso.area]
+  return (
+    <div className="wr-c wr-top">
+      <p className="wr-sobre">{quem ? `Resultado de ${quem}` : 'Seu resultado'}</p>
+      <h2 className="wr-titulo">Os cursos que têm a sua cara</h2>
+      <ol>
+        <li className="wr-top-1" style={{ '--cor': visual.cor, '--tinta': visual.tinta } as CSSProperties}>
+          {foto && <figure><img src={foto} alt="" /></figure>}
+          <span className="wr-top-selo">Mais combina com você</span>
+          <div>
+            <span className="wr-pos" aria-hidden="true">1</span>
+            <span className="wr-curso"><strong>{primeiro.curso.nome}</strong><small>{visual.nome}</small></span>
+          </div>
+          {porque && <p>{porque}</p>}
+        </li>
+        {outros.map((s, k) => (
+          <li key={s.curso.id} className="wr-top-n" style={{ '--i': k, '--cor': AREA_VISUAL[s.curso.area].cor } as CSSProperties}>
+            <span className="wr-pos" aria-hidden="true">{k + 2}</span>
+            <span className="wr-curso"><strong>{s.curso.nome}</strong><small>{AREA_VISUAL[s.curso.area].nome}</small></span>
+          </li>
+        ))}
+      </ol>
+      <button type="button" className="wr-seta" aria-label="Próximo cartão" onClick={aoAvancar}><ArrowRight size={30} strokeWidth={2.75} aria-hidden="true" /></button>
+    </div>
+  )
+}
+
 function Cursos({ resumo }: Props) {
   const top = resumo.sugestoes.slice(0, 3)
   return (
@@ -256,20 +281,18 @@ function Cursos({ resumo }: Props) {
   )
 }
 
-function Inventario({ itens = [], sapos, nome, edicao, resumo }: Props) {
-  const uni = edicao === 'uni'
+function Inventario({ itens = [], sapos, nome }: Props) {
   return (
-    <div className="wr-c wr-inventario" data-edicao={edicao}>
+    <div className="wr-c wr-inventario">
       <p className="wr-sobre">No caminho</p>
-      <h2 className="wr-titulo">{uni ? 'Um pouco do que você escolheu' : `O que ${nome} juntou em cada sala`}</h2>
+      <h2 className="wr-titulo">O que {nome} juntou em cada sala</h2>
       <ul className="wr-itens">
-        {itens.slice(0, uni ? 9 : 8).map((it, k) => (
+        {itens.slice(0, 8).map((it, k) => (
           <li key={it.id} style={{ '--i': k } as CSSProperties}><CartaItem item={it} /></li>
         ))}
       </ul>
       <ul className="wr-conquistas">
-        <li style={{ '--i': 0 } as CSSProperties}><b>100%</b> {uni ? 'do teste completo' : 'Dona Cida protegida'}</li>
-        {uni && <li style={{ '--i': 1 } as CSSProperties}><b>{resumo.areas.length}</b> {resumo.areas.length === 1 ? 'área com a sua cara' : 'áreas com a sua cara'}</li>}
+        <li style={{ '--i': 0 } as CSSProperties}><b>100%</b> Dona Cida protegida</li>
         {typeof sapos === 'number' && <li style={{ '--i': 1 } as CSSProperties}><b>{sapos}/8</b> {sapos === 8 ? 'sapinhos: achou todos!' : 'sapinhos de capelo achados'}</li>}
       </ul>
     </div>
