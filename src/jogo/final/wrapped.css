@@ -399,4 +399,3 @@
 .wr-seta svg { animation: wr-aponta 1.3s cubic-bezier(.45, 0, .4, 1) 2s infinite; }
 @keyframes wr-aponta { 0%, 60%, 100% { translate: -3px 0; } 30% { translate: 7px 0; } }
 @media (max-height: 700px) { .wr-top .wr-titulo { font-size: 26px; } .wr-top-1 p { margin-bottom: 10px; } }
-@media (min-width: 700px) { .wr-top { padding-inline: max(22px, calc(50% - 340px)); } }

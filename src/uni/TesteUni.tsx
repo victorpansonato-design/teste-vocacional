@@ -360,7 +360,7 @@ export default function TesteUni({ guia, origem, aoSair }: Props) {
 
       <AnimatePresence>
         {fase === 'final' && personagem && (
-          <motion.div key="final" className="uni-camada-cheia" style={{ zIndex: 20 }} exit={{ opacity: 0, transition: { duration: 0.45 } }}>
+          <motion.div key="final" className="uni-camada-cheia uni-final" style={{ zIndex: 20 }} exit={{ opacity: 0, transition: { duration: 0.45 } }}>
             <Final edicao="uni" respostas={respostas} personagem={personagem} nome={NOMES[personagem]} aoRever={refazer} aoSair={aoSair} som={somFinal} efeito={som.resultado} mudo={mudo} aoAlternarSom={alternarSom} />
           </motion.div>
         )}

@@ -185,6 +185,10 @@
 .uni[data-fase='final'] .uni-mural > div { animation-play-state: paused; }
 @keyframes uni-deriva { to { transform: translateY(-3%) scale(1.04); } }
 
+/* no computador, o resultado continua na mesma coluna das perguntas (510px); a cor do cartão vai até as bordas */
+.uni-final :is(.wr, .rs) { padding-inline: max(0px, calc(50% - 255px)); }
+@media (min-width: 700px) and (min-height: 701px) { .uni-final .wr-fotos li { width: min(58%, 23vh); } }
+
 @media (prefers-reduced-motion: reduce) {
   .uni, .uni * { animation: none !important; transition: none !important; }
 }

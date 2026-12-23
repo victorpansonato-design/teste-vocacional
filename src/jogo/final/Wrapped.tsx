@@ -103,7 +103,8 @@ export function Wrapped(props: Props) {
         toque.current = null
         setPausado(false)
         if (!t || performance.now() - t.t > 320) return
-        const r = e.currentTarget.getBoundingClientRect()
+        // pela coluna do cartão, não pela janela: no computador ela fica no centro
+        const r = e.currentTarget.querySelector('.wr-cartao')!.getBoundingClientRect()
         if (e.clientX - r.left < r.width * 0.3) voltar()
         else avancar()
       }}
